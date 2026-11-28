@@ -254,7 +254,11 @@ void Manager::Draw()
         }
         if (layer == 4)
         {
-            if (camera && sky) sky->Draw();
+            if (camera && sky)
+            {
+                sky->Draw();
+                sky->drawBirds(camera->GetViewMatrix(), camera->projectionMatrix());
+            }
             drawAlphaObjects(alphaObjects, camera);
             if (camera) SceneEditor::drawWater(camera->renderPosition(),
                 camera->GetViewMatrix() * camera->projectionMatrix(),

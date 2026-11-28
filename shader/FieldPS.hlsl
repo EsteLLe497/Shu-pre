@@ -1,6 +1,7 @@
 
 #include "common.hlsl"
 #include "planetariumLight.hlsli"
+#include "SkyFrame.hlsli"
 
 
 Texture2D		g_Texture : register(t0);
@@ -61,5 +62,6 @@ void main(in PS_IN In, out float4 outDiffuse : SV_Target)
     const float3 daylight = Light.Ambient.rgb + In.Normal.w * Light.Diffuse.rgb;
     const float3 lighting = lerp(daylight, planetariumIrradiance(normalize(In.Normal.xyz)), night);
     outDiffuse.rgb *= lighting;
+    outDiffuse.rgb = nightAir(outDiffuse.rgb, CameraPosition.xyz, In.WorldPosition.xyz);
 	
 }

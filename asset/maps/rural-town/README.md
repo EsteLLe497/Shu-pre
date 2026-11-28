@@ -18,7 +18,13 @@ F2 の「環境音」で青い円を確認し、地面をクリックしてゾ�
 
 空には風で流れる雲があり、時刻に合わせて太陽や月が動きます。散策は 09:30 に始まり、ゲーム内の一日は既定で現実の 12 分です。エディターの「空と時間」で時刻や一日の長さを変更できます。F2 の試遊は選んだ時刻から始まり、編集に戻ると試遊前の時刻に戻ります。
 
+「空と時間」の「夜」は21時です。8月中旬の北緯35度の空を基準に、夏の大三角やさそり座、いて座の星が時刻に合わせて動きます。駅から踏切を渡った先で南南西を見上げると、さそり座と天の川の濃い部分を見つけやすくなります。
+
 ## 素材の出典
+
+- 星空の星の位置と等級は Yale Bright Star Catalog 第5版を使用。等級5.6以下の星の位置・等級・推定色温度を記録し、ゲームの画面上で光の芯とにじみを描きます。[星表](https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=V/50) ・ [星図](https://www.nao.ac.jp/contents/astro/chart-list/mono/ja/chart08.pdf) ・ [天の川の参考写真](https://www.eso.org/public/images/santerne-3_6-milkyway/) ・ [変換元のライセンス](../../texture/SummerStars-LICENSE.txt)
+- `SummerMilkyWay.dds` は天の川の全天写真（ESO/S. Brunier、CC BY 4.0）から、点状の星の光を抑え、天の川の明暗と色を抽出した素材です。[元の全天写真](https://www.eso.org/public/images/eso0932a/) ・ [ライセンス](../../texture/SummerMilkyWay-LICENSE.txt)
+
 
 - `station.glb` は Grab3D の Train Station（CC0 1.0）。駅舎と屋根の色を調整しました。[配布ページ](https://grab3d.com/models/buildings/train-station/)
 - `railway.glb` は Grab3D の Straight Railway Track（CC0 1.0）を複製・回転し、直線区間につないだものです。[配布ページ](https://grab3d.com/models/props/railway-track/)
