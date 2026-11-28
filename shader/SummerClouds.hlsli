@@ -39,12 +39,13 @@ float cloudDensity(float3 uv, int shape)
     return SummerCloudDensity.SampleLevel(SummerCloudSampler, uv, 0)[shape];
 }
 
-float4 summerClouds(float3 direction, bool reflection)
+float4 summerClouds(float3 direction, float3 observer, bool reflection)
 {
     float4 cloud = 0.0;
     const int volumeCount = direction.y > 0.03 && SkyCloudWind.z > 0.0 ? 9 : 0;
 
     float3 ray = inCloudSpace(direction);
+    float3 origin = inCloudSpace(observer * 0.0075) * (1.0 - smoothstep(0.0, 0.45, SkyCycle.x));
     float3 inverseRay = (step(0.0, ray) * 2.0 - 1.0) / max(0.0001, abs(ray));
     float3 light = inCloudSpace(SkySun.y >= -0.025 ? SkySun.xyz : SkyMoon.xyz);
     float silver = pow(saturate(dot(direction, SkySun.xyz)), 8.0) * SkySun.w;
@@ -52,13 +53,15 @@ float4 summerClouds(float3 direction, bool reflection)
     float3 lit = lerp(float3(0.09, 0.12, 0.18), float3(1.02, 1.01, 0.98), SkyCycle.x);
     lit = lerp(lit, float3(1.00, 0.58, 0.34), SkyCycle.y * 0.72);
     const int steps = reflection ? 7 : 18;
+    const float cloudOpacityScale = lerp(0.48, 1.0, SkyCycle.x);
 
     [loop]
     for (int i = 0; i < volumeCount; ++i)
     {
         CloudVolume volume = cloudVolumes[i];
-        float3 a = (volume.center - volume.radius) * inverseRay;
-        float3 b = (volume.center + volume.radius) * inverseRay;
+        float3 centerFromObserver = volume.center - origin;
+        float3 a = (centerFromObserver - volume.radius) * inverseRay;
+        float3 b = (centerFromObserver + volume.radius) * inverseRay;
         float3 near = min(a, b), far = max(a, b);
         float entry = max(0.0, max(near.x, max(near.y, near.z)));
         float exit = min(far.x, min(far.y, far.z));
@@ -67,7 +70,7 @@ float4 summerClouds(float3 direction, bool reflection)
 
         float stepLength = (exit - entry) / steps;
         float3 worldToVolume = 0.5 / volume.radius;
-        float3 uv = (ray * (entry + 0.5 * stepLength) - volume.center) * worldToVolume + 0.5;
+        float3 uv = (ray * (entry + 0.5 * stepLength) - centerFromObserver) * worldToVolume + 0.5;
         float3 delta = ray * worldToVolume * stepLength;
         float3 lightStep = light * worldToVolume * 0.52;
         [loop]
@@ -85,7 +88,7 @@ float4 summerClouds(float3 direction, bool reflection)
                 float top = smoothstep(0.27, 0.87, uv.y);
                 float brightness = saturate(visibility * 0.87 + top * 0.26 + silver * (0.25 - 0.18 * density));
                 float3 color = lerp(shade, lit, brightness);
-                float opacity = 1.0 - exp2(-2.85 * density * stepLength);
+                float opacity = 1.0 - exp2(-2.85 * density * stepLength * cloudOpacityScale);
                 float contribution = (1.0 - cloud.a) * opacity;
                 cloud.rgb += color * contribution;
                 cloud.a += contribution;

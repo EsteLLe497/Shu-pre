@@ -1930,10 +1930,11 @@ namespace
                 ImGui::SameLine();
                 if (ImGui::Button(u8"夕方##sky")) clock.hour = 18.7f;
                 ImGui::SameLine();
-                if (ImGui::Button(u8"夜##sky")) clock.hour = 23.0f;
+                if (ImGui::Button(u8"夜##sky")) clock.hour = 21.0f;
                 ImGui::SliderFloat(u8"一日の長さ（現実の分）", &clock.dayMinutes, 1.0f, 60.0f, "%.0f",
                     ImGuiSliderFlags_AlwaysClamp);
                 ImGui::Checkbox(u8"編集中も時間を進める", &clock.runInEditor);
+                ImGui::TextDisabled(u8"天の川の写真  ESO/S. Brunier");
             }
             ImGui::Separator();
             if (ImGui::Checkbox(u8"地形ブラシ", &terrainMode))
@@ -2893,6 +2894,7 @@ void SceneEditor::init(Player& scenePlayer, MeshField& sceneTerrain)
     {
         wildlife.load();
         wildlifeEnabled = true;
+        if (auto* sky = Manager::GetGameObj<SkyDome>()) sky->enableRuralFlights();
     }
     if (!loaded)
     {
@@ -3041,7 +3043,9 @@ void SceneEditor::processPlayMode()
     heroine = Manager::GetGameObj<Heroine>();
     heroine->toonSettings() = editWorld->heroine->toonSettings();
     Manager::GetGameObj<Camera>()->orbitSettings() = orbit;
-    Manager::GetGameObj<SkyDome>()->clock() = skyClock;
+    auto* playSky = Manager::GetGameObj<SkyDome>();
+    playSky->clock() = skyClock;
+    if (wildlifeEnabled) playSky->enableRuralFlights();
     terrain->setHeights(editWorld->terrain->heights());
     terrain->setMaterialPaint(editWorld->terrain->materialPaint());
     for (const auto& entry : editWorld->entries)

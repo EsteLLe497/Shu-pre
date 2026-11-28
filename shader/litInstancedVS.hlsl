@@ -9,6 +9,7 @@ PS_IN main(VS_IN input, float4 row0 : INSTANCEWORLD0, float4 row1 : INSTANCEWORL
     float4 position = mul(input.Position, model);
     applyFoliageWind(input.Position.xyz, model, position.xyz);
     output.Position = mul(mul(position, View), Projection);
+    output.WorldPosition = position;
     output.TexCoord = input.TexCoord;
     output.Diffuse = input.Diffuse * Material.Diffuse;
 

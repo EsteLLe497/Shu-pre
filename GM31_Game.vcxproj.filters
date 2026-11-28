@@ -76,6 +76,7 @@
     <ClCompile Include="Scenery.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="Vegetation.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="RuralWildlife.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="RuralSkyLife.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="manager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -219,6 +220,7 @@
     <ClInclude Include="Scenery.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="Vegetation.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="RuralWildlife.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="RuralSkyLife.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="manager.h">
       <Filter>Header Files</Filter>
     </ClInclude>

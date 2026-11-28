@@ -1,5 +1,6 @@
 
 #include "common.hlsl"
+#include "SkyFrame.hlsli"
 
 
 Texture2D		g_Texture : register(t0);
@@ -19,6 +20,10 @@ void main(in PS_IN In, out float4 outDiffuse : SV_Target)
 		outDiffuse = In.Diffuse;
 	}
     clip(outDiffuse.a - Material.AlphaCutoff);
+    // A surviving cutout fragment covers the pixel and writes depth.
+    if (!Material.AlphaBlend)
+        outDiffuse.a = 1.0f;
+    outDiffuse.rgb = nightAir(outDiffuse.rgb, CameraPosition.xyz, In.WorldPosition.xyz);
     outDiffuse.a *= objectOpacity();
 	
 }

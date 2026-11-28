@@ -17,11 +17,11 @@ float3 waterSkyTint()
     return FogSettings.z > 0.5 ? 1.0.xxx : skySceneTint();
 }
 
-float3 waterSkyReflection(float3 direction)
+float3 waterSkyReflection(float3 direction, float3 surface)
 {
     if (FogSettings.z > 0.5)
         return FogSettings.w > 0.5 ? labSky(direction) : float3(0.16, 0.33, 0.58);
-    return reflectedSkyColor(direction);
+    return reflectedSkyColor(direction, surface);
 }
 
 float hash(float2 cell)
@@ -311,7 +311,7 @@ float4 main(PS_IN input) : SV_Target
     float3 reflection = 0.0;
     [branch]
     if (reflected > 0.001)
-        reflection = waterSkyReflection(reflectionDirection);
+        reflection = waterSkyReflection(reflectionDirection, input.WorldPosition.xyz);
     uint width = 1, height = 1;
     float contact = 0.0;
     float3 opaqueWorld = input.WorldPosition.xyz - float3(0.0, depth, 0.0);

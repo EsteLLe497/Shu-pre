@@ -13,6 +13,12 @@ namespace
     constexpr UINT skySlot = 13;
     constexpr UINT cloudDensitySlot = 8;
     constexpr UINT cloudSamplerSlot = 4;
+    constexpr UINT starAtlasSlot = 19;
+    constexpr UINT milkyWayAtlasSlot = 20;
+    constexpr UINT starSamplerSlot = 6;
+    constexpr float latitude = 35.0f * XM_PI / 180.0f;
+    // Local sidereal angle for 21:00 JST on August 15 near 139.7 degrees east.
+    constexpr float summerSiderealAngle = 283.61f * XM_PI / 180.0f;
 
     struct SkyFrame
     {
@@ -20,6 +26,10 @@ namespace
         XMFLOAT4 moon;
         XMFLOAT4 cycle;
         XMFLOAT4 cloudWind;
+        XMFLOAT4 sidereal;
+        XMFLOAT4 aircraftRoute;
+        XMFLOAT4 aircraftFlight;
+        XMFLOAT4 aircraftShape;
     };
 
     float smooth(float low, float high, float value)
@@ -30,7 +40,6 @@ namespace
 
     XMFLOAT4 celestialDirection(float hour, float declination)
     {
-        constexpr float latitude = 35.0f * XM_PI / 180.0f;
         const float rotation = (hour - 12.0f) * XM_PI / 12.0f;
         const float east = -std::cos(declination) * std::sin(rotation);
         const float up = std::sin(latitude) * std::sin(declination)
@@ -38,6 +47,14 @@ namespace
         const float north = std::cos(latitude) * std::sin(declination)
             - std::sin(latitude) * std::cos(declination) * std::cos(rotation);
         return { east, up, north, 0.0f };
+    }
+
+    bool loadSkyTexture(ID3D11Device* device, const wchar_t* path, ID3D11ShaderResourceView** view)
+    {
+        DirectX::ScratchImage image;
+        DirectX::TexMetadata metadata{};
+        return SUCCEEDED(DirectX::LoadFromDDSFile(path, DirectX::DDS_FLAGS_NONE, &metadata, image))
+            && SUCCEEDED(DirectX::CreateShaderResourceView(device, image.GetImages(), image.GetImageCount(), metadata, view));
     }
 }
 
@@ -59,20 +76,21 @@ void SkyDome::Init()
     desc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     gpu->CreateBuffer(&desc, nullptr, m_frame.GetAddressOf());
 
-    DirectX::ScratchImage density;
-    DirectX::TexMetadata metadata{};
-    if (FAILED(DirectX::LoadFromDDSFile(L"asset/texture/SummerClouds.dds", DirectX::DDS_FLAGS_NONE,
-        &metadata, density))) return;
-    if (FAILED(DirectX::CreateShaderResourceView(gpu, density.GetImages(), density.GetImageCount(),
-        metadata, m_cloudDensity.GetAddressOf()))) return;
-
     D3D11_SAMPLER_DESC sampler{};
     sampler.Filter = D3D11_FILTER_MIN_MAG_LINEAR_MIP_POINT;
     sampler.AddressU = sampler.AddressV = sampler.AddressW = D3D11_TEXTURE_ADDRESS_BORDER;
     sampler.MaxAnisotropy = 1;
     sampler.ComparisonFunc = D3D11_COMPARISON_NEVER;
     sampler.MaxLOD = D3D11_FLOAT32_MAX;
-    gpu->CreateSamplerState(&sampler, m_cloudSampler.GetAddressOf());
+    if (loadSkyTexture(gpu, L"asset/texture/SummerClouds.dds", m_cloudDensity.GetAddressOf()))
+        gpu->CreateSamplerState(&sampler, m_cloudSampler.GetAddressOf());
+
+    sampler.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
+    sampler.AddressV = sampler.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+    loadSkyTexture(gpu, L"asset/texture/SummerStars.dds", m_stars.GetAddressOf());
+    loadSkyTexture(gpu, L"asset/texture/SummerMilkyWay.dds", m_milkyWay.GetAddressOf());
+    if (m_stars || m_milkyWay)
+        gpu->CreateSamplerState(&sampler, m_starSampler.GetAddressOf());
 }
 
 void SkyDome::Uninit()
@@ -84,12 +102,26 @@ void SkyDome::Uninit()
     context->PSSetConstantBuffers(skySlot, 1, &none);
     context->PSSetShaderResources(cloudDensitySlot, 1, &noDensity);
     context->PSSetSamplers(cloudSamplerSlot, 1, &noSampler);
+    context->PSSetShaderResources(starAtlasSlot, 1, &noDensity);
+    context->PSSetShaderResources(milkyWayAtlasSlot, 1, &noDensity);
+    context->PSSetSamplers(starSamplerSlot, 1, &noSampler);
     m_cloudDensity.Reset();
     m_cloudSampler.Reset();
+    m_stars.Reset();
+    m_milkyWay.Reset();
+    m_starSampler.Reset();
+    m_flights.reset();
     m_frame.Reset();
     m_vertex.Reset();
     m_pixel.Reset();
     GameObject::Uninit();
+}
+
+void SkyDome::enableRuralFlights()
+{
+    if (m_flights) return;
+    m_flights = std::make_unique<RuralSkyLife>();
+    m_flights->init();
 }
 
 void SkyDome::advance(float seconds, bool editing)
@@ -98,6 +130,8 @@ void SkyDome::advance(float seconds, bool editing)
     seconds = std::clamp(seconds, 0.0f, 0.25f);
     m_clock.hour = std::fmod(m_clock.hour + seconds * 24.0f / (60.0f * m_clock.dayMinutes), 24.0f);
     m_clock.cloudSeconds += seconds;
+    if (m_flights)
+        m_flights->advance(seconds, celestialDirection(m_clock.hour, 22.5f * XM_PI / 180.0f).y > 0.025f);
 }
 
 void SkyDome::bindFrame() const
@@ -115,6 +149,9 @@ void SkyDome::bindFrame() const
     const float windAngle = m_clock.cloudSeconds * 0.0034f;
     frame.cloudWind = { std::cos(windAngle), std::sin(windAngle),
         m_cloudDensity && m_cloudSampler ? 1.0f : 0.0f, 0.0f };
+    const float sidereal = summerSiderealAngle + (m_clock.hour - 21.0f) * XM_PI / 12.0f;
+    frame.sidereal = { std::cos(sidereal), std::sin(sidereal), std::sin(latitude), std::cos(latitude) };
+    if (m_flights) m_flights->aircraftFrame(frame.aircraftRoute, frame.aircraftFlight, frame.aircraftShape);
 
     LIGHT light{};
     light.Enable = true;
@@ -134,6 +171,8 @@ void SkyDome::bindFrame() const
     context->PSSetConstantBuffers(skySlot, 1, m_frame.GetAddressOf());
     context->PSSetShaderResources(cloudDensitySlot, 1, m_cloudDensity.GetAddressOf());
     context->PSSetSamplers(cloudSamplerSlot, 1, m_cloudSampler.GetAddressOf());
+    context->PSSetShaderResources(milkyWayAtlasSlot, 1, m_milkyWay.GetAddressOf());
+    context->PSSetSamplers(starSamplerSlot, 1, m_starSampler.GetAddressOf());
 }
 
 void SkyDome::Draw()
@@ -144,5 +183,13 @@ void SkyDome::Draw()
     context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     context->VSSetShader(m_vertex.Get(), nullptr, 0);
     context->PSSetShader(m_pixel.Get(), nullptr, 0);
+    context->PSSetShaderResources(starAtlasSlot, 1, m_stars.GetAddressOf());
     context->Draw(3, 0);
+}
+
+void SkyDome::drawBirds(FXMMATRIX view, CXMMATRIX projection) const
+{
+    if (!m_flights) return;
+    const float sunHeight = celestialDirection(m_clock.hour, 22.5f * XM_PI / 180.0f).y;
+    m_flights->drawBirds(view, projection, smooth(0.025f, 0.20f, sunHeight));
 }
