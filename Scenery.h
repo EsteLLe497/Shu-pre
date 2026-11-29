@@ -6,23 +6,35 @@
 
 #include "animationModel.h"
 
+namespace RuralTrees { struct Species; }
+
 namespace Scenery
 {
+    struct TreeInstance
+    {
+        size_t variation = 0;
+        int lod = -1;
+    };
+
     struct Model
     {
         AnimationModel mesh{ nullptr };
+        std::shared_ptr<RuralTrees::Species> trees;
         std::shared_ptr<Model> farModel;
         XMFLOAT3 farScale{ 1, 1, 1 };
         std::vector<XMFLOAT4X4> instances;
+        XMFLOAT3 halfExtents() const;
         ~Model() { mesh.Uninit(); }
     };
 
     std::shared_ptr<Model> load(const std::string& path);
     void begin(FXMMATRIX view, CXMMATRIX projection, float dt);
+    void beginShadow(const BoundingOrientedBox& region, ID3D11PixelShader* depthPixel);
+    void endShadow();
     BoundingBox bounds(const Model& model, FXMMATRIX world);
     bool visible(const BoundingBox& box);
     bool visible(const Model& model, FXMMATRIX world);
-    void draw(Model& model, FXMMATRIX world, bool allowInstancing);
+    void draw(Model& model, FXMMATRIX world, bool allowInstancing, TreeInstance* treeInstance = nullptr);
     void flush();
     void reset();
 }

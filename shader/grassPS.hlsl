@@ -1,4 +1,5 @@
 #include "common.hlsl"
+#include "LabLighting.hlsli"
 
 Texture2D grassTexture : register(t0);
 SamplerState grassSampler : register(s0);
@@ -12,6 +13,7 @@ float4 main(PS_IN input) : SV_Target
 
     // 透明な板の部分を深度に書くと、後から描く水面に四角い欠けが出る。
     clip(color.a - 1.0f / 255.0f);
+    if (ruralLabLighting()) color.rgb = srgbToLinear(color.rgb);
     color.a *= objectOpacity();
     return color;
 }

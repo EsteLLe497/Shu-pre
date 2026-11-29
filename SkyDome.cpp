@@ -1,4 +1,4 @@
-#include "main.h"
+﻿#include "main.h"
 #include "renderer.h"
 #include "SkyDome.h"
 
@@ -30,6 +30,7 @@ namespace
         XMFLOAT4 aircraftRoute;
         XMFLOAT4 aircraftFlight;
         XMFLOAT4 aircraftShape;
+        XMFLOAT4 summerLighting;
     };
 
     float smooth(float low, float high, float value)
@@ -134,19 +135,40 @@ void SkyDome::advance(float seconds, bool editing)
         m_flights->advance(seconds, celestialDirection(m_clock.hour, 22.5f * XM_PI / 180.0f).y > 0.025f);
 }
 
-void SkyDome::bindFrame() const
+DirectX::XMFLOAT4 SkyDome::sunDirection() const
 {
-    if (!m_frame) return;
+    auto solar = celestialDirection(m_clock.hour, 22.5f * XM_PI / 180.0f);
+    if (!m_clock.labSunDirection) return solar;
+    // 日中は照明パネルで指定した方位と仰角を使う。朝夕は時刻の軌道へ滑らかに戻す。
+    const float yaw = XMConvertToRadians(m_clock.lighting.yaw);
+    const float pitch = XMConvertToRadians(m_clock.lighting.pitch);
+    const XMVECTOR lab = XMVectorSet(std::sin(yaw) * std::cos(pitch), std::sin(pitch),
+        std::cos(yaw) * std::cos(pitch), 0.0f);
+    XMStoreFloat4(&solar, XMVector3Normalize(XMVectorLerp(XMLoadFloat4(&solar), lab, smooth(0.10f, 0.39f, solar.y))));
+    return solar;
+}
+
+DirectX::XMFLOAT4 SkyDome::bindFrame() const
+{
+    if (!m_frame) return {};
     SkyFrame frame{};
-    frame.sun = celestialDirection(m_clock.hour, 22.5f * XM_PI / 180.0f);
+    frame.sun = sunDirection();
     frame.moon = celestialDirection(m_clock.hour + 12.8f, 6.0f * XM_PI / 180.0f);
-    const float sunHeight = frame.sun.y;
+    const float sunHeight = celestialDirection(m_clock.hour, 22.5f * XM_PI / 180.0f).y;
     const float daylight = smooth(-0.19f, 0.28f, sunHeight);
     const float twilight = smooth(-0.22f, -0.035f, sunHeight) * (1.0f - smooth(-0.02f, 0.24f, sunHeight));
     frame.sun.w = smooth(-0.022f, 0.31f, sunHeight);
+    // 太陽が高い時間ほど夏の直射光を強くする。担当:ozawa souma        日付:2026/11/29
+    const float clearWeather = m_clock.clearSummerSky * smooth(0.18f, 0.53f, sunHeight);
+    frame.summerLighting = { m_clock.summerSun * smooth(0.18f, 0.66f, sunHeight),
+        m_clock.townAtmosphere * smooth(0.14f, 0.43f, sunHeight),
+        m_clock.lighting.sunEnabled ? m_clock.lighting.sunPower * m_clock.summerSun * frame.sun.w
+            / (3.9f + 1.60f * clearWeather) : 0.0f,
+        clearWeather };
     frame.moon.w = smooth(-0.045f, 0.25f, frame.moon.y) * (1.0f - daylight);
     frame.cycle = { daylight, twilight, m_clock.cloudSeconds, 1.0f };
-    const float windAngle = m_clock.cloudSeconds * 0.0034f;
+    // 標準の太陽方向に、起動直後から雲の切れ間が来るように配置する。
+    const float windAngle = 0.40f + m_clock.cloudSeconds * 0.0034f;
     frame.cloudWind = { std::cos(windAngle), std::sin(windAngle),
         m_cloudDensity && m_cloudSampler ? 1.0f : 0.0f, 0.0f };
     const float sidereal = summerSiderealAngle + (m_clock.hour - 21.0f) * XM_PI / 12.0f;
@@ -173,6 +195,7 @@ void SkyDome::bindFrame() const
     context->PSSetSamplers(cloudSamplerSlot, 1, m_cloudSampler.GetAddressOf());
     context->PSSetShaderResources(milkyWayAtlasSlot, 1, m_milkyWay.GetAddressOf());
     context->PSSetSamplers(starSamplerSlot, 1, m_starSampler.GetAddressOf());
+    return frame.sun;
 }
 
 void SkyDome::Draw()
@@ -184,7 +207,16 @@ void SkyDome::Draw()
     context->VSSetShader(m_vertex.Get(), nullptr, 0);
     context->PSSetShader(m_pixel.Get(), nullptr, 0);
     context->PSSetShaderResources(starAtlasSlot, 1, m_stars.GetAddressOf());
+    context->VSSetConstantBuffers(skySlot, 1, m_frame.GetAddressOf());
+    context->VSSetShaderResources(cloudDensitySlot, 1, m_cloudDensity.GetAddressOf());
+    context->VSSetSamplers(cloudSamplerSlot, 1, m_cloudSampler.GetAddressOf());
     context->Draw(3, 0);
+    ID3D11Buffer* noFrame = nullptr;
+    ID3D11ShaderResourceView* noClouds = nullptr;
+    ID3D11SamplerState* noSampler = nullptr;
+    context->VSSetConstantBuffers(skySlot, 1, &noFrame);
+    context->VSSetShaderResources(cloudDensitySlot, 1, &noClouds);
+    context->VSSetSamplers(cloudSamplerSlot, 1, &noSampler);
 }
 
 void SkyDome::drawBirds(FXMMATRIX view, CXMMATRIX projection) const

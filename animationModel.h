@@ -93,9 +93,17 @@ private:
         CharacterMaterial characterMaterial;
         XMFLOAT4 irisUvBounds;
         XMFLOAT4 wind{};
+        ID3D11ShaderResourceView* normal = nullptr;
+        ID3D11ShaderResourceView* metallicRoughness = nullptr;
+        float roughness = 1.0f;
+        float metallic = 0.0f;
+        float normalScale = 0.0f;
+        bool pbr = false;
     };
 
     std::unordered_map<const aiTexture*, ID3D11ShaderResourceView*> m_textures;
+    std::unordered_map<const aiTexture*, ID3D11ShaderResourceView*> m_surfaceTextures;
+    std::unordered_map<const aiTexture*, ID3D11ShaderResourceView*> m_cutoutTextures;
     std::unordered_map<std::string, ID3D11ShaderResourceView*> m_externalTextures;
     std::vector<DrawPart> m_opaqueParts;
     std::vector<DrawPart> m_transparentParts;
@@ -136,8 +144,9 @@ private:
     void applyPose(const aiAnimation& animation, double tick, RootTravel rootTravel, float weight);
     void loadDrawParts(bool staticMesh);
     void setMorphLayer(MorphLayer& layer, const std::string& name, float weight);
-    ID3D11ShaderResourceView* loadTexture(const aiTexture* embedded);
-    void createTextureView(const DirectX::ScratchImage& image, ID3D11ShaderResourceView** view) const;
+    ID3D11ShaderResourceView* loadTexture(const aiTexture* embedded, bool linearData = false, bool alphaCutout = false);
+    void createTextureView(const DirectX::ScratchImage& image, ID3D11ShaderResourceView** view,
+        bool linearData = false, bool alphaCutout = false) const;
     void drawParts(const std::vector<DrawPart>& parts, bool alphaBlend, UINT instanceCount = 0);
 
 public:
