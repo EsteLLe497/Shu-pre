@@ -47,7 +47,7 @@ void HeroineGesturePanel::draw(Heroine& heroine)
     const auto offset = gesture.offset();
     ImGui::Text(u8"仕草の追加角度: 上下 %.1f / 傾き %.1f deg", XMConvertToDegrees(offset.pitch), XMConvertToDegrees(offset.roll));
     ImGui::TextWrapped(u8"うなずきは視線と合成後も『視線・Look At』の頭上下上限で制限します。設定変更は次の再生から反映します。");
-    ImGui::TextWrapped(u8"手動再生後は『会話連動に戻す』で解除してください。F3を閉じても手動優先は維持します。");
+    ImGui::TextWrapped(u8"手動再生は『会話連動に戻す』で解除できます。会話を送信したときも自動で解除します。");
     if (ImGui::Button(u8"仕草設定を保存")) status = save(settings) ? u8"仕草設定を保存しました。" : u8"保存できませんでした。";
     ImGui::SameLine();
     if (ImGui::Button(u8"仕草設定を読込"))

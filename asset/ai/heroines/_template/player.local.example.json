@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "player_name": "",
+  "preferred_address": "",
+  "relationship": "",
+  "facts": [
+    {
+      "id": "preferences",
+      "title": "プレイヤーの好み",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "好き",
+        "食べ物"
+      ],
+      "text": "好きなもの、話題、呼ばれ方。"
+    },
+    {
+      "id": "dislikes",
+      "title": "避けたいこと",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "嫌",
+        "苦手"
+      ],
+      "text": "苦手な話題や接し方。"
+    },
+    {
+      "id": "known_facts",
+      "title": "知っている個人情報",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "名前",
+        "仕事",
+        "趣味"
+      ],
+      "text": "プレイヤーが明かした事実だけを記す。"
+    },
+    {
+      "id": "shared_memories",
+      "title": "共有した思い出",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "覚えて",
+        "思い出"
+      ],
+      "text": "実際にゲーム内で共有した出来事。"
+    },
+    {
+      "id": "promises",
+      "title": "現在の約束",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "約束",
+        "予定"
+      ],
+      "text": "誰が何をいつ約束したか、実現済みか。"
+    },
+    {
+      "id": "relationship_state",
+      "title": "現在の関係段階",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "関係",
+        "信頼"
+      ],
+      "text": "現在の距離感と呼称。未経験のイベントを混ぜない。"
+    }
+  ]
+}

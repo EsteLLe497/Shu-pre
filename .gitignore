@@ -32,3 +32,9 @@ Desktop.ini
 /.codex/
 /.codexbuild/
 /.codex-build/
+
+# Local player personalization per heroine
+asset/ai/heroines/*/player.local.json
+
+# Local conversation event progress per heroine
+asset/ai/heroines/*/events.local.json

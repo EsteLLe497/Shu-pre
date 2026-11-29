@@ -24,6 +24,7 @@ namespace AI
         bool busy() const;
         void cancel();
         void clear();
+        bool replaceHistory(const std::vector<DialogueTurn>& history);
         std::vector<DialogueTurn> history() const;
 
     private:

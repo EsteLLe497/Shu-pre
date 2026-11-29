@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "id": "invitation",
+  "title": "散歩への誘い",
+  "enabled": true,
+  "priority": 80,
+  "trigger": "talk",
+  "radius": 3,
+  "repeat": "once",
+  "cooldown_seconds": 60,
+  "revisit_cooldown_seconds": 15,
+  "recent_seconds": 300,
+  "requires_flags": {},
+  "requires_completed": [
+    "reunion"
+  ],
+  "finish_flags": {},
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "text": "ねえ、一緒に散歩しない？",
+      "next": "",
+      "emotion": "neutral",
+      "gesture": "none",
+      "choices": [
+        {
+          "text": "一緒に行こう",
+          "next": "accept",
+          "set_flags": {
+            "walk_promised": true
+          }
+        },
+        {
+          "text": "ここで話したい",
+          "next": "stay",
+          "set_flags": {
+            "walk_promised": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "accept",
+      "text": "うん。歩く速さ、合わせてね。",
+      "next": "",
+      "emotion": "happy",
+      "gesture": "nod",
+      "choices": []
+    },
+    {
+      "id": "stay",
+      "text": "そっか。じゃあ、もう少しここで話そう。",
+      "next": "",
+      "emotion": "neutral",
+      "gesture": "nod",
+      "choices": []
+    }
+  ],
+  "revisit": {
+    "id": "revisit",
+    "text": "さっき聞いたばかりなのに。……まだ何か話したい？",
+    "next": "",
+    "emotion": "neutral",
+    "gesture": "none",
+    "choices": []
+  },
+  "revisit_later": {
+    "id": "revisit_later",
+    "text": "また少し、話そうか。",
+    "next": "",
+    "emotion": "neutral",
+    "gesture": "none",
+    "choices": []
+  }
+}

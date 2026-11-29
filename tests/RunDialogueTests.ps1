@@ -11,7 +11,7 @@ if (-not $sdk) { throw 'Windows SDK / C++ WinRT headers were not found.' }
 Push-Location -LiteralPath $projectRoot
 try {
     New-Item -ItemType Directory -Path '.codex-build' -Force | Out-Null
-    $compileCommand = '"' + $vcvarsPath + '" >nul && cl /nologo /EHsc /std:c++17 /utf-8 /I"' + (Join-Path $sdk.FullName 'cppwinrt') + '" /Fe:.codex-build\DialogueTests.exe /Fo:.codex-build\ /Fd:.codex-build\dialogue-test.pdb AI\DialogueProtocol.cpp AI\OllamaClient.cpp AI\DialogueSession.cpp tests\DialogueTests.cpp && .codex-build\DialogueTests.exe'
+    $compileCommand = '"' + $vcvarsPath + '" >nul && cl /nologo /EHsc /std:c++17 /utf-8 /I"' + (Join-Path $sdk.FullName 'cppwinrt') + '" /Fe:.codex-build\DialogueTests.exe /Fo:.codex-build\ /Fd:.codex-build\dialogue-test.pdb AI\DialogueProtocol.cpp AI\OllamaClient.cpp AI\DialogueSession.cpp AI\GestureRequest.cpp tests\DialogueTests.cpp && .codex-build\DialogueTests.exe'
     & $env:ComSpec /d /s /c $compileCommand
     if ($LASTEXITCODE -ne 0) { throw 'C++ dialogue tests failed.' }
     if ($Transport) {

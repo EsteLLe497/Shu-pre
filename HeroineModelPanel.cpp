@@ -39,7 +39,7 @@ void HeroineModelPanel::draw(Heroine& heroine)
     ImGui::Separator();
     ImGui::Text(u8"表情モーフ: %zu", heroine.expression().morphNames().size());
     ImGui::Text(u8"瞳の追従: %s / 閉眼: %s", heroine.eyesReady() ? u8"対応" : u8"未対応", heroine.eyelidsReady() ? u8"対応" : u8"未対応");
-    ImGui::TextWrapped(u8"切替時は位置と向きを維持し、移動テスト・単発モーションを停止して待機へ戻します。会話履歴は維持します。");
+    ImGui::TextWrapped(u8"切替時は位置と向きを維持し、移動テスト・単発モーションを停止して待機へ戻します。会話履歴は人格ごとに維持します。");
     ImGui::TextWrapped(u8"この選択は起動中のみ有効です。再起動すると標準モデルへ戻ります。");
     if (heroine.expression().morphNames().empty())
         ImGui::TextWrapped(u8"表情と閉眼を使う場合は、シェイプキーを含むFBXを用意してください。");
