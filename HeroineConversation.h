@@ -4,11 +4,14 @@
 #include "AI/HeroineProfile.h"
 #include "Dialogue/ConversationEvent.h"
 #include <unordered_map>
+namespace Speech { class Playback; }
 
 // Main-thread adapter. The AI worker receives values, never pointers into the world.
 class HeroineConversation : public GameObject
 {
 public:
+    HeroineConversation();
+    ~HeroineConversation() override;
     struct Line { bool heroine; std::string text; };
     void Init() override;
     void Update() override;
@@ -33,7 +36,13 @@ public:
     void setSubtitleDuration(float seconds);
     float subtitleElapsed() const { return m_subtitleDuration - m_subtitleSeconds; }
     const std::string& subtitle() const { return m_subtitle; }
-    bool subtitleVisible() const { return (m_subtitleSeconds > 0 || m_eventPlayer.active()) && !m_subtitle.empty(); }
+    bool subtitleVisible() const;
+    bool voiceSynchronized() const;
+    bool voiceBusy() const;
+    float subtitlePageTime(float textDuration) const;
+    void skipVoice();
+    void pauseVoice(bool paused);
+    Speech::Playback* speech() { return m_speech.get(); }
     const std::string& status() const { return m_status; }
     const std::vector<Line>& lines() const { return m_lines; }
     HeroineEmotion emotion() const { return m_emotion; }
@@ -57,6 +66,8 @@ public:
 
 private:
     std::unique_ptr<AI::DialogueSession> m_session;
+    std::unique_ptr<Speech::Playback> m_speech;
+    void beginSubtitlePlayback();
     AI::DialogueConfig m_config;
     std::vector<Line> m_lines;
     std::string m_subtitle;

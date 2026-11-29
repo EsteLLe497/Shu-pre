@@ -5,6 +5,7 @@
 #include "../manager.h"
 #include "../imgui/imgui.h"
 #include "EventPanel.h"
+#include "../Speech/SpeechPlayback.h"
 #include <cstring>
 
 namespace
@@ -204,6 +205,11 @@ void Dialogue::EventPanel::drawEditor(HeroineConversation& c)
         ImGui::EndDisabled(); ImGui::EndChild();
 
         ImGui::TableSetColumnIndex(2); ImGui::BeginChild("Preview event", { 0, -1 });
+        if (c.speech())
+        {
+            ImGui::TextWrapped("%s", c.speech()->status().c_str());
+            if (c.speech()->synchronized()) ImGui::Text(u8"音声: %.2f / %.2f 秒", c.speech()->elapsed(), c.speech()->duration());
+        }
         std::string error; const bool valid = validate(draft, error);
         if (!valid) ImGui::TextWrapped(u8"保存・再生できない理由: %s", error.c_str());
         ImGui::TextWrapped(u8"本番の開始判定: %s", c.eventBlocked(draft).empty() ? u8"条件を満たしています（距離・きっかけは別途判定）" : c.eventBlocked(draft).c_str());
@@ -216,9 +222,12 @@ void Dialogue::EventPanel::drawEditor(HeroineConversation& c)
         if (const auto* n = c.eventPlayer().node())
         {
             ImGui::TextWrapped("%s", n->text.c_str());
+            if (c.voiceBusy()) { ImGui::TextUnformatted(u8"読み上げ準備・再生中"); if (ImGui::Button(u8"音声をスキップ")) c.skipVoice(); }
+            ImGui::BeginDisabled(c.voiceBusy());
             if (n->choices.empty()) { if (ImGui::Button(u8"次へ / 終了", { -1, 30 })) c.advanceEvent(); }
             else for (size_t i = 0; i < n->choices.size(); ++i)
             { ImGui::PushID(static_cast<int>(i)); if (ImGui::Button(n->choices[i].text.c_str(), { -1, 30 })) { c.advanceEvent(static_cast<int>(i)); ImGui::PopID(); break; } ImGui::PopID(); }
+            ImGui::EndDisabled();
             if (ImGui::Button(u8"再生を中断")) c.cancelEvent();
         }
         auto r = c.eventProgress().events.find(draft.id);
@@ -248,15 +257,18 @@ void Dialogue::EventPanel::drawPlayback(HeroineConversation& c)
     if (ImGui::Begin(u8"会話の選択", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
         ImGui::TextWrapped("%s", c.eventPlayer().event().title.c_str());
+        if (c.voiceBusy()) { ImGui::TextUnformatted(u8"読み上げ準備・再生中"); if (ImGui::Button(u8"音声をスキップ")) c.skipVoice(); }
+        ImGui::BeginDisabled(c.voiceBusy());
         if (n->choices.empty())
         {
-            if (ImGui::Button(u8"次へ / 終了（Enter）", { -1, 32 }) || (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_Enter, false))) c.advanceEvent();
+            if (ImGui::Button(u8"次へ / 終了（Enter）", { -1, 32 }) || (!c.voiceBusy() && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_Enter, false))) c.advanceEvent();
         }
         else for (size_t i = 0; i < n->choices.size(); ++i)
         {
             const auto label = std::to_string(i + 1) + ". " + n->choices[i].text;
-            if (ImGui::Button(label.c_str(), { -1, 32 }) || (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_1 + i), false))) { c.advanceEvent(static_cast<int>(i)); break; }
+            if (ImGui::Button(label.c_str(), { -1, 32 }) || (!c.voiceBusy() && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_1 + i), false))) { c.advanceEvent(static_cast<int>(i)); break; }
         }
+        ImGui::EndDisabled();
         if (ImGui::Button(u8"中断（完了にはしない）")) c.cancelEvent();
     }
     ImGui::End();

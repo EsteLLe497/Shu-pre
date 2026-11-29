@@ -7,8 +7,12 @@
 #include "AI/DialogueProtocol.h"
 #include "input.h"
 #include "ToonPanel.h"
+#include "Speech/SpeechPlayback.h"
 #include <fstream>
 #include <locale>
+
+HeroineConversation::HeroineConversation() = default;
+HeroineConversation::~HeroineConversation() = default;
 
 void HeroineConversation::Init()
 {
@@ -16,11 +20,13 @@ void HeroineConversation::Init()
     loadConfig();
     m_status = u8"会話待機中。送信するまではOllamaへ接続しません。";
     m_session.reset(new AI::DialogueSession);
+    m_speech.reset(new Speech::Playback(this));
     reloadProfiles();
 }
 
 void HeroineConversation::Uninit()
 {
+    m_speech.reset();
     m_session.reset();
     GameObject::Uninit();
 }
@@ -49,6 +55,7 @@ bool HeroineConversation::ask(const std::string& text)
         return false;
     }
     heroine->gesture().useConversation();
+    if (m_speech) m_speech->stop();
     m_subtitleSeconds = 0;
     m_cancelling = false;
     m_waitingReply = true;
@@ -62,6 +69,16 @@ void HeroineConversation::Update()
 {
     if (m_session && !syncProfile()) return;
     m_subtitleSeconds = std::max(0.0f, m_subtitleSeconds - Manager::animationDeltaSeconds());
+    if (m_speech)
+    {
+        const auto tick = m_speech->update();
+        if (tick == Speech::Playback::Tick::started || tick == Speech::Playback::Tick::fallback) beginSubtitlePlayback();
+        if (m_speech->synchronized())
+        {
+            m_subtitleDuration = m_speech->duration();
+            m_subtitleSeconds = std::max(0.0f, m_subtitleDuration - m_speech->elapsed());
+        }
+    }
     if (!m_session) return;
     updateEventTriggers();
     AI::DialogueResult result;
@@ -84,16 +101,18 @@ void HeroineConversation::Update()
     if (m_cancelling && !busy()) { m_cancelling = false; m_status = AI::statusText(AI::DialogueCode::cancelled); }
     if (auto* heroine = Manager::GetGameObj<Heroine>())
     {
-        const auto phase = m_waitingReply ? HeroineExpression::Phase::thinking
-            : subtitleVisible() ? HeroineExpression::Phase::speaking : HeroineExpression::Phase::idle;
+        const bool speaking = voiceSynchronized() ? m_speech->playing() : subtitleVisible();
+        const auto phase = m_waitingReply || (m_speech && m_speech->waiting()) ? HeroineExpression::Phase::thinking
+            : speaking ? HeroineExpression::Phase::speaking : HeroineExpression::Phase::idle;
         heroine->expression().setConversation(phase, m_emotion);
-        if (!subtitleVisible()) heroine->gesture().stopDialogue();
+        if (!speaking) heroine->gesture().stopDialogue();
     }
 }
 
 void HeroineConversation::cancel()
 {
     if (m_eventPlayer.active()) { cancelEvent(); return; }
+    if (m_speech) m_speech->stop();
     if (m_session) m_session->cancel();
     m_cancelling = true;
     m_waitingReply = false;
@@ -104,6 +123,7 @@ void HeroineConversation::cancel()
 void HeroineConversation::clear()
 {
     cancelEvent();
+    if (m_speech) m_speech->stop();
     if (m_session) m_session->clear();
     m_cancelling = false;
     m_waitingReply = false;
@@ -114,6 +134,13 @@ void HeroineConversation::clear()
 }
 
 void HeroineConversation::showSubtitle()
+{
+    m_subtitleSeconds = 0;
+    if (m_speech && m_speech->speak(m_subtitle)) return;
+    beginSubtitlePlayback();
+}
+
+void HeroineConversation::beginSubtitlePlayback()
 {
     m_subtitleDuration = m_subtitleSeconds = 6.0f;
     if (auto* heroine = Manager::GetGameObj<Heroine>())
@@ -127,6 +154,7 @@ void HeroineConversation::showSubtitle()
 
 void HeroineConversation::setSubtitleDuration(float seconds)
 {
+    if (voiceSynchronized() || (m_speech && m_speech->waiting())) return;
     const float elapsed = subtitleElapsed();
     m_subtitleDuration = std::max(1.0f, seconds);
     m_subtitleSeconds = std::max(0.0f, m_subtitleDuration - elapsed);
@@ -168,6 +196,7 @@ bool HeroineConversation::activateProfile(const AI::HeroineProfile& profile, boo
     if (changed) m_lines = m_profileLines[profile.id];
     m_profile = profile;
     cancelEvent();
+    if (m_speech) m_speech->load(profile.id);
     if (changed || !m_progressLoaded)
     {
         m_eventProgress = {};
@@ -204,6 +233,7 @@ bool HeroineConversation::syncProfile(bool force)
     // Do not let a previous heroine answer on behalf of an unmapped model.
     if (m_waitingReply) { m_session->cancel(); m_waitingReply = false; }
     cancelEvent();
+    if (m_speech) m_speech->stop();
     m_subtitle.clear(); m_subtitleSeconds = m_subtitleDuration = 0;
     m_profileStatus = u8"対応する有効な人格設定がありません。設定を再読込するか、手動で人格を選んでください。";
     m_status = m_profileStatus;
@@ -337,6 +367,7 @@ void HeroineConversation::showEventNode()
 void HeroineConversation::advanceEvent(int choice)
 {
     if (!m_eventPlayer.active()) return;
+    if (voiceBusy()) { m_eventStatus = u8"読み上げ中です。終了を待つか、音声をスキップしてください。"; return; }
     const bool preview = m_eventPlayer.preview();
     std::string choiceText;
     const auto* node = m_eventPlayer.node();
@@ -365,8 +396,27 @@ void HeroineConversation::advanceEvent(int choice)
 
 void HeroineConversation::cancelEvent()
 {
+    if (m_eventPlayer.active() && m_speech) m_speech->stop();
     if (m_eventPlayer.active()) { m_eventPlayer.cancel(); m_subtitleSeconds = 0; m_eventStatus = u8"固定会話を中断。完了・選択結果は確定していません。"; }
 }
+
+bool HeroineConversation::subtitleVisible() const
+{
+    return !(m_speech && m_speech->waiting()) && (m_subtitleSeconds > 0 || m_eventPlayer.active()) && !m_subtitle.empty();
+}
+bool HeroineConversation::voiceSynchronized() const { return m_speech && m_speech->synchronized(); }
+bool HeroineConversation::voiceBusy() const { return m_speech && m_speech->busy(); }
+float HeroineConversation::subtitlePageTime(float textDuration) const
+{
+    return voiceSynchronized() ? m_speech->elapsed() / std::max(0.01f,m_speech->duration()) * textDuration : subtitleElapsed();
+}
+void HeroineConversation::skipVoice()
+{
+    if (!m_speech) return;
+    const bool waiting = m_speech->waiting(); m_speech->skip();
+    if (waiting) beginSubtitlePlayback();
+}
+void HeroineConversation::pauseVoice(bool paused) { if (m_speech) m_speech->pause(paused); }
 
 bool HeroineConversation::resetEventRecord(const std::string& id)
 {

@@ -325,6 +325,7 @@ void ToonPanel::beginFrame()
         io.DisplayFramebufferScale = ImVec2(SCREEN_WIDTH / io.DisplaySize.x, SCREEN_HEIGHT / io.DisplaySize.y);
 
     ImGui::NewFrame();
+    if (auto* c = Manager::GetGameObj<HeroineConversation>()) c->pauseVoice(pauseMenuOpen || SceneEditor::isOpen());
     static bool previousUiOpen = false;
     const bool currentUiOpen = isOpen();
     if (currentUiOpen != previousUiOpen) { updateUiInput(GetWindow()); previousUiOpen = currentUiOpen; }

@@ -13,6 +13,8 @@ private:
 
     IXAudio2SourceVoice* m_SourceVoice = nullptr;
     std::vector<BYTE> m_SoundData;
+    unsigned int m_SampleRate = 0;
+    UINT64 m_StartSample = 0;
 
 public:
     static void InitMaster();
@@ -25,6 +27,10 @@ public:
     bool Load(const char* fileName);
     bool Load(const wchar_t* fileName);
     bool Play(bool loop = false);
+    bool LoadPcm(const WAVEFORMATEX& format, const std::vector<BYTE>& data);
+    bool Playing() const;
+    float PlaybackSeconds() const;
+    void Pause(bool paused);
     void Stop();
     void SetVolume(float volume);
 };
