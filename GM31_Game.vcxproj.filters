@@ -1,6 +1,19 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <ClCompile Include="Dialogue\ConversationEvent.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="Dialogue\EventPanel.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClInclude Include="Dialogue\ConversationEvent.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="Dialogue\EventPanel.h"><Filter>Header Files</Filter></ClInclude>
+    <ClCompile Include="AI\ProfilePanel.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClInclude Include="AI\ProfilePanel.h"><Filter>Header Files</Filter></ClInclude>
+
+    <ClCompile Include="AI\HeroineProfile.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClInclude Include="AI\HeroineProfile.h"><Filter>Header Files</Filter></ClInclude>
+
+    <ClCompile Include="AI\GestureRequest.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClInclude Include="AI\GestureRequest.h"><Filter>Header Files</Filter></ClInclude>
+
     <ClCompile Include="HeroineGesturePanel.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClInclude Include="HeroineGesturePanel.h"><Filter>Header Files</Filter></ClInclude>
 

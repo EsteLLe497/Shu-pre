@@ -19,6 +19,7 @@ int main()
     HeroineGesture gesture;
     std::ifstream input("asset/ai/heroine-gestures.cfg");
     check(gesture.settings.read(input), "shipped settings load");
+    gesture.settings = HeroineGesture::Settings{}; // User-saved tuning must not change the reference cases.
     check(!gesture.active(), "idle has no extra motion");
     gesture.playDialogue(HeroineGestureKind::nod);
     check(gesture.offset().pitch == 0, "nod starts at neutral");

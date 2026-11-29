@@ -1,6 +1,7 @@
 #include "../AI/DialogueProtocol.h"
 #include "../AI/OllamaClient.h"
 #include "../AI/DialogueSession.h"
+#include "../AI/GestureRequest.h"
 #include <winrt/Windows.Data.Json.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <atomic>
@@ -51,6 +52,11 @@ namespace
 
     void protocolTests()
     {
+        HeroineGestureKind requested = HeroineGestureKind::none;
+        check(AI::requestedGesture(u8"首傾げてくれる？", requested) && requested == HeroineGestureKind::tilt, "explicit Japanese tilt request recognized");
+        check(AI::requestedGesture(u8"うなずいて。", requested) && requested == HeroineGestureKind::nod, "explicit nod request recognized");
+        check(AI::requestedGesture(u8"首をかしげないで", requested) && requested == HeroineGestureKind::none, "negative request stops gesture");
+        check(!AI::requestedGesture(u8"「首をかしげて」の意味は？", requested), "quoted explanation is not a gesture command");
         check(AI::validInput(u8"こんにちは🌻"), "Japanese and supplementary Unicode input");
         check(!AI::validInput(" \n\t") && !AI::validInput(u8"　"), "blank input rejected");
         check(!AI::validInput(std::string("a\0b", 3)), "embedded control character rejected");
@@ -182,6 +188,26 @@ namespace
         AI::DialogueSession invalid([](const AI::DialogueRequest&, const std::atomic_bool&) { return AI::DialogueResult{ AI::DialogueCode::success, "" }; });
         invalid.submit("hello", {}, request().config); check(waitResult(invalid, result), "invalid generator completed");
         check(result.code == AI::DialogueCode::invalidResponse && invalid.history().empty(), "invalid replies do not enter memory");
+        AI::DialogueSession requestedGesture([](const AI::DialogueRequest&, const std::atomic_bool&) {
+            return AI::DialogueResult{ AI::DialogueCode::success, "yes" };
+        });
+        requestedGesture.submit(u8"首傾げて", {}, request().config);
+        check(waitResult(requestedGesture, result) && result.gesture == HeroineGestureKind::tilt, "explicit request overrides omitted model gesture");
+        check(requestedGesture.replaceHistory({ { "B player", "B reply" } }) && requestedGesture.history()[0].heroine == "B reply", "profile history can be restored");
+        check(!requestedGesture.replaceHistory({ { "", "invalid" } }) && requestedGesture.history()[0].heroine == "B reply", "invalid history restore is atomic");
+        std::promise<void> profileEntered; auto profileEnteredFuture = profileEntered.get_future();
+        std::atomic_bool profileRelease(false);
+        AI::DialogueSession switching([&](const AI::DialogueRequest&, const std::atomic_bool&) {
+            profileEntered.set_value();
+            while (!profileRelease) std::this_thread::sleep_for(milliseconds(1));
+            return AI::DialogueResult{ AI::DialogueCode::success, "A old reply" };
+        });
+        switching.submit("A question", {}, request().config);
+        check(profileEnteredFuture.wait_for(seconds(2)) == std::future_status::ready, "profile A inference started");
+        check(switching.replaceHistory({ { "B question", "B reply" } }), "switch profiles while A is in flight");
+        profileRelease = true;
+        for (int i = 0; i < 2000 && switching.busy(); ++i) std::this_thread::sleep_for(milliseconds(1));
+        check(!switching.busy() && !switching.poll(result) && switching.history()[0].heroine == "B reply", "late A result cannot appear in B history");
         AI::DialogueSession expressive([](const AI::DialogueRequest&, const std::atomic_bool&) {
             AI::DialogueResult reply{ AI::DialogueCode::success, "happy reply" }; reply.emotion = HeroineEmotion::happy; reply.gesture = HeroineGestureKind::nod; return reply;
         });

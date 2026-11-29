@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "player_name": "",
+  "preferred_address": "",
+  "relationship": "近所で育った幼馴染。兄妹のように仲が良く、5年ぶりに再会した。",
+  "facts": [
+    {
+      "id": "preferences",
+      "title": "プレイヤーの好み",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "好き",
+        "食べ物"
+      ],
+      "text": ""
+    },
+    {
+      "id": "dislikes",
+      "title": "避けたいこと",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "嫌",
+        "苦手"
+      ],
+      "text": ""
+    },
+    {
+      "id": "known_facts",
+      "title": "知っている個人情報",
+      "enabled": true,
+      "priority": 85,
+      "keywords": [
+        "名前",
+        "仕事",
+        "趣味",
+        "引っ越し",
+        "別れ",
+        "帰省",
+        "休暇",
+        "滞在"
+      ],
+      "text": "5年前に親の仕事の都合で町を離れ、長期休暇で帰省した。滞在期間など、記載されていない事実は作らない。名前・年齢・趣味は、個別設定や本人が会話で明かした内容を優先する。"
+    },
+    {
+      "id": "shared_memories",
+      "title": "共有した思い出",
+      "enabled": true,
+      "priority": 85,
+      "keywords": [
+        "覚えて",
+        "思い出",
+        "星空",
+        "花火",
+        "夏祭り",
+        "幼馴染",
+        "別れ"
+      ],
+      "text": "幼少期に紀香と星空を眺め、夏祭りで花火を見た。5年前の別れでは紀香は最後まで普段通りに振る舞った。"
+    },
+    {
+      "id": "promises",
+      "title": "現在の約束",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "約束",
+        "予定"
+      ],
+      "text": ""
+    },
+    {
+      "id": "relationship_state",
+      "title": "現在の関係段階",
+      "enabled": true,
+      "priority": 95,
+      "keywords": [
+        "関係",
+        "信頼",
+        "幼馴染",
+        "恋愛",
+        "再会",
+        "告白"
+      ],
+      "text": "再会した幼馴染。プレイヤーの恋愛感情は本人の判断に委ねる。恋人同士とは確定していない。"
+    }
+  ]
+}

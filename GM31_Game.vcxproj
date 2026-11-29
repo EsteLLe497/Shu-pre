@@ -11,6 +11,19 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Dialogue\ConversationEvent.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="Dialogue\EventPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClInclude Include="Dialogue\ConversationEvent.h" />
+    <ClInclude Include="Dialogue\EventPanel.h" />
+    <ClCompile Include="AI\ProfilePanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClInclude Include="AI\ProfilePanel.h" />
+
+    <ClCompile Include="AI\HeroineProfile.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClInclude Include="AI\HeroineProfile.h" />
+
+    <ClCompile Include="AI\GestureRequest.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClInclude Include="AI\GestureRequest.h" />
+
     <ClCompile Include="HeroineGesturePanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
     <ClInclude Include="HeroineGesturePanel.h" />
 
@@ -115,7 +128,7 @@
       <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
     <ClCompile Include="Title.cpp" />
-    <ClCompile Include="ToonPanel.cpp" />
+    <ClCompile Include="ToonPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
     <ClCompile Include="ToonPreset.cpp" />
     <ClCompile Include="ToonShader.cpp" />
     <ClCompile Include="Tree.cpp" />

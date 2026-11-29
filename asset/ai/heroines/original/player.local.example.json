@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "player_name": "",
+  "preferred_address": "",
+  "relationship": "",
+  "facts": [
+    {
+      "id": "preferences",
+      "title": "プレイヤーの好み",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "好き",
+        "食べ物"
+      ],
+      "text": ""
+    },
+    {
+      "id": "dislikes",
+      "title": "避けたいこと",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "嫌",
+        "苦手"
+      ],
+      "text": ""
+    },
+    {
+      "id": "known_facts",
+      "title": "知っている個人情報",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "名前",
+        "仕事",
+        "趣味"
+      ],
+      "text": ""
+    },
+    {
+      "id": "shared_memories",
+      "title": "共有した思い出",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "覚えて",
+        "思い出"
+      ],
+      "text": ""
+    },
+    {
+      "id": "promises",
+      "title": "現在の約束",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "約束",
+        "予定"
+      ],
+      "text": ""
+    },
+    {
+      "id": "relationship_state",
+      "title": "現在の関係段階",
+      "enabled": false,
+      "priority": 70,
+      "keywords": [
+        "関係",
+        "信頼"
+      ],
+      "text": ""
+    }
+  ]
+}

@@ -7,6 +7,7 @@
 #include "HeroineGesturePanel.h"
 #include "HeroineConversation.h"
 #include "AI/DialoguePanel.h"
+#include "Dialogue/EventPanel.h"
 #include "Player.h"
 #include "Camera.h"
 #include "MeshField.h"
@@ -359,6 +360,11 @@ void DebugPanel::draw()
             {
                 if (auto* heroine = Manager::GetGameObj<Heroine>()) HeroineGesturePanel::draw(*heroine);
                 else ImGui::TextUnformatted(u8"ヒロインがいません。");
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem(u8"会話イベント"))
+            {
+                if (auto* c = Manager::GetGameObj<HeroineConversation>()) Dialogue::EventPanel::drawLauncher(*c);
                 ImGui::EndTabItem();
             }
             if (ImGui::BeginTabItem(u8"AI会話"))

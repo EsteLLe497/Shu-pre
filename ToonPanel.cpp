@@ -16,6 +16,7 @@
 #include "HeroineConversation.h"
 #include "AI/DialoguePanel.h"
 #include "AI/SubtitlePanel.h"
+#include "Dialogue/EventPanel.h"
 #include "imgui/imgui.h"
 #include "imgui/imgui_impl_dx11.h"
 #include "imgui/imgui_impl_win32.h"
@@ -228,6 +229,8 @@ void ToonPanel::uninit()
 
 bool ToonPanel::isOpen()
 {
+    if (Dialogue::EventPanel::isOpen()) return true;
+    if (auto* c = Manager::GetGameObj<HeroineConversation>()) if (c->eventPlayer().active()) return true;
     return panelOpen || previewWorkspace || pauseMenuOpen || SceneEditor::isOpen() || DebugPanel::isOpen();
 }
 
@@ -252,7 +255,13 @@ LRESULT ToonPanel::handleMessage(HWND window, UINT message, WPARAM wParam, LPARA
     {
         if ((lParam & previousKeyState) == 0)
         {
-            if (SceneEditor::isOpen())
+            if (Dialogue::EventPanel::isOpen())
+            {
+                Dialogue::EventPanel::close();
+                if (auto* c = Manager::GetGameObj<HeroineConversation>()) c->cancelEvent();
+            }
+            else if (auto* c = Manager::GetGameObj<HeroineConversation>(); c && c->eventPlayer().active()) c->cancelEvent();
+            else if (SceneEditor::isOpen())
                 SceneEditor::close();
             else if (panelOpen)
                 panelOpen = false;
@@ -316,6 +325,9 @@ void ToonPanel::beginFrame()
         io.DisplayFramebufferScale = ImVec2(SCREEN_WIDTH / io.DisplaySize.x, SCREEN_HEIGHT / io.DisplaySize.y);
 
     ImGui::NewFrame();
+    static bool previousUiOpen = false;
+    const bool currentUiOpen = isOpen();
+    if (currentUiOpen != previousUiOpen) { updateUiInput(GetWindow()); previousUiOpen = currentUiOpen; }
     if (!previewWorkspace && !pauseMenuOpen && !SceneEditor::isOpen()) DebugPanel::draw();
 }
 
@@ -360,6 +372,12 @@ void ToonPanel::draw()
     if (!previewWorkspace && !pauseMenuOpen && !SceneEditor::isOpen())
         if (auto* conversation = Manager::GetGameObj<HeroineConversation>()) AI::SubtitlePanel::draw(*conversation);
     if (!previewWorkspace && !pauseMenuOpen && !SceneEditor::isOpen()) DebugPanel::drawWorldMarkers();
+    if (!previewWorkspace && !pauseMenuOpen && !SceneEditor::isOpen())
+        if (auto* c = Manager::GetGameObj<HeroineConversation>())
+        {
+            Dialogue::EventPanel::drawEditor(*c);
+            Dialogue::EventPanel::drawPlayback(*c);
+        }
     drawPauseMenu();
     ImGui::Render();
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());

@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "id": "reunion",
+  "title": "再会のひとこと",
+  "enabled": true,
+  "priority": 90,
+  "trigger": "talk",
+  "radius": 3,
+  "repeat": "once",
+  "cooldown_seconds": 60,
+  "revisit_cooldown_seconds": 15,
+  "recent_seconds": 300,
+  "requires_flags": {},
+  "requires_completed": [],
+  "finish_flags": {
+    "reunion_finished": true
+  },
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "text": "……久しぶり。少し、話してもいい？",
+      "next": "",
+      "emotion": "neutral",
+      "gesture": "none",
+      "choices": [
+        {
+          "text": "もちろん",
+          "next": "welcome",
+          "set_flags": {
+            "reunion_talk_now": true
+          }
+        },
+        {
+          "text": "あとで話そう",
+          "next": "later",
+          "set_flags": {
+            "reunion_talk_now": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "welcome",
+      "text": "よかった。何から話そうかな。",
+      "next": "",
+      "emotion": "happy",
+      "gesture": "nod",
+      "choices": []
+    },
+    {
+      "id": "later",
+      "text": "うん。また声をかけてね。",
+      "next": "",
+      "emotion": "neutral",
+      "gesture": "none",
+      "choices": []
+    }
+  ],
+  "revisit": {
+    "id": "revisit",
+    "text": "うん、さっき声をかけてくれたよね。どうしたの？",
+    "next": "",
+    "emotion": "neutral",
+    "gesture": "none",
+    "choices": []
+  },
+  "revisit_later": {
+    "id": "revisit_later",
+    "text": "久しぶりに話せて、うれしかったよ。",
+    "next": "",
+    "emotion": "neutral",
+    "gesture": "none",
+    "choices": []
+  }
+}

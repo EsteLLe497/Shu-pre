@@ -1,6 +1,7 @@
 #include "DialogueSession.h"
 #include "DialogueProtocol.h"
 #include "OllamaClient.h"
+#include "GestureRequest.h"
 #include <winrt/base.h>
 
 AI::DialogueSession::DialogueSession(Generator generate)
@@ -69,6 +70,18 @@ void AI::DialogueSession::clear()
     m_history.clear();
 }
 
+bool AI::DialogueSession::replaceHistory(const std::vector<DialogueTurn>& history)
+{
+    if (history.size() > 4) return false;
+    for (const auto& turn : history) if (!validInput(turn.player) || !validDialogue(turn.heroine)) return false;
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (m_cancel) *m_cancel = true;
+    ++m_generation;
+    m_ready = false;
+    m_history = history;
+    return true;
+}
+
 std::vector<AI::DialogueTurn> AI::DialogueSession::history() const
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -102,6 +115,7 @@ void AI::DialogueSession::run()
             result.emotion = HeroineEmotion::neutral;
         if (result.code != DialogueCode::success || result.gesture < HeroineGestureKind::none || result.gesture >= HeroineGestureKind::count)
             result.gesture = HeroineGestureKind::none;
+        if (result.code == DialogueCode::success) requestedGesture(request.text, result.gesture);
         {
             std::lock_guard<std::mutex> lock(m_mutex);
             m_busy = false;

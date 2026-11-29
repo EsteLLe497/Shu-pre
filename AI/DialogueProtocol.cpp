@@ -45,7 +45,7 @@ bool AI::DialogueConfig::valid() const
     if (model.empty() || model.size() > 96 || model.find("://") != std::string::npos || model.front() == '/'
         || port == 0 || port > 65535 || timeoutMs < 100 || timeoutMs > 120000
         || maxTokens < 64 || maxTokens > 1024 || contextTokens < 2048 || contextTokens > 8192
-        || (!personality.empty() && !validText(personality, 400))) return false;
+        || (!personality.empty() && !validText(personality, 16000))) return false;
     std::string lower = model;
     for (auto& c : lower) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
     if (lower.find("cloud") != std::string::npos) return false;
