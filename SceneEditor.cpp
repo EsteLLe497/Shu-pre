@@ -45,11 +45,12 @@ namespace
     const char* layoutPath = "asset/scene-layout.txt";
     const char* temporaryPath = "asset/scene-layout.txt.tmp";
     constexpr size_t maxObjects = 512;
-    constexpr int layoutVersion = 13;
+    constexpr int layoutVersion = 14;
     constexpr size_t maxAmbientZones = 32;
     constexpr size_t maxPrefabs = 128;
 
     enum class Kind { Player, Enemy, Boss, Box, Grass, Particle, Model, Heroine };
+    enum class Collider { none, box, mesh };
     const char* const labels[] = { u8"プレイヤー開始地点", u8"敵", u8"中ボス", u8"箱", u8"草", u8"パーティクル", u8"モデル", u8"ヒロイン" };
 
     struct Transform
@@ -69,7 +70,7 @@ namespace
         Kind kind;
         Transform transform;
         std::string asset;
-        bool collider = false;
+        Collider collider = Collider::none;
         bool gravity = false;
         std::vector<std::pair<std::string, Enemy::HurtboxAdjustment>> hurtboxes;
         std::array<MotionTrack, 8> motions;
@@ -77,6 +78,7 @@ namespace
         std::string prefab;
         bool alphaBlend = false;
         float opacity = 1.0f;
+        bool hasCollider() const { return collider != Collider::none; }
     };
     struct Entry
     {
@@ -89,6 +91,18 @@ namespace
     {
     public:
         XMFLOAT3 halfExtents() const { return m_model->halfExtents(); }
+        XMMATRIX modelWorld() { return XMMatrixTranslation(0, halfExtents().y, 0) * GetMatrx(); }
+        const MeshCollider* collisionMesh() const { return m_model->collisionMesh(m_treeInstance.variation); }
+        BoundingBox selectionBounds()
+        {
+            BoundingBox box;
+            m_model->selectionBounds().Transform(box, modelWorld());
+            return box;
+        }
+        bool selectSurface(FXMVECTOR origin, FXMVECTOR direction, float& hit)
+        {
+            return Scenery::selectSurface(*m_model, m_treeInstance, modelWorld(), origin, direction, hit);
+        }
         bool load(const std::string& path, float yaw)
         {
             m_model = Scenery::load(path);
@@ -98,7 +112,7 @@ namespace
         void Draw() override
         {
             if (!m_model) return;
-            const auto world = XMMatrixTranslation(0, halfExtents().y, 0) * GetMatrx();
+            const auto world = modelWorld();
             if (Scenery::visible(*m_model, world))
                 Scenery::draw(*m_model, world, !usesAlphaBlend(), &m_treeInstance);
         }
@@ -381,7 +395,7 @@ namespace
         if (isEnemy(entry.placement.kind))
         {
             auto* enemy = static_cast<Enemy*>(entry.object);
-            enemy->SetMeshCollider(entry.placement.collider);
+            enemy->SetMeshCollider(entry.placement.hasCollider());
             enemy->setAttackSettings(entry.placement.attack);
             for (size_t i = 0; i < enemy->hurtboxCount(); ++i)
             {
@@ -442,24 +456,70 @@ namespace
     }
 
     template<class Visitor>
-    void forEachCollider(const GameObject* exclude, const Visitor& visit)
+    bool anyPropCollider(const GameObject* exclude, const Visitor& visit)
     {
         for (const auto& entry : entries)
-            if (entry.placement.collider && entry.object != exclude && !isEnemy(entry.placement.kind))
-                visit(bounds(entry));
+            if (entry.placement.hasCollider() && entry.object != exclude && !isEnemy(entry.placement.kind)
+                && visit(entry))
+                return true;
+        return false;
     }
 
-    float floorHit(float x, float z, float startY, float candidate, const GameObject* exclude = nullptr)
+    bool intersectsProp(const Entry& entry, const BoundingSphere& lower, const BoundingSphere* upper = nullptr)
+    {
+        if (entry.placement.collider == Collider::mesh)
+        {
+            auto* prop = static_cast<StaticProp*>(entry.object);
+            const auto* mesh = prop->collisionMesh();
+            if (!mesh) return false;
+            const auto world = prop->modelWorld();
+            return mesh->intersects(lower, world) || (upper && mesh->intersects(*upper, world));
+        }
+        const auto box = bounds(entry);
+        return box.Intersects(lower) || (upper && box.Intersects(*upper));
+    }
+
+    bool raycastProp(const Entry& entry, FXMVECTOR origin, FXMVECTOR direction, float& distance,
+        float minimumUp = 0.0f, float probeRadius = 0.0f)
+    {
+        if (entry.placement.collider == Collider::mesh)
+        {
+            auto* prop = static_cast<StaticProp*>(entry.object);
+            const auto* mesh = prop->collisionMesh();
+            if (!mesh) return false;
+            const auto world = prop->modelWorld();
+            bool found = mesh->raycast(world, origin, direction, distance, minimumUp);
+            if (probeRadius > 0.0f)
+            {
+                // The player has width. A narrow gap between bench slats should
+                // not let the player fall through when their center is above it.
+                const XMVECTOR x = XMVectorSet(probeRadius, 0, 0, 0), z = XMVectorSet(0, 0, probeRadius, 0);
+                for (const auto offset : { x, -x, z, -z })
+                    found = mesh->raycast(world, origin + offset, direction, distance, minimumUp) || found;
+            }
+            return found;
+        }
+        const auto box = bounds(entry);
+        float hit;
+        if (box.Contains(origin) != DISJOINT || !rayHit(box, origin, direction, hit) || hit > distance)
+            return false;
+        distance = hit;
+        return true;
+    }
+
+    float floorHit(float x, float z, float startY, float candidate, const GameObject* exclude = nullptr,
+        float probeRadius = 0.0f)
     {
         const XMVECTOR origin = XMVectorSet(x, startY, z, 1.0f);
         const XMVECTOR down = XMVectorSet(0, -1, 0, 0);
-        forEachCollider(exclude, [&](const BoundingOrientedBox& box)
+        float nearest = startY - candidate;
+        bool found = false;
+        anyPropCollider(exclude, [&](const Entry& entry)
         {
-            float hit = 0.0f;
-            if (box.Contains(origin) == DISJOINT && rayHit(box, origin, down, hit))
-                candidate = std::max(candidate, startY - hit);
+            found = raycastProp(entry, origin, down, nearest, 0.45f, probeRadius) || found;
+            return false;
         });
-        return candidate;
+        return found ? startY - nearest : candidate;
     }
 
     bool modelExtension(const fs::path& path)
@@ -566,7 +626,7 @@ namespace
     void defaults()
     {
         spawn({ Kind::Player, { player->GetPosition(), player->GetRotation(), player->GetScale() }, {} });
-        spawn({ Kind::Box, { { 5, 0, 5 }, { 0, 0, 0 }, { 2, 1, 2 } }, {}, true });
+        spawn({ Kind::Box, { { 5, 0, 5 }, { 0, 0, 0 }, { 2, 1, 2 } }, {}, Collider::box });
         spawn({ Kind::Grass, { { 10, 0, -5 } }, {} });
         spawn({ Kind::Particle, { { -2, 1, -1 } }, {} });
     }
@@ -618,14 +678,15 @@ namespace
         placement.kind = static_cast<Kind>(kind);
         const bool enemy = isEnemy(placement.kind);
         placement.attack = Enemy::defaultAttackSettings(placement.kind == Kind::Boss);
-        placement.collider = placement.kind == Kind::Box || enemy;
+        placement.collider = placement.kind == Kind::Box || enemy ? Collider::box : Collider::none;
         if (version >= 2)
         {
             int collider = 0, gravity = 0;
-            if (!(input >> collider >> gravity) || (collider != 0 && collider != 1)
+            const int maximum = version >= 14 && placement.kind == Kind::Model ? 2 : 1;
+            if (!(input >> collider >> gravity) || collider < 0 || collider > maximum
                 || (gravity != 0 && gravity != 1)) return false;
             if (!enemy || version >= 3)
-                placement.collider = (supportsPhysics(placement.kind) || enemy) && collider != 0;
+                placement.collider = supportsPhysics(placement.kind) || enemy ? static_cast<Collider>(collider) : Collider::none;
             placement.gravity = supportsPhysics(placement.kind) && gravity != 0;
         }
         if (version >= 5 && !readHurtboxEdits(input, placement.hurtboxes)) return false;
@@ -671,7 +732,7 @@ namespace
         writeVector(output, p.transform.position);
         writeVector(output, p.transform.rotation);
         writeVector(output, p.transform.scale);
-        output << std::quoted(p.asset) << ' ' << p.collider << ' ' << p.gravity << '\n';
+        output << std::quoted(p.asset) << ' ' << static_cast<int>(p.collider) << ' ' << p.gravity << '\n';
         output << p.hurtboxes.size() << '\n';
         for (const auto& [bone, edit] : p.hurtboxes)
         {
@@ -814,7 +875,10 @@ namespace
             [&](const Entry& entry) { return hasAppearance(entry.placement); })
             || std::any_of(prefabs.begin(), prefabs.end(),
                 [&](const auto& prefab) { return hasAppearance(prefab.second); });
-        const int version = !plants.empty() ? 13 : !ambientZones.empty() ? 12 : terrain->hasMaterialPaint() ? 11 : editsAppearance ? 10
+        const bool hasMeshColliders = std::any_of(entries.begin(), entries.end(),
+            [](const Entry& entry) { return entry.placement.collider == Collider::mesh; });
+        const int version = hasMeshColliders ? layoutVersion
+            : !plants.empty() ? 13 : !ambientZones.empty() ? 12 : terrain->hasMaterialPaint() ? 11 : editsAppearance ? 10
             : water.edited() ? 9 : prefabs.empty() ? 7 : 8;
         output << "SceneLayout " << version << ' ' << entries.size() << ' ' << MeshField::GridSize << '\n';
         output << std::setprecision(std::numeric_limits<float>::max_digits10);
@@ -2127,11 +2191,32 @@ namespace
                     if (recordNumeric(opacityChanged && std::isfinite(opacity), entry.placement, UndoKind::Appearance))
                         entry.placement.opacity = opacity / 100.0f;
                     ImGui::EndDisabled();
-                    if (supportsPhysics(entry.placement.kind) || enemy)
+                    if (entry.placement.kind == Kind::Model)
                     {
-                        const auto before = entry.placement;
-                        if (ImGui::Checkbox(enemy ? u8"メッシュコライダー (自動)" : u8"コライダー (形状に合わせる)", &entry.placement.collider))
-                            remember({ UndoKind::Modify, static_cast<size_t>(selected), before });
+                        const char* const shapes[] = { u8"なし", u8"ボックス", u8"メッシュ" };
+                        int shape = static_cast<int>(entry.placement.collider);
+                        if (ImGui::Combo(u8"コライダー形状", &shape, shapes, IM_ARRAYSIZE(shapes)))
+                        {
+                            const auto target = static_cast<Collider>(shape);
+                            if (target != Collider::mesh || static_cast<StaticProp*>(entry.object)->collisionMesh())
+                            {
+                                remember({ UndoKind::Modify, static_cast<size_t>(selected), entry.placement });
+                                entry.placement.collider = target;
+                            }
+                            else status = u8"このモデルにはコライダーに使える面がありません。";
+                        }
+                        if (entry.placement.collider == Collider::mesh
+                            && !static_cast<StaticProp*>(entry.object)->collisionMesh())
+                            ImGui::TextDisabled(u8"コライダーの面を読み込めません。");
+                    }
+                    else if (supportsPhysics(entry.placement.kind) || enemy)
+                    {
+                        bool enabled = entry.placement.hasCollider();
+                        if (ImGui::Checkbox(enemy ? u8"メッシュコライダー (自動)" : u8"ボックスコライダー", &enabled))
+                        {
+                            remember({ UndoKind::Modify, static_cast<size_t>(selected), entry.placement });
+                            entry.placement.collider = enabled ? Collider::box : Collider::none;
+                        }
                     }
                     if (supportsPhysics(entry.placement.kind))
                     {
@@ -2174,7 +2259,7 @@ namespace
                 ImGui::InputTextWithHint("##path", "asset/model/example.fbx", path, IM_ARRAYSIZE(path));
                 if (ImGui::Button(u8"モデルを配置"))
                 {
-                    Placement item{ Kind::Model, {}, {}, true };
+                    Placement item{ Kind::Model, {}, {}, Collider::box };
                     item.transform.position = focus;
                     const bool onTerrain = snapPlacementToGround(item.transform.position);
                     if (gridSnap && !onTerrain)
@@ -2292,6 +2377,50 @@ namespace
             above = test.y > ground;
         }
         return false;
+    }
+
+    int pickObject(const ViewRay& ray)
+    {
+        Vector3 ground;
+        float nearest = terrainHit(ray, ground) ? (ground - vec(ray.origin)).lenght() + 0.03f : 450.0f;
+        int pick = -1;
+        struct Candidate { size_t index; float boundsHit; };
+        std::vector<Candidate> models;
+        for (size_t i = 0; i < entries.size(); ++i)
+        {
+            const auto& entry = entries[i];
+            float hit;
+            if (entry.placement.kind == Kind::Model)
+            {
+                if (entry.object->usesAlphaBlend() && entry.object->opacity() <= 0.0f) continue;
+                auto* prop = static_cast<StaticProp*>(entry.object);
+                if (prop->selectionBounds().Intersects(ray.origin, ray.direction, hit) && hit <= nearest)
+                    models.push_back({ i, hit });
+                continue;
+            }
+            const bool hitObject = isEnemy(entry.placement.kind)
+                ? static_cast<Enemy*>(entry.object)->RaycastMesh(ray.origin, ray.direction, hit)
+                : rayHit(bounds(entry), ray.origin, ray.direction, hit);
+            if (hitObject && hit < nearest)
+            {
+                nearest = hit;
+                pick = static_cast<int>(i);
+            }
+        }
+        std::stable_sort(models.begin(), models.end(),
+            [](const Candidate& a, const Candidate& b) { return a.boundsHit < b.boundsHit; });
+        for (const auto& candidate : models)
+        {
+            if (candidate.boundsHit > nearest) break;
+            float hit = nearest;
+            auto* prop = static_cast<StaticProp*>(entries[candidate.index].object);
+            if (prop->selectSurface(ray.origin, ray.direction, hit))
+            {
+                nearest = hit;
+                pick = static_cast<int>(candidate.index);
+            }
+        }
+        return pick;
     }
 
     void drawPlacementGrid(FXMMATRIX vp, const ImVec2& size, ImDrawList& overlay)
@@ -2834,7 +2963,7 @@ namespace
             else if (isEnemy(entry.placement.kind) && static_cast<Enemy*>(entry.object)->hasCharacter())
             {
                 auto* enemy = static_cast<Enemy*>(entry.object);
-                if (entry.placement.collider && showHurtboxes)
+                if (entry.placement.hasCollider() && showHurtboxes)
                     for (size_t i = 0; i < enemy->hurtboxCount(); ++i)
                     {
                         const bool current = activeHurtbox == static_cast<int>(i);
@@ -2842,7 +2971,7 @@ namespace
                             current ? IM_COL32(255, 203, 74, 255) : IM_COL32(97, 231, 195, 185), current);
                     }
             }
-            else if (entry.placement.collider && isEnemy(entry.placement.kind))
+            else if (entry.placement.hasCollider() && isEnemy(entry.placement.kind))
             {
                 static_cast<Enemy*>(entry.object)->VisitColliderParts([&](const XMMATRIX& world)
                 {
@@ -2866,7 +2995,35 @@ namespace
                     }
                 });
             }
-            else if (entry.placement.collider)
+            else if (entry.placement.collider == Collider::mesh)
+            {
+                auto* prop = static_cast<StaticProp*>(entry.object);
+                if (const auto* mesh = prop->collisionMesh())
+                {
+                    const auto world = prop->modelWorld();
+                    const auto& faces = mesh->triangles();
+                    // Limit only the overlay on dense models. Physics uses every face.
+                    constexpr size_t previewFaces = 1000;
+                    const size_t stride = (faces.size() + previewFaces - 1) / previewFaces;
+                    for (size_t f = 0; f < faces.size(); f += stride)
+                    {
+                        ImVec2 points[3];
+                        bool visible[3];
+                        for (int i = 0; i < 3; ++i)
+                        {
+                            const auto point = XMVector3TransformCoord(XMLoadFloat3(&faces[f].points[i]), world);
+                            visible[i] = project(vec(point), vp, size, points[i]);
+                        }
+                        for (int i = 0; i < 3; ++i)
+                        {
+                            const int next = (i + 1) % 3;
+                            if (visible[i] && visible[next])
+                                overlay->AddLine(points[i], points[next], IM_COL32(90, 234, 182, 160), 1.0f);
+                        }
+                    }
+                }
+            }
+            else if (entry.placement.hasCollider())
             {
                 XMFLOAT3 corners[8];
                 bounds(entry).GetCorners(corners);
@@ -2912,26 +3069,7 @@ namespace
             }
         }
         if (click && drag.axis < 0)
-        {
-            const ViewRay ray = viewRay(io.MousePos, size, vp);
-            Vector3 ground;
-            float nearest = terrainHit(ray, ground) ? (ground - vec(ray.origin)).lenght() + 0.03f : 450.0f;
-            int pick = -1;
-            for (size_t i = 0; i < entries.size(); ++i)
-            {
-                float hit;
-                const auto& entry = entries[i];
-                const bool hitObject = isEnemy(entry.placement.kind)
-                    ? static_cast<Enemy*>(entry.object)->RaycastMesh(ray.origin, ray.direction, hit)
-                    : rayHit(bounds(entry), ray.origin, ray.direction, hit);
-                if (hitObject && hit < nearest)
-                {
-                    nearest = hit;
-                    pick = static_cast<int>(i);
-                }
-            }
-            select(pick);
-        }
+            select(pickObject(viewRay(io.MousePos, size, vp)));
     }
 }
 
@@ -3189,7 +3327,7 @@ void SceneEditor::updatePhysics(float dt)
 
         float floor = -std::numeric_limits<float>::infinity();
         terrain->tryGetHeight(position.x, position.z, floor);
-        if (entry.placement.collider)
+        if (entry.placement.hasCollider())
             floor = floorHit(box.Center.x, box.Center.z, bottom + 0.04f, floor, entry.object);
         entry.fallSpeed = std::max(-35.0f, entry.fallSpeed - 18.0f * dt);
         const float dy = entry.fallSpeed * dt;
@@ -3226,24 +3364,23 @@ void SceneEditor::drawWildlife(const Vector3& eye, float dt)
 void SceneEditor::resolvePlayerCollision(const Vector3& previous, Vector3& position, Vector3& velocity, bool& grounded)
 {
     constexpr float floorTolerance = 0.065f;
+    constexpr float probeRadius = Player::BodyRadius / 3.0f;
     const auto overlaps = [&](float x, float z)
     {
         const float y = std::max(previous.y, position.y);
         const BoundingSphere lower({ x, y + Player::BodyLowerCenter, z }, Player::BodyRadius);
         const BoundingSphere upper({ x, y + Player::BodyUpperCenter, z }, Player::BodyRadius);
-        bool blocked = false;
-        forEachCollider(nullptr, [&](const BoundingOrientedBox& box)
+        if (anyPropCollider(nullptr, [&](const Entry& entry)
         {
-            blocked = blocked || box.Intersects(lower) || box.Intersects(upper);
-        });
+            return intersectsProp(entry, lower, &upper);
+        })) return true;
         for (const auto& entry : entries)
         {
-            if (blocked) break;
-            if (!entry.placement.collider || !isEnemy(entry.placement.kind)) continue;
+            if (!entry.placement.hasCollider() || !isEnemy(entry.placement.kind)) continue;
             auto* enemy = static_cast<Enemy*>(entry.object);
-            blocked = enemy->IntersectsMesh(lower) || enemy->IntersectsMesh(upper);
+            if (enemy->IntersectsMesh(lower) || enemy->IntersectsMesh(upper)) return true;
         }
-        return blocked;
+        return false;
     };
 
     if (!overlaps(previous.x, previous.z))
@@ -3263,7 +3400,7 @@ void SceneEditor::resolvePlayerCollision(const Vector3& previous, Vector3& posit
     if (velocity.y <= 0.0f)
     {
         const float floor = floorHit(position.x, position.z, previous.y + floorTolerance,
-            -std::numeric_limits<float>::infinity());
+            -std::numeric_limits<float>::infinity(), nullptr, probeRadius);
         if (position.y <= floor)
         {
             position.y = floor;
@@ -3277,13 +3414,13 @@ void SceneEditor::resolvePlayerCollision(const Vector3& previous, Vector3& posit
         const float oldHead = previous.y + headHeight;
         const XMVECTOR origin = XMVectorSet(position.x, oldHead, position.z, 1.0f);
         const XMVECTOR up = XMVectorSet(0, 1, 0, 0);
-        float ceiling = std::numeric_limits<float>::infinity();
-        forEachCollider(nullptr, [&](const BoundingOrientedBox& box)
+        float nearest = std::numeric_limits<float>::infinity();
+        anyPropCollider(nullptr, [&](const Entry& entry)
         {
-            float hit = 0.0f;
-            if (box.Contains(origin) == DISJOINT && rayHit(box, origin, up, hit))
-                ceiling = std::min(ceiling, oldHead + hit);
+            raycastProp(entry, origin, up, nearest, 0.0f, probeRadius);
+            return false;
         });
+        const float ceiling = oldHead + nearest;
         if (position.y + headHeight >= ceiling)
         {
             position.y = ceiling - headHeight - 0.01f;
@@ -3295,7 +3432,5 @@ void SceneEditor::resolvePlayerCollision(const Vector3& previous, Vector3& posit
 bool SceneEditor::blocksEnemy(const Vector3& position, float radius, const GameObject* exclude)
 {
     const BoundingSphere body({ position.x, position.y + radius + 0.02f, position.z }, radius);
-    bool blocked = false;
-    forEachCollider(exclude, [&](const BoundingOrientedBox& box) { blocked = blocked || box.Intersects(body); });
-    return blocked;
+    return anyPropCollider(exclude, [&](const Entry& entry) { return intersectsProp(entry, body); });
 }

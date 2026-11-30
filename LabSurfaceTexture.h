@@ -5,7 +5,7 @@
 // =========================================================
 #pragma once
 
-#include "DirectXTex/DirectXTex.h"
+#include "TextureMipmaps.h"
 
 namespace LabSurfaceTexture
 {
@@ -17,6 +17,15 @@ namespace LabSurfaceTexture
         using namespace DirectX;
         ScratchImage source, mipmaps;
         if (FAILED(LoadFromWICFile(path, WIC_FLAGS_IGNORE_SRGB, nullptr, source))) return false;
+        if (!alphaCutout)
+        {
+            Microsoft::WRL::ComPtr<ID3D11DeviceContext> context;
+            device->GetImmediateContext(context.GetAddressOf());
+            const auto format = source.GetMetadata().format;
+            const auto sampleFormat = color ? MakeSRGB(format) : MakeLinear(format);
+            if (TextureMipmaps::generateOnGpu(device, context.Get(), source,
+                sampleFormat, color, false, view)) return true;
+        }
         const auto filter = color ? TEX_FILTER_BOX | TEX_FILTER_SRGB : TEX_FILTER_BOX;
         const bool hasMipmaps = SUCCEEDED(GenerateMipMaps(source.GetImages(), source.GetImageCount(),
             source.GetMetadata(), filter, 0, mipmaps));

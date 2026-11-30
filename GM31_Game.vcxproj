@@ -165,6 +165,7 @@
     <ClInclude Include="RuralSkyLife.h" />
     <ClInclude Include="RuralTrees.h" />
     <ClInclude Include="LabSurfaceTexture.h" />
+    <ClInclude Include="TextureMipmaps.h" />
     <ClInclude Include="ActionFile.h" />
     <ClInclude Include="ActionSequence.h" />
     <ClInclude Include="animationModel.h" />

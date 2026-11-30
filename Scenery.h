@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "animationModel.h"
+#include "Collision.h"
 
 namespace RuralTrees { struct Species; }
 
@@ -24,7 +25,14 @@ namespace Scenery
         XMFLOAT3 farScale{ 1, 1, 1 };
         std::vector<XMFLOAT4X4> instances;
         XMFLOAT3 halfExtents() const;
+        const MeshCollider* collisionMesh(size_t variation);
+        const MeshCollider* selectionMesh(const TreeInstance& instance);
+        BoundingBox selectionBounds() const;
         ~Model() { mesh.Uninit(); }
+
+    private:
+        std::unique_ptr<MeshCollider> m_collider;
+        std::unique_ptr<MeshCollider> m_selectionMesh;
     };
 
     std::shared_ptr<Model> load(const std::string& path);
@@ -34,6 +42,8 @@ namespace Scenery
     BoundingBox bounds(const Model& model, FXMMATRIX world);
     bool visible(const BoundingBox& box);
     bool visible(const Model& model, FXMMATRIX world);
+    bool selectSurface(Model& model, const TreeInstance& instance, FXMMATRIX world,
+        FXMVECTOR origin, FXMVECTOR direction, float& distance);
     void draw(Model& model, FXMMATRIX world, bool allowInstancing, TreeInstance* treeInstance = nullptr);
     void flush();
     void reset();

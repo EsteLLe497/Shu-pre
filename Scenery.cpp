@@ -50,6 +50,20 @@ namespace
     float windTime = 0.0f;
     constexpr float meadowDetailDistance = 8.0f;
 
+    float distanceFromCameraSquared(FXMMATRIX world)
+    {
+        if (!frustum) return 0.0f;
+        const auto delta = world.r[3] - XMLoadFloat3(&frustum->Origin);
+        return XMVectorGetX(XMVector3LengthSq(delta));
+    }
+
+    Scenery::Model& detailModel(Scenery::Model& model, float distanceSquared, XMMATRIX& transform)
+    {
+        if (!model.farModel || distanceSquared <= meadowDetailDistance * meadowDetailDistance) return model;
+        transform = XMMatrixScalingFromVector(XMLoadFloat3(&model.farScale)) * transform;
+        return *model.farModel;
+    }
+
     struct Pipeline
     {
         ComPtr<ID3D11InputLayout> layout, instancedLayout;
@@ -137,6 +151,34 @@ XMFLOAT3 Scenery::Model::halfExtents() const
     return trees ? trees->halfExtents : mesh.staticHalfExtents();
 }
 
+const MeshCollider* Scenery::Model::collisionMesh(size_t variation)
+{
+    if (trees) return RuralTrees::collisionMesh(*trees, variation);
+    if (!m_collider)
+    {
+        m_collider = std::make_unique<MeshCollider>();
+        mesh.loadStaticCollider(*m_collider);
+    }
+    return m_collider->triangles().empty() ? nullptr : m_collider.get();
+}
+
+const MeshCollider* Scenery::Model::selectionMesh(const TreeInstance& instance)
+{
+    if (trees) return RuralTrees::selectionMesh(*trees, instance.variation, instance.lod);
+    if (mesh.windReach() == 0.0f) return collisionMesh(instance.variation);
+    if (!m_selectionMesh)
+    {
+        m_selectionMesh = std::make_unique<MeshCollider>();
+        mesh.loadStaticCollider(*m_selectionMesh, true);
+    }
+    return m_selectionMesh->triangles().empty() ? nullptr : m_selectionMesh.get();
+}
+
+BoundingBox Scenery::Model::selectionBounds() const
+{
+    return trees ? trees->selectionBounds : BoundingBox({ 0, 0, 0 }, halfExtents());
+}
+
 void Scenery::begin(FXMMATRIX view, CXMMATRIX projection, float dt)
 {
     BoundingFrustum local(projection);
@@ -186,21 +228,20 @@ bool Scenery::visible(const Model& model, FXMMATRIX world)
     return visible(bounds(model, world));
 }
 
+bool Scenery::selectSurface(Model& model, const TreeInstance& instance, FXMMATRIX world,
+    FXMVECTOR origin, FXMVECTOR direction, float& distance)
+{
+    auto transform = world;
+    auto& detail = detailModel(model, distanceFromCameraSquared(world), transform);
+    const auto* mesh = detail.selectionMesh(instance);
+    return mesh && mesh->raycast(transform, origin, direction, distance);
+}
+
 void Scenery::draw(Model& model, FXMMATRIX world, bool allowInstancing, TreeInstance* treeInstance)
 {
-    Model* selected = &model;
     XMMATRIX transform = world;
-    float distanceSquared = 0.0f;
-    if (frustum && (model.farModel || model.trees))
-    {
-        const auto delta = world.r[3] - XMLoadFloat3(&frustum->Origin);
-        distanceSquared = XMVectorGetX(XMVector3LengthSq(delta));
-        if (model.farModel && distanceSquared > meadowDetailDistance * meadowDetailDistance)
-        {
-            selected = model.farModel.get();
-            transform = XMMatrixScalingFromVector(XMLoadFloat3(&model.farScale)) * world;
-        }
-    }
+    const float distanceSquared = model.farModel || model.trees ? distanceFromCameraSquared(world) : 0.0f;
+    auto* selected = &detailModel(model, distanceSquared, transform);
     Batch batch{selected};
     if (model.trees)
     {
