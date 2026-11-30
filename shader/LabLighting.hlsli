@@ -4,14 +4,17 @@
 // 制作者:ozawa souma        日付:2026/11/28
 // =========================================================
 
-// 検証シーンだけがこの定数を設定する。通常ゲームでは従来の照明を使用する。
+#ifndef LAB_LIGHTING_HLSLI
+#define LAB_LIGHTING_HLSLI
+
+// 検証シーンと散策マップで照明の定数を共有する。
 cbuffer LabLighting : register(b12)
 {
     float4 SunDirection;
     float4 SunColor;
     float4 AmbientColor;
-    float4 FogColor;
-    float4 FogSettings;
+    float4 FogColor; // w: 本編の晴天で暗部の階調を残す強さ
+    float4 FogSettings; // z: 1 は Lab、-1 は本編の HDR 描画
     float3 ShadowSettings;
     float CharacterMaterialMode;
     float4 PostSettings;
@@ -19,7 +22,7 @@ cbuffer LabLighting : register(b12)
     float4x4 LabInverseViewProjection;
     float4 CharacterDetail;
     float4 GroveLight;
-    // 画面効果は検証シーンの後処理だけが参照する。既存の項目の配置は変えない。
+    // Lab と本編で画面効果のパスを共有する。
     float4x4 LabViewProjection;
     float4 AoSettings;    // x: 強度, y: 半径(m), z: 消える距離(m), w: 有効
     float4 BloomSettings; // x: 強度, y: しきい値, z: ひざ幅, w: 有効
@@ -33,6 +36,16 @@ SamplerComparisonState LabShadowSampler : register(s4);
 float3 srgbToLinear(float3 c)
 {
     return lerp(c / 12.92, pow((max(c, 0.0) + 0.055) / 1.055, 2.4), step(0.04045, c));
+}
+
+float3 linearToSrgb(float3 c)
+{
+    return lerp(12.92 * c, 1.055 * pow(max(c, 0.0), 1.0 / 2.4) - 0.055, step(0.0031308, c));
+}
+
+bool ruralLabLighting()
+{
+    return FogSettings.z < -0.5;
 }
 
 // 霞の色。地平線の空と同じ色にし、太陽の方向ほど前方散乱で明るく暖かくする。
@@ -53,7 +66,7 @@ float3 skyGradient(float3 direction)
     return lerp(hazeInscatter(direction) * 1.12, zenith, pow(elevation, 0.52));
 }
 
-float labShadow(float3 position)
+float sampleSunShadow(Texture2D<float> depthMap, SamplerComparisonState depthSampler, float3 position)
 {
     if (ShadowSettings.x <= 0.0) return 1.0;
     float4 clipPosition = mul(float4(position, 1.0), SunViewProjection);
@@ -74,10 +87,15 @@ float labShadow(float3 position)
         {
             const float2 offset = float2(x,y)*ShadowSettings.y;
             const float receiverDepth = ndc.z + clamp(dot(slope,offset),-0.00052,0.00052);
-            result += (2-abs(x))*(2-abs(y))*LabShadow.SampleCmpLevelZero(LabShadowSampler,
+            result += (2-abs(x))*(2-abs(y))*depthMap.SampleCmpLevelZero(depthSampler,
                 uv+offset, receiverDepth-ShadowSettings.z);
         }
     return lerp(1.0, result / 16.0, ShadowSettings.x);
+}
+
+float labShadow(float3 position)
+{
+    return sampleSunShadow(LabShadow, LabShadowSampler, position);
 }
 
 float3 labAmbient(float3 normal)
@@ -154,3 +172,5 @@ float3 labSky(float3 ray)
     rgb += SunColor.rgb * SunColor.a * glow * 0.4;
     return rgb;
 }
+
+#endif

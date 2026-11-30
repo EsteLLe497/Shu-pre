@@ -10,6 +10,7 @@
 #include "LabLighting.hlsli"
 #include "CharacterLighting.hlsli"
 #include "SkyFrame.hlsli"
+#include "RuralLighting.hlsli"
 
 Texture2D baseTexture : register(t0);
 SamplerState baseSampler : register(s0);
@@ -44,8 +45,17 @@ float4 main(PS_IN pixel) : SV_Target
 
     color.a *= objectOpacity();
 
+    const bool rural = ruralLabLighting();
     if (outlineWidth > 0.0f)
+    {
+        if (rural)
+        {
+            float3 outline = srgbToLinear(outlineColor.rgb);
+            applyMapFog(outline, pixel.WorldPosition.xyz);
+            return float4(outline, color.a);
+        }
         return float4(FogSettings.z > 0.5 ? labFog(srgbToLinear(outlineColor.rgb), pixel.WorldPosition.xyz) : outlineColor.rgb, color.a);
+    }
 
     if (FogSettings.z > 0.5 && CharacterMaterialMode > 0.5)
     {
@@ -63,16 +73,20 @@ float4 main(PS_IN pixel) : SV_Target
         const float night = planetariumLightWeight(pixel.WorldPosition.xyz);
         const float3 albedo = color.rgb;
         const bool labLighting = FogSettings.z > 0.5;
-        float incidence = dot(normal, labLighting ? SunDirection.xyz : lightDirection.xyz);
-        float light = labLighting ? saturate(incidence * 0.76 + 0.24) : saturate(incidence);
+        const float3 toLight = rural ? -Light.Direction.xyz : (labLighting ? SunDirection.xyz : lightDirection.xyz);
+        float incidence = dot(normal, toLight);
+        float light = labLighting || rural ? saturate(incidence * 0.76 + 0.24) : saturate(incidence);
         float lightBand = shadingMode == 0 ? getLightBand(light) : light;
-        if (labLighting)
+        if (labLighting || rural)
         {
             float3 base = srgbToLinear(albedo);
-            float3 sky = labAmbient(normal);
+            float3 sky = rural ? ruralLabAmbient(normal) : labAmbient(normal);
             sky = lerp(sky, dot(sky, float3(0.2126, 0.7152, 0.0722)).xxx, 0.4);
             sky *= lerp(shadowTint.rgb * shadowBrightness, 1.0, lightBand);
-            float3 direct = SunColor.rgb * SunColor.a * (lightBand * labShadow(pixel.WorldPosition.xyz) / 3.141593);
+            // –{•Ò‚Ìl•¨‚É‚à‹¤’Ê‚Ì‘¾—z‚Æ–Ø˜R‚ê“ú‚ð“K—p‚·‚éB’S“–:ozawa souma        “ú•t:2026/11/29
+            const float visibility = rural ? ruralSunVisibility(pixel.WorldPosition.xyz, normal) : labShadow(pixel.WorldPosition.xyz);
+            const float3 sun = rural ? ruralLabSun() : SunColor.rgb * SunColor.a;
+            float3 direct = sun * (lightBand * visibility / 3.141593);
             color.rgb = base * (sky + direct);
         }
         else
@@ -85,13 +99,20 @@ float4 main(PS_IN pixel) : SV_Target
         {
             float3 viewDirection = normalize(CameraPosition.xyz - pixel.WorldPosition.xyz);
             float rim = pow(1.0f - saturate(dot(normal, viewDirection)), rimPower);
-            color.rgb += rimColor.rgb * (rim * rimStrength);
+            color.rgb += (rural ? srgbToLinear(rimColor.rgb) : rimColor.rgb) * (rim * rimStrength);
         }
-        if (!labLighting)
+        if (rural)
+            color.rgb = lerp(color.rgb, srgbToLinear(albedo * planetariumIrradiance(normal)), night);
+        else if (!labLighting)
             color.rgb = lerp(color.rgb * skySceneTint(), albedo * planetariumIrradiance(normal), night);
     }
 
     if (FogSettings.z > 0.5)
         return float4(labFog(shadingMode == 2 ? srgbToLinear(color.rgb) : color.rgb, pixel.WorldPosition.xyz), color.a);
+    if (rural)
+    {
+        if (shadingMode == 2) color.rgb = srgbToLinear(color.rgb);
+        applyMapFog(color.rgb, pixel.WorldPosition.xyz);
+    }
     return float4(color.rgb * exposure, color.a);
 }

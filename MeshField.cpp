@@ -6,6 +6,7 @@
 #include "main.h"
 #include "renderer.h"
 #include "MeshField.h"
+#include "LabSurfaceTexture.h"
 
 #include <algorithm>
 #include <cmath>
@@ -213,6 +214,15 @@ void MeshField::Init()
 
 
 }
+// ’nŒ`‚Ìã‚É“¯‚¶[“x‚Å•Ü‘•‚ð•`‚«A’nŒ`‚ðí‚Á‚Ä‚à˜H–Ê‚ª•‚‚¢‚½‚è‚¿‚ç‚Â‚¢‚½‚è‚µ‚È‚¢B’S“–:ozawa souma        “ú•t:2026/11/29
+void MeshField::setStationRoad(const XMFLOAT4& route, float width, float railroadZ)
+{
+    m_roadTexture = terrainTexture(L"asset/graphics-lab/gravel-diff.jpg");
+    LabSurfaceTexture::load(Renderer::GetDevice(), L"asset/graphics-lab/concrete-nor_dx.jpg", false,
+        m_roadRelief.ReleaseAndGetAddressOf());
+    m_roadRoute = route;
+    m_roadMaterial = {m_roadTexture ? width * 0.5f : 0.0f, railroadZ, m_roadRelief ? 1.0f : 0.0f, 0.0f};
+}
 void MeshField::updateVertices()
 {
     ++m_revision;
@@ -400,19 +410,22 @@ void  MeshField::Draw()
     material.Diffuse = { 1.0f, 1.0f, 1.0f, 1.0f };
     material.Ambient = { 1.0f, 1.0f, 1.0f, 1.0f };
     material.TextureEnable = true;
+    material.Specular = m_roadRoute;
+    material.Emission = m_roadMaterial;
     Renderer::SetMaterial(material);
 
     auto* context = Renderer::GetDeviceContext();
     ID3D11ShaderResourceView* layers[]{ m_Texture, m_soilTexture ? m_soilTexture.Get() : m_Texture,
-        m_grassTexture ? m_grassTexture.Get() : m_Texture, m_paintSampler ? m_paintView.Get() : nullptr };
-    ID3D11ShaderResourceView* previousLayers[3]{};
-    context->PSGetShaderResources(1, 3, previousLayers);
+        m_grassTexture ? m_grassTexture.Get() : m_Texture, m_paintSampler ? m_paintView.Get() : nullptr,
+        m_roadTexture.Get(), m_roadRelief.Get() };
+    ID3D11ShaderResourceView* previousLayers[5]{};
+    context->PSGetShaderResources(1, 5, previousLayers);
     Microsoft::WRL::ComPtr<ID3D11SamplerState> previousPaintSampler;
     context->PSGetSamplers(1, 1, previousPaintSampler.GetAddressOf());
-    context->PSSetShaderResources(0, 4, layers);
+    context->PSSetShaderResources(0, 6, layers);
     context->PSSetSamplers(1, 1, m_paintSampler.GetAddressOf());
     drawGeometry();
-    context->PSSetShaderResources(1, 3, previousLayers);
+    context->PSSetShaderResources(1, 5, previousLayers);
     for (auto* previous : previousLayers)
         if (previous) previous->Release();
     context->PSSetSamplers(1, 1, previousPaintSampler.GetAddressOf());

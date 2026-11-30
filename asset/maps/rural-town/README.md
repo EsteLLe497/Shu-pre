@@ -28,7 +28,11 @@ F2 の「環境音」で青い円を確認し、地面をクリックしてゾ�
 
 - `station.glb` は Grab3D の Train Station（CC0 1.0）。駅舎と屋根の色を調整しました。[配布ページ](https://grab3d.com/models/buildings/train-station/)
 - `railway.glb` は Grab3D の Straight Railway Track（CC0 1.0）を複製・回転し、直線区間につないだものです。[配布ページ](https://grab3d.com/models/props/railway-track/)
+- 本マップで使う `railway-jp.glb` は軌間1,067 mmの単線です。50Nレールの断面、木まくらぎの締結、砕石道床、コンクリートの踏切舗装を参考に制作しました。制作者は ozawa souma（2026/11/29）。[生成スクリプト](../../../tools/blender/generate_rural_railway.py) ／ [鉄道・運輸機構の軌道資料](https://www.jrtt.go.jp/construction/asset/constUsr_05.pdf) ／ [日本製鉄のレール断面図](https://www.nipponsteel.com/product/catalog_download/pdf/K003.pdf) ／ [大鉄工業の保線写真](https://www.daitetsu.co.jp/recruit/recruit/kenshu/slider/slider1.html) ／ [日本軌道工業の踏切舗装版](https://nihonkido.co.jp/soukenngatafumikirihosoubannnokaihatsu-copy)
+- `rail-ballast-diff.jpg` と `rail-ballast-nor-gl.jpg` は Poly Haven の Gravel Floor 02（Dimitrios Savva、Jenelle van Heerden、CC0 1.0）。GLB の砕石道床には色を調整した拡散反射マップと法線マップを埋め込んでいます。[配布ページ](https://polyhaven.com/a/gravel_floor_02)
+- 木まくらぎは並まくらぎ2号の長さ2,100 mm・幅200 mm・厚さ140 mmを基準にしています。材面には Graphics Lab の Brown Planks 03（CC0 1.0）から切り出した木目を使い、木口の年輪と乾燥割れは生成しています。更新担当は ozawa souma（2026/11/30）。[木まくらぎメーカーの規格表](https://www.sannosuke.co.jp/cn2/jigyou_makuragi.html) ／ [木目の配布ページ](https://polyhaven.com/a/brown_planks_03)
 - `crossing.glb` は Innerscene の Level crossing barrier（CC0 1.0）。遮断機を開いた状態に変更しました。[配布ページ](https://www.innerscene.com/tools/library/3d-parts/level-crossing-barrier-e3a613cb)
+- 本マップで使う `crossing-jp.glb` は、国内の直かん式遮断機と警報機を参考に制作した夏見踏切のモデルです。制作者は ozawa souma（2026/11/29）。[生成スクリプト](../../../tools/blender/generate_japanese_crossing.py) ／ [京三製作所の踏切機器](https://www.kyosan.co.jp/product/signal06.html) ／ [日本信号の踏切設備解説](https://www.signal.co.jp/products/railway/faq/faq02/)
 - `shrine.glb` は初期配置に使った Shinto Shrine by vinish.dev（CC BY 4.0、モデル未改変）。[配布ページ](https://vinish.dev/free-3d-models/japanese-buildings)
 - `oak.glb` と `beech.glb` は Spreading Oak と Beech Tree by vinish.dev（CC BY 4.0、モデル未改変）。[配布ページ](https://vinish.dev/free-3d-models/broadleaf-trees)
 - `shrine-grove-oak.glb` と `shrine-grove-beech.glb` は同じ樹木モデル（CC BY 4.0）の幹と葉の色を境内用に調整したものです。[配布ページ](https://vinish.dev/free-3d-models/broadleaf-trees)

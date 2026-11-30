@@ -6,6 +6,8 @@
 
 #include "common.hlsl"
 #include "LabLighting.hlsli"
+#include "SurfaceLighting.hlsli"
+#include "TreeLighting.hlsli"
 
 cbuffer LabMaterial : register(b13)
 {
@@ -257,23 +259,6 @@ void applyBarkMaps(PS_IN input, int kind, inout float3 albedo, inout float3 n, i
     }
 }
 
-float3 treeLeafLight(float3 albedo, float3 n, float3 l, float3 v, float shadow, float skyVisibility, float thickness)
-{
-    // 葉の房の内側は環境光を抑え、逆光では太陽に面した薄い葉だけを暖かく透かす。
-    float sky = saturate(skyVisibility);
-    float3 ambient = albedo * labAmbient(n) * lerp(0.57, 1.11, sky) * lerp(0.80,1.0,shadow);
-    float wrappedLight = saturate((dot(n, l) + 0.16) / 1.16);
-    float facingLight = saturate(abs(dot(n,l))*0.78+0.22);
-    float forward = pow(saturate(dot(-l,v)*0.78+0.28),2.1);
-    float oppositeSides = saturate(-dot(n,l)*dot(n,v)*2.6);
-    float transmission = facingLight*(forward*0.66+oppositeSides*0.34)*GroveLight.y;
-    float specular = pow(saturate(dot(n,normalize(l+v))),20.0)*wrappedLight;
-    float3 direct = albedo*wrappedLight / 3.141593 + 0.010*specular;
-    float thinness = lerp(0.60,1.20,1.0-thickness);
-    float3 transmitted = albedo*float3(1.62,1.36,0.26)*transmission*thinness*lerp(0.06,0.23,sky);
-    return ambient + SunColor.rgb*SunColor.a*(direct*shadow + transmitted*lerp(shadow,1.0,0.10));
-}
-
 float4 surfacePS(PS_IN input) : SV_TARGET
 {
     float3 n = normalize(input.Normal.xyz);
@@ -291,7 +276,8 @@ float4 surfacePS(PS_IN input) : SV_TARGET
         clip(leaf.a - SurfaceMaps.z);
         const float3 l = SunDirection.xyz;
         const float3 v = normalize(CameraPosition.xyz - p);
-        const float3 lit = treeLeafLight(albedo*(0.55+leaf.r*0.58),n,l,v,labShadow(p+l*0.045),input.Diffuse.a,leaf.r);
+        const float3 lit = treeLeafLight(albedo*(0.55+leaf.r*0.58),n,l,v,labShadow(p+l*0.045),input.Diffuse.a,leaf.r,
+            labAmbient(n), SunColor.rgb*SunColor.a, GroveLight.y);
         return float4(labFog(lit,p), 1);
     }
     if (SurfaceMaps.x > 0.5 && treeBark)
@@ -332,9 +318,7 @@ float4 surfacePS(PS_IN input) : SV_TARGET
     }
     float3 l = SunDirection.xyz;
     float3 v = normalize(CameraPosition.xyz - p);
-    float3 h = normalize(v + l);
     float nl = saturate(dot(n, l));
-    float nv = max(saturate(dot(n, v)), 0.001);
     // 凹凸法線を使って影の座標をずらすと、明暗の縞が幹に出る。面の法線で小さく補正する。
     const float receiverOffset = treeBark ? lerp(0.012,0.026,1.0-saturate(dot(geometricNormal,l))) : 0.012;
     const float shadow = labShadow(p+geometricNormal*receiverOffset);
@@ -348,20 +332,10 @@ float4 surfacePS(PS_IN input) : SV_TARGET
 
     if (Surface.w > 0.5)
     {
-        // GGX 分布、Smith 可視項、Schlick Fresnel の直接光。
         float roughness = max(materialRoughness, 0.08);
-        float a2 = pow(roughness, 4.0);
-        float nh = saturate(dot(n, h));
-        float denominator = nh * nh * (a2 - 1.0) + 1.0;
-        float distribution = a2 / max(3.141593 * denominator * denominator, 0.00001);
-        float k = (roughness + 1.0) * (roughness + 1.0) / 8.0;
-        float visibility = (nl / max(nl * (1.0 - k) + k, 0.001)) * (nv / (nv * (1.0 - k) + k));
-        float3 f0 = lerp(0.04.xxx, albedo, Surface.y);
-        float3 fresnel = f0 + (1.0 - f0) * pow(1.0 - saturate(dot(v, h)), 5.0);
-        float3 diffuse = (1.0 - fresnel) * (1.0 - Surface.y) * albedo / 3.141593;
-        float3 specular = distribution * visibility * fresnel / max(4.0 * nl * nv, 0.001);
-        color = color * (1.0 - Surface.y) + (diffuse + specular) * SunColor.rgb * SunColor.a * nl * shadow;
-        color += f0 * ambient * (1.0 - roughness) * 0.24;
+        color = color * (1.0 - Surface.y)
+            + surfaceDirect(albedo, roughness, Surface.y, n, l, v, nl) * SunColor.rgb * SunColor.a * nl * shadow;
+        color += surfaceF0(albedo, Surface.y) * ambient * (1.0 - roughness) * 0.24;
     }
     else
     {
@@ -389,6 +363,15 @@ float groveDepth(float depth)
 
 float groveDensity(float3 p)
 {
+    if (ruralLabLighting())
+    {
+        // 本編の雑木林・駅裏にある樹冠の下だけで、Lab と同じ影の光芒を積算する。
+        const float approach = 1.0 - smoothstep(0.30, 1.0, length((p.xz - float2(-21, 79)) / float2(31, 28)));
+        const float shrine = 1.0 - smoothstep(0.35, 1.0, length((p.xz - float2(64, 11)) / float2(39, 33)));
+        const float valley = 1.0 - smoothstep(0.42, 1.0, length((p.xz - float2(50, -43)) / float2(38, 26)));
+        return max(approach, max(shrine, valley * 0.78)) * smoothstep(-1.0, 1.65, p.y)
+            * (1.0 - smoothstep(12.0, 22.0, p.y));
+    }
     // 林縁と足元で霧を徐々に薄くし、開けた場所や梢より上まで光芒が続くのを防ぐ。
     const float2 q = p.xz;
     const float oak = 1.0-smoothstep(0.52,1.0,length((q-float2(17,23))/float2(15,16)));
@@ -666,8 +649,11 @@ float4 postPS(ScreenVertex input) : SV_TARGET
         if (BloomSettings.w > 0.5) rgb += sampleBloom(input.uv)*BloomSettings.x;
         rgb = saturate(rgb * (2.51 * rgb + 0.03) / (rgb * (2.43 * rgb + 0.59) + 0.14));
         rgb = lerp(dot(rgb, LumaWeights).xxx, rgb, PostSettings.y);
-        rgb = saturate((rgb - 0.18) * PostSettings.z + 0.18);
+        const float3 contrast = saturate((rgb - 0.18) * PostSettings.z + 0.18);
+        // 晴天の画面でも軒下や樹皮が黒一色に潰れないよう、最も暗い階調を残す。
+        const float shadowDetail = (1.0 - smoothstep(0.012, 0.095, dot(rgb, LumaWeights))) * FogColor.w;
+        rgb = lerp(contrast, rgb, shadowDetail);
     }
     if (GradeSettings.w > 0.5) rgb = gradeColor(rgb,input.uv);
-    return float4(lerp(12.92 * rgb, 1.055 * pow(max(rgb,0.0), 1.0 / 2.4) - 0.055, step(0.0031308, rgb)), 1);
+    return float4(linearToSrgb(rgb), 1);
 }

@@ -12,6 +12,8 @@
 #include "Heroine.h"
 #include "SceneEditor.h"
 #include "Scenery.h"
+#include "RuralShadow.h"
+#include "RuralPost.h"
 #include "ToonPanel.h"
 #include "PreviewScene.h"
 #include "GraphicsLab.h"
@@ -86,7 +88,8 @@ namespace
 void Manager::Init(bool previewMode, bool graphicsLab)
 {
     previewWorkspace = previewMode || graphicsLab;
-	Renderer::Init(graphicsLab);
+    // 近接する面を深度で区別できるよう、本編にも検証シーンと同じ32ビットの深度を使う。担当:ozawa souma        日付:2026/11/29
+    Renderer::Init(!previewMode || graphicsLab);
     if (!previewWorkspace)
         planetarium::init();
 	Input::Init();
@@ -117,6 +120,8 @@ void Manager::Uninit()
 	Audio::UninitMaster();
 	ToonPanel::uninit();
     planetarium::uninit();
+    RuralShadow::reset();
+    RuralPost::reset();
 	Renderer::Uninit();
 	Input::Uninit();
 }
@@ -205,7 +210,9 @@ void Manager::Draw()
 
 	Renderer::Begin();
     auto* sky = GetGameObj<SkyDome>();
-    if (sky) sky->bindFrame();
+    const auto sun = sky ? sky->bindFrame() : XMFLOAT4{};
+    auto* postFrame = sky ? RuralPost::begin(sky->clock().lighting, sun,
+        sky->clock().summerSun, sky->clock().townAtmosphere, sky->clock().clearSummerSky) : nullptr;
     const auto* lightPlayer = GetGameObj<Player>();
     planetarium::bindLighting(lightPlayer ? lightPlayer->GetPosition() : Vector3(0.0f, 0.0f, 0.0f));
 	Camera* camera = GetGameObj<Camera>();
@@ -240,8 +247,15 @@ void Manager::Draw()
 	{
         // UIはドームの色や遮蔽の影響を受けない。
         if (layer == 1 && camera)
+        {
             Scenery::begin(camera->GetViewMatrix(), camera->projectionMatrix(),
                 ToonPanel::isPauseMenuOpen() ? 0.0f : m_animationDeltaSeconds);
+            // 空の太陽と同じ方向から、通常描画の前に影を描く。担当:ozawa souma        日付:2026/11/29
+            if (sky && sky->clock().lighting.shadows && sky->clock().summerSun > 0.0f && SceneEditor::isAvailable())
+                RuralShadow::draw(camera->renderPosition(), sun, camera->GetViewMatrix(), camera->projectionMatrix(),
+                    sky->clock().lighting, postFrame);
+            RuralPost::bindCamera(camera->GetViewMatrix(), camera->projectionMatrix());
+        }
         if (layer == 2)
         {
             if (camera)
@@ -264,9 +278,13 @@ void Manager::Draw()
                 camera->GetViewMatrix() * camera->projectionMatrix(),
                 ToonPanel::isPauseMenuOpen() ? 0.0f : m_animationDeltaSeconds);
         }
-        if (editing && layer == 4) continue;
-        if (layer == 4 && camera)
-            planetarium::draw(camera->GetViewMatrix(), camera->projectionMatrix());
+        if (layer == 4)
+        {
+            if (!editing && camera)
+                planetarium::draw(camera->GetViewMatrix(), camera->projectionMatrix());
+            RuralPost::compose();
+            if (editing) continue;
+        }
         for (auto* object : m_GameObjects)
         {
             if (!object || object->GetLayer() != layer) continue;
@@ -278,6 +296,7 @@ void Manager::Draw()
                 object->Draw();
         }
 	}
+    RuralShadow::unbind();
     if (editing) SceneEditor::draw();
     else SceneEditor::drawPlayMode();
     ToonPanel::draw();

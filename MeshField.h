@@ -33,6 +33,8 @@ public:
     void setMaterialPaint(MaterialPaint paint);
     bool paintMaterial(const Vector3& from, const Vector3& to, float radius, float opacity, bool grass);
     bool hasMaterialPaint() const;
+    void setStationRoad(const XMFLOAT4& route, float width, float railroadZ);
+    bool hasStationRoad() const { return m_roadTexture != nullptr; }
     static bool readMaterialPaint(std::istream& input, MaterialPaint& paint);
     void writeMaterialPaint(std::ostream& output) const;
 
@@ -44,6 +46,9 @@ private:
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_soilTexture;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_grassTexture;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_paintSampler;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_roadTexture, m_roadRelief;
+    XMFLOAT4 m_roadRoute{};
+    XMFLOAT4 m_roadMaterial{};
     void uploadMaterialPaint();
     unsigned int m_revision = 0;
     void updateVertices();

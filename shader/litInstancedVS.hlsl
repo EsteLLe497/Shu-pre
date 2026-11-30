@@ -13,8 +13,7 @@ PS_IN main(VS_IN input, float4 row0 : INSTANCEWORLD0, float4 row1 : INSTANCEWORL
     output.TexCoord = input.TexCoord;
     output.Diffuse = input.Diffuse * Material.Diffuse;
 
-    float3 normal = normalize(mul(float4(input.Normal.xyz, 0.0f), model).xyz);
-    float light = saturate(-dot(normal, Light.Direction.xyz));
-    output.Diffuse.rgb *= light * Light.Diffuse.rgb + Light.Ambient.rgb;
+    // 通常描画と同じ法線を渡し、ピクセル単位で葉や地面の影を計算する。担当:ozawa souma        日付:2026/11/29
+    output.Normal.xyz = normalize(mul(float4(input.Normal.xyz, 0.0f), model).xyz);
     return output;
 }

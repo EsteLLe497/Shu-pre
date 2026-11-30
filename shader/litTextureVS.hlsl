@@ -17,15 +17,8 @@ void main(in VS_IN In, out PS_IN Out)
     normal.w = 0.0f;
     normal = mul(normal, World);
     normal = normalize(normal);
+    // 法線と素の色を渡し、照明は影の比較とまとめて計算する。担当:ozawa souma        日付:2026/11/29
     Out.Normal = normal;
-	
-    float3 lightDir = Light.Direction.xyz;
-    lightDir = normalize(lightDir);
-	
-    float light = -dot(normal.xyz, Light.Direction.xyz);
-    light = saturate(light);
-	
-    Out.Diffuse.rgb *= light * Light.Diffuse.rgb + Light.Ambient.rgb;
 	
 }
 
