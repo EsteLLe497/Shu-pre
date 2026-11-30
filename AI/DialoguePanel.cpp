@@ -6,6 +6,7 @@
 #include "SubtitlePanel.h"
 #include "ProfilePanel.h"
 #include "../Dialogue/EventPanel.h"
+#include "../Speech/SpeechPanel.h"
 #include "../imgui/imgui.h"
 #include <cstring>
 
@@ -14,6 +15,8 @@ void AI::DialoguePanel::draw(HeroineConversation& conversation)
     static char input[1601]{};
     const bool busy = conversation.busy() || conversation.eventPlayer().active();
     Dialogue::EventPanel::drawLauncher(conversation);
+    if (conversation.speech()) Speech::drawPanel(*conversation.speech());
+    if (conversation.voiceBusy() && ImGui::Button(u8"音声をスキップ")) conversation.skipVoice();
     ImGui::TextWrapped(u8"ローカルOllamaへ話しかけます。返答は字幕・表情・仕草に反映します。移動や全身モーションは自動実行しません。");
     ProfilePanel::draw(conversation);
     ImGui::BeginDisabled(busy);

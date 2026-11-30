@@ -1,6 +1,15 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <ClCompile Include="HeroineSkirt.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClInclude Include="HeroineSkirt.h"><Filter>Header Files</Filter></ClInclude>
+    <ClCompile Include="Speech\SpeechSession.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="Speech\SpeechWave.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="Speech\SpeechPlayback.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="Speech\SpeechPanel.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClInclude Include="Speech\SpeechSession.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="Speech\SpeechPlayback.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="Speech\SpeechPanel.h"><Filter>Header Files</Filter></ClInclude>
     <ClCompile Include="Dialogue\ConversationEvent.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="Dialogue\EventPanel.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClInclude Include="Dialogue\ConversationEvent.h"><Filter>Header Files</Filter></ClInclude>

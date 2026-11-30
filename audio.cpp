@@ -83,7 +83,36 @@ bool Audio::Load(const wchar_t* fileName)
     Uninit();
     m_SourceVoice = voice;
     m_SoundData.swap(data);
+    m_SampleRate = format.Format.nSamplesPerSec;
     return true;
+}
+
+bool Audio::LoadPcm(const WAVEFORMATEX& format, const std::vector<BYTE>& data)
+{
+    if (!m_Xaudio || !m_MasteringVoice || data.empty() || data.size() > 32 * 1024 * 1024 || !format.nSamplesPerSec || !format.nBlockAlign || data.size() % format.nBlockAlign) return false;
+    IXAudio2SourceVoice* voice = nullptr;
+    if (FAILED(m_Xaudio->CreateSourceVoice(&voice, &format))) return false;
+    Uninit(); m_SourceVoice = voice; m_SoundData = data; m_SampleRate = format.nSamplesPerSec;
+    return true;
+}
+
+bool Audio::Playing() const
+{
+    if (!m_SourceVoice) return false;
+    XAUDIO2_VOICE_STATE state{}; m_SourceVoice->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+    return state.BuffersQueued > 0;
+}
+
+float Audio::PlaybackSeconds() const
+{
+    if (!m_SourceVoice || !m_SampleRate) return 0;
+    XAUDIO2_VOICE_STATE state{}; m_SourceVoice->GetState(&state);
+    return static_cast<float>(state.SamplesPlayed - m_StartSample) / m_SampleRate;
+}
+
+void Audio::Pause(bool paused)
+{
+    if (m_SourceVoice) { if (paused) m_SourceVoice->Stop(); else m_SourceVoice->Start(); }
 }
 
 void Audio::Uninit()
@@ -94,12 +123,14 @@ void Audio::Uninit()
         m_SourceVoice = nullptr;
     }
     std::vector<BYTE>().swap(m_SoundData);
+    m_SampleRate = 0; m_StartSample = 0;
 }
 
 bool Audio::Play(bool loop)
 {
     if (!m_SourceVoice) return false;
     Stop();
+    XAUDIO2_VOICE_STATE state{}; m_SourceVoice->GetState(&state); m_StartSample = state.SamplesPlayed;
     XAUDIO2_BUFFER buffer{};
     buffer.Flags = XAUDIO2_END_OF_STREAM;
     buffer.AudioBytes = static_cast<UINT32>(m_SoundData.size());

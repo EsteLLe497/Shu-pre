@@ -63,7 +63,7 @@ void AI::SubtitlePanel::draw(HeroineConversation& conversation)
     if (!pages.empty())
     {
         conversation.setSubtitleDuration(SubtitleLayout::duration(pages));
-        const auto& page = pages[SubtitleLayout::pageAt(pages, conversation.subtitleElapsed())];
+        const auto& page = pages[SubtitleLayout::pageAt(pages, conversation.subtitlePageTime(SubtitleLayout::duration(pages)))];
         const float lineHeight = fontSize * 1.18f;
         const float height = fontSize + (page.lines.size() - 1) * lineHeight;
         const float bottom = size.y * 0.06f;
