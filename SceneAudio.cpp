@@ -44,7 +44,7 @@ namespace
     std::unordered_map<std::string, AmbientLoop> ambientLoops;
     std::unique_ptr<Audio> ambientPreview;
 
-    // Alternate short takes of each surface so every step does not sound identical.
+    // Alternate short takes of each surface so every step does not sound identical. 担当:ozawa souma  日付:2026/12/01
     const std::array<std::array<SceneAudio::Marker, 2>, 2> shrineFootsteps{{
         {{{0.0f, "asset/Audio/rural-town/shrine-step-earth-1.wav", 0.52f},
           {0.0f, "asset/Audio/rural-town/shrine-step-earth-2.wav", 0.48f}}},

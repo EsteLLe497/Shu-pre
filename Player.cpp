@@ -73,7 +73,7 @@ void Player::Update()
     }
     if (moving) m_Rotation.y = atan2f(direction.x, direction.z);
 
-    // Use distance actually walked so frame rate and pushing against a wall cannot set the step rhythm.
+    // Use distance actually walked so frame rate and pushing against a wall cannot set the step rhythm. 担当:ozawa souma  日付:2026/12/01
     if (m_Ground && moving && SceneEditor::isShrineFootstepArea(m_Position))
     {
         constexpr float stride = 0.70f;

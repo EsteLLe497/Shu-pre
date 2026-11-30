@@ -19,7 +19,7 @@ namespace
 {
     using Microsoft::WRL::ComPtr;
 
-    // Keep the caster coverage and reduce depth rasterization cost.
+    // Keep the caster coverage and reduce depth rasterization cost. 担当:ozawa souma  日付:2026/12/01
     constexpr UINT resolution = 2048;
     constexpr float halfExtent = 38.0f;
     constexpr float lightDistance = 80.0f;
@@ -76,7 +76,7 @@ namespace
 
     bool prepareShrineBake(const Vector3& eye, const XMFLOAT4& sun, FXMVECTOR direction)
     {
-        // The authored bake is an opt-in fallback. The normal map follows the current sun every frame.
+        // The authored bake is an opt-in fallback. The normal map follows the current sun every frame. 担当:ozawa souma  日付:2026/12/01
         static const bool enabled = GetEnvironmentVariableA("SHUPRE_BAKED_SHRINE_SHADOWS", nullptr, 0) != 0
             && GetEnvironmentVariableA("SHUPRE_LIVE_SHRINE_SHADOWS", nullptr, 0) == 0;
         // The bake covers the torii and wash pavilion; live shadows take over beyond the clearing.
@@ -99,7 +99,7 @@ namespace
 
     bool prepareFixedCache(const Vector3& eye)
     {
-        // Limit the first prototype to the shrine district while retaining the editor's live shadows.
+        // Limit the first prototype to the shrine district while retaining the editor's live shadows. 担当:ozawa souma  日付:2026/12/01
         static const bool enabled = GetEnvironmentVariableA("SHUPRE_SHRINE_SHADOW_CACHE", nullptr, 0) != 0;
         const bool inShrine = eye.x >= 40.0f && eye.x <= 92.0f && std::abs(eye.z - 10.0f) <= 18.0f;
         if (!enabled || !inShrine || SceneEditor::isOpen())

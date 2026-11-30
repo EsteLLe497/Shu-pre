@@ -3151,6 +3151,7 @@ bool SceneEditor::cameraMatrices(Vector3& eye, XMMATRIX& view, XMMATRIX& project
     const float horizontal = orbitDistance * cosf(pitch);
     eye = focus + Vector3{ -sinf(yaw) * horizontal, sinf(pitch) * orbitDistance, -cosf(yaw) * horizontal };
     view = XMMatrixLookAtLH(vec(eye), vec(focus), XMVectorSet(0, 1, 0, 0));
+    // 編集カメラも本編と同じ描画先の縦横比に揃える。 担当:ozawa souma  日付:2026/12/01
     projection = XMMatrixPerspectiveFovLH(1.0f, static_cast<float>(renderWidth()) / renderHeight(), 0.1f, 450.0f);
     return true;
 }
@@ -3175,14 +3176,14 @@ void SceneEditor::draw()
 
 bool SceneEditor::isShrineFootstepArea(const Vector3& position)
 {
-    // This soundscape belongs to the rural map's approach and handwash spur.
+    // This soundscape belongs to the rural map's approach and handwash spur. 担当:ozawa souma  日付:2026/12/01
     return isAvailable() && layoutPath == ruralLayoutPath
         && position.x >= 37.0f && position.x <= 80.0f && fabsf(position.z - 10.0f) <= 9.5f;
 }
 
 bool SceneEditor::isShrineStoneUnderfoot(const Vector3& position)
 {
-    // Use the placed stonework so rotated paving on the handwash spur also changes the sound.
+    // Use the placed stonework so rotated paving on the handwash spur also changes the sound. 担当:ozawa souma  日付:2026/12/01
     const auto origin = XMVectorSet(position.x, position.y + 0.42f, position.z, 1.0f);
     const auto down = XMVectorSet(0, -1, 0, 0);
     return std::any_of(entries.begin(), entries.end(), [&](const Entry& entry)

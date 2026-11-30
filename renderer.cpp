@@ -59,7 +59,7 @@ void Renderer::Init(bool highPrecisionDepth)
 	swapChainDesc.SampleDesc.Quality = 0;
 	swapChainDesc.Windowed = TRUE;
 
-    // Prefer a discrete GPU on hybrid laptops. Older DXGI runtimes can still use the default adapter.
+    // Prefer a discrete GPU on hybrid laptops. Older DXGI runtimes can still use the default adapter. ’S“–:ozawa souma  “ú•t:2026/12/01
     Microsoft::WRL::ComPtr<IDXGIFactory6> factory;
     Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter;
     if (SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(factory.GetAddressOf()))))
@@ -324,7 +324,7 @@ void Renderer::Begin(const float* clearColor)
 
 void Renderer::End()
 {
-	    // Present can return immediately when the window is occluded.
+	    // Present can return immediately when the window is occluded. ’S“–:ozawa souma  “ú•t:2026/12/01
     if (m_SwapChain->Present(1, 0) == DXGI_STATUS_OCCLUDED) Sleep(16);
 }
 

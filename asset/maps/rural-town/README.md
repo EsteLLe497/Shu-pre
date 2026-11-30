@@ -42,6 +42,7 @@ F2 の「環境音」で青い円を確認し、地面をクリックしてゾ�
 - `wood.jpg` は Poly Haven の Wood Planks、作者は Amal Kumar（CC0 1.0）。[配布ページ](https://polyhaven.com/a/wood_planks)
 - 「夏見」の駅名標、木橋、稲、東屋、民家、農具小屋、電柱と電線、石垣、野花などの小物は、この仮マップ用に作成したモデルです。
 - 境内の拝殿、鳥居、手水舎、賽銭箱、石畳と石段、柵、苔石、低木、シダはこの仮マップ用に作成したモデルです。
+- 本殿の追加、拝殿の鈴と鈴緒、手水舎の吐水口と柄杓、境内の植栽、葉擦れ・水音・土と石畳の足音。更新担当は ozawa souma（2026/12/01）。
 - `valley-*` は夏見の里用に作成した竹藪、土手の石積み、礫、案内板、小物、外周の山林です。田園風景の見せ方には『NOSTALGIC TRAIN』の公式資料を参考にしました。[AMATA Games プレスキット](https://amata.games/support/press-kit/nostalgic-train/)
 - `valley-weathered-stone.png` / `valley-mountain-ground.png` は新規作成した石肌と斜面のテクスチャです。遠景の森には、tevy の樹木（CC0 1.0）から描画した `valley-forest-atlas.png` を使っています。
 - `asset/Audio/rural-town/river.wav` は Siddharth Patil（Ksd5）の Swale.ogg（CC0 1.0）。抜粋をモノラル WAV に変換し、音量とループのつなぎ目を調整しました。[配布ページ](https://commons.wikimedia.org/wiki/File:Swale.ogg)

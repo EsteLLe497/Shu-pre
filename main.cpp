@@ -38,7 +38,7 @@ HWND GetWindow()
 
 int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
-    // Choose the render size before creating the window or allocating GPU targets.
+    // Choose the render size before creating the window or allocating GPU targets. 担当:ozawa souma  日付:2026/12/01
     SetProcessDPIAware();
     int argumentCount = 0;
     wchar_t** arguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount);
@@ -192,7 +192,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
             continue;
         }
 
-        // The rural map waits in Present. A second timer gate can miss the next VSync slot.
+        // The rural map waits in Present. A second timer gate can miss the next VSync slot. 担当:ozawa souma  日付:2026/12/01
         previousFrame = now;
         Manager::Update(std::chrono::duration<float>(elapsed).count());
         Manager::Draw();

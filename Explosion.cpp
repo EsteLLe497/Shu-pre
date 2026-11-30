@@ -73,7 +73,7 @@ void Explosion::Uninit()
 }
 void  Explosion::Update()
 {
-    // Advance sprite frames in seconds even when Present runs above 60 Hz.
+    // Advance sprite frames in seconds even when Present runs above 60 Hz. ’S“–:ozawa souma  “ú•t:2026/12/01
     m_Elapsed += Manager::animationDeltaSeconds();
     m_Frame = static_cast<int>(m_Elapsed / frameDuration);
 

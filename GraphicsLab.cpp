@@ -692,6 +692,7 @@ struct GraphicsLab::State
 
     bool createTargets()
     {
+        // Lab の描画先を起動時に選んだ解像度に揃える。 担当:ozawa souma  日付:2026/12/01
         return createColor(renderWidth(),renderHeight(),DXGI_FORMAT_R16G16B16A16_FLOAT,&hdrTarget,&hdrImage)
             && createColor(renderWidth(),renderHeight(),DXGI_FORMAT_R8G8B8A8_UNORM,&ldrTarget,&ldrImage)
             && createColor(renderWidth()/2,renderHeight()/2,DXGI_FORMAT_R16G16B16A16_FLOAT,&groveTarget,&groveImage)

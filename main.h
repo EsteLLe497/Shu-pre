@@ -32,7 +32,7 @@ using namespace DirectX;
 #pragma comment (lib, "winmm.lib")
 
 
-// The startup mode determines the size of the back buffer and all scene targets.
+// The startup mode determines the size of the back buffer and all scene targets. 担当:ozawa souma  日付:2026/12/01
 int renderWidth();
 int renderHeight();
 

@@ -37,7 +37,7 @@ inline LabLightSettings makeRuralSummerLighting()
     settings.pitch = 49.0f;
     settings.sun[1] = 0.94f;
     settings.sun[2] = 0.84f;
-    // Keep clear summer colors while reducing direct-light highlights and sky glare.
+    // Keep clear summer colors while reducing direct-light highlights and sky glare. 担当:ozawa souma  日付:2026/12/01
     settings.sunPower = 4.8f;
     settings.ambientPower = 0.50f;
     settings.shadowStrength = 0.92f;
@@ -58,7 +58,7 @@ inline LabLightSettings makeRuralSummerLighting()
     settings.splitTone = 0.44f;
     settings.vignette = 0.14f;
     settings.olive = 0.08f;
-    // Keep the live shafts subtle so the canopy retains its contrast against blue sky.
+    // Keep the live shafts subtle so the canopy retains its contrast against blue sky. 担当:ozawa souma  日付:2026/12/01
     settings.groveStrength = 0.24f;
     return settings;
 }

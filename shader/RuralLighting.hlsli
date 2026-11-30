@@ -30,7 +30,7 @@ void applyMapFog(inout float3 color, float3 position)
         applyRuralAir(color, CameraPosition.xyz, position);
         return;
     }
-    // Shade the understory between the torii and courtyard, fading at both ends of the path.
+    // Shade the understory between the torii and courtyard, fading at both ends of the path. 担当:ozawa souma  日付:2026/12/01
     if (position.x > 46.0 && position.x < 79.0 && abs(position.z - 10.0) < 15.0)
     {
         const float along = smoothstep(46.0, 54.0, position.x) *

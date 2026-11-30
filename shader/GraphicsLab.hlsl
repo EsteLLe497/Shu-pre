@@ -368,7 +368,7 @@ float groveDensity(float3 p)
         // 本編の雑木林・駅裏にある樹冠の下だけで、Lab と同じ影の光芒を積算する。
         const float approach = 1.0 - smoothstep(0.30, 1.0, length((p.xz - float2(-21, 79)) / float2(31, 28)));
         const float shrineEdge = 1.0 - smoothstep(0.35, 1.0, length((p.xz - float2(64, 11)) / float2(39, 33)));
-        // Denser air under the shrine canopy reveals shafts where sunlight reaches the path.
+        // Denser air under the shrine canopy reveals shafts where sunlight reaches the path. 担当:ozawa souma  日付:2026/12/01
         const float shrineCanopy = 1.0 - smoothstep(0.42, 1.0, length((p.xz - float2(65, 10)) / float2(24, 11)));
         const float shrine = shrineEdge + 1.25 * shrineCanopy;
         const float valley = 1.0 - smoothstep(0.42, 1.0, length((p.xz - float2(50, -43)) / float2(38, 26)));
@@ -436,7 +436,7 @@ float4 grovePS(ScreenVertex input) : SV_TARGET
     return float4(light,groveDepth(depth));
 }
 
-// The shrine shafts are fixed in world space and clipped by scene depth.
+// The shrine shafts are fixed in world space and clipped by scene depth. 担当:ozawa souma  日付:2026/12/01
 float shrineBeam(float3 eye, float3 ray, float endDepth, float3 foot, float beamLength, float strength)
 {
     const float3 axis = float3(0.5793, -0.7547, -0.3080);

@@ -89,7 +89,7 @@ Kd .19 .34 .13
 newmtl fernLight
 Kd .36 .54 .19
 
-# Timber, bark roof, retaining stone and the haiden bell.
+# Timber, bark roof, retaining stone and the haiden bell. 担当:ozawa souma  日付:2026/12/01
 
 newmtl shrinePlinthStone
 Kd .52 .51 .46
@@ -113,7 +113,7 @@ Kd .66 .46 .23
 newmtl shrineBellCord
 Kd .86 .77 .59
 
-# Purification pavilion materials.
+# Purification pavilion materials. 担当:ozawa souma  日付:2026/12/01
 newmtl temizuTimber
 Kd .70 .55 .37
 map_Kd wood.jpg

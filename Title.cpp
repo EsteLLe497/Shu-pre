@@ -10,6 +10,7 @@
 void Title::Init()
 {
 
+	// タイトル画像を描画先の全体に表示する。 担当:ozawa souma  日付:2026/12/01
 	Manager::AddGameObj<Polygon2D>()->Init(0.0f, 0.0f, renderWidth(), renderHeight(), L"asset\\bill_board\\tora.png");
 }
 

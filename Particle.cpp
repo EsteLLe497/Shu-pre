@@ -130,7 +130,7 @@ void  Particle::Update()
             }
         }
 
-        // A particle has the same lifetime at any display refresh rate.
+        // A particle has the same lifetime at any display refresh rate. ’S“–:ozawa souma  “ú•t:2026/12/01
         m_Particle[i].LifeSeconds -= dt;
 
         if (m_Particle[i].LifeSeconds <= 0.0f)

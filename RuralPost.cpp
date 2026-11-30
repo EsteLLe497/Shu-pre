@@ -75,6 +75,7 @@ namespace
         tried = true;
         auto* device = Renderer::GetDevice();
         Resources pending;
+        // 本編の描画サイズに合わせて後処理用の描画先を確保する。 担当:ozawa souma  日付:2026/12/01
         const UINT width = renderWidth(), height = renderHeight();
         if (!createImage(pending.scene, width, height, DXGI_FORMAT_R16G16B16A16_FLOAT)
             || !createImage(pending.grove, width/2, height/2, DXGI_FORMAT_R16G16B16A16_FLOAT)
@@ -99,7 +100,7 @@ namespace
             || !pixel("postPS", pending.compose))
             return false;
 
-        // Use the existing volumetric pass as a fallback if the prototype shader cannot load.
+        // Use the existing volumetric pass as a fallback if the prototype shader cannot load. 担当:ozawa souma  日付:2026/12/01
         pixel("shrineGrovePS", pending.shrineShafts);
 
         D3D11_SAMPLER_DESC sampler{};
