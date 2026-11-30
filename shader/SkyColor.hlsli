@@ -2,6 +2,7 @@
 #define SKY_COLOR_HLSLI
 
 #include "SkyFrame.hlsli"
+#include "LabLighting.hlsli"
 
 Texture2D<float2> SummerMilkyWay : register(t20);
 SamplerState SummerStarSampler : register(s6);
@@ -49,6 +50,11 @@ float3 clearSky(float3 direction)
     float height = max(0.0, direction.y);
     float horizon = exp2(-height * 7.2);
     float3 day = lerp(float3(0.045, 0.28, 0.66), float3(0.63, 0.81, 0.91), horizon);
+    // 薄い青白さを地平線に残し、天頂の青との違いを出す。担当:ozawa souma        日付:2026/11/29
+    const float3 summerDay = lerp(float3(0.045, 0.33, 0.75), summerHorizonTint(), exp2(-height * 8.4));
+    day = lerp(day, summerDay, saturate(SkySummerLighting.x));
+    const float3 townDay = lerp(float3(0.39, 0.48, 0.60), summerHorizonTint(), exp2(-height * 4.2));
+    day = lerp(day, townDay, SkySummerLighting.y);
     float3 night = lerp(float3(0.058, 0.080, 0.167), float3(0.21, 0.29, 0.45), exp2(-height * 4.8));
     float sunFacing = saturate(0.48 + 0.52 * dot(direction, SkySun.xyz));
     float glow = pow(sunFacing, 4.0);
@@ -56,6 +62,15 @@ float3 clearSky(float3 direction)
     float3 dusk = horizon * lerp(float3(0.26, 0.21, 0.29), float3(0.99, 0.42, 0.17), glow);
     color = lerp(color, dusk + float3(0.055, 0.07, 0.095), SkyCycle.y * horizon * 0.82);
     color += float3(0.30, 0.23, 0.14) * pow(sunFacing, 11.0) * SkySun.w;
+    // 日中の空の色も Lab の大気と揃え、太陽の周辺が黄灰色だけになるのを抑える。
+    if (ruralLabLighting())
+        color = lerp(color, linearToSrgb(skyGradient(direction)), smoothstep(0.35, 0.86, SkyCycle.x));
+    // 晴れた夏空では、白さを地平線付近に残し、見上げると深い青が出る。
+    const float3 clearSummer = lerp(float3(0.052, 0.224, 0.535), float3(0.46, 0.66, 0.79),
+        exp2(-height * 12.0));
+    const float3 sunScatter = float3(0.10, 0.092, 0.074) * pow(saturate(dot(direction, SkySun.xyz)), 18.0)
+        * SkySummerLighting.z;
+    color = lerp(color, linearToSrgb(clearSummer + sunScatter), SkySummerLighting.w);
     float moonHalo = pow(saturate(dot(direction, SkyMoon.xyz)), 128.0);
     color += float3(0.057, 0.075, 0.12) * moonHalo * SkyMoon.w;
     float below = smoothstep(-0.48, 0.0, direction.y);
@@ -66,6 +81,15 @@ float3 clearSky(float3 direction)
 
 float3 coverWithClouds(float3 color, float3 direction, float3 observer, bool reflection)
 {
+    if (SkySummerLighting.y > 0.0 && direction.y > 0.0)
+    {
+        // 積雲の奥にも薄い雲を重ね、町から見上げた空の明るさに幅を持たせる。
+        const float2 uv = direction.xz / (direction.y + 0.34) * 2.4 + SkyCycle.z * float2(0.0012, -0.0008);
+        const float veil = skyNoise(uv) * 0.72 + skyNoise(uv * 2.25 + 7.3) * 0.28;
+        const float strength = lerp(0.58, 0.10, SkySummerLighting.w);
+        color = lerp(color, float3(0.79, 0.79, 0.77),
+            smoothstep(0.24, 0.77, veil) * smoothstep(0.0, 0.14, direction.y) * strength * SkySummerLighting.y);
+    }
     const float4 cloud = summerClouds(direction, observer, reflection);
     color = color * (1.0 - cloud.a) + cloud.rgb;
 

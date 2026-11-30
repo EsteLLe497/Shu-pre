@@ -1,6 +1,7 @@
 #include "main.h"
 #include "renderer.h"
 #include "Scenery.h"
+#include "RuralTrees.h"
 
 #include <algorithm>
 #include <cstring>
@@ -13,7 +14,32 @@ namespace
     using Microsoft::WRL::ComPtr;
     std::unordered_map<std::string, std::weak_ptr<Scenery::Model>> models;
     std::optional<BoundingFrustum> frustum;
-    std::vector<Scenery::Model*> batches;
+    std::optional<BoundingOrientedBox> shadowRegion;
+    ID3D11PixelShader* shadowPixel = nullptr;
+    struct Batch
+    {
+        Scenery::Model* model;
+        RuralTrees::Mesh* tree = nullptr;
+
+        std::vector<XMFLOAT4X4>& instances() const { return tree ? tree->instances : model->instances; }
+
+        void draw(UINT count) const
+        {
+            if (tree) RuralTrees::draw(*model->trees, *tree, shadowPixel != nullptr, count);
+            else model->mesh.drawInstances(count);
+        }
+
+        void drawAt(FXMMATRIX world) const
+        {
+            if (tree)
+            {
+                Renderer::SetWorldMatrix(world);
+                RuralTrees::draw(*model->trees, *tree, shadowPixel != nullptr);
+            }
+            else model->mesh.drawAt(world);
+        }
+    };
+    std::vector<Batch> batches;
     struct Deferred
     {
         Scenery::Model* model;
@@ -39,7 +65,7 @@ namespace
         auto* context = Renderer::GetDeviceContext();
         context->IASetInputLayout(instanced ? pipeline.instancedLayout.Get() : pipeline.layout.Get());
         context->VSSetShader(instanced ? pipeline.instancedVertex.Get() : pipeline.vertex.Get(), nullptr, 0);
-        context->PSSetShader(pipeline.pixel.Get(), nullptr, 0);
+        context->PSSetShader(shadowPixel ? shadowPixel : pipeline.pixel.Get(), nullptr, 0);
         context->VSSetConstantBuffers(12, 1, pipeline.wind.GetAddressOf());
     }
 
@@ -80,7 +106,15 @@ std::shared_ptr<Scenery::Model> Scenery::load(const std::string& path)
     auto& cached = models[path];
     if (auto shared = cached.lock()) return shared;
     auto model = std::make_shared<Model>();
-    if (!initialize() || !model->mesh.tryLoad(path.c_str(), true)) return {};
+    if (!initialize()) return {};
+    // 既存マップの保存名を使い、Graphics Lab の木に置き換える。担当:ozawa souma        日付:2026/11/29
+    model->trees = RuralTrees::load(path);
+    if (!model->trees)
+    {
+        // 駅舎や線路の細かい模様を、遠くからも安定して縮小する。
+        model->mesh.enableTextureMipmaps();
+        if (!model->mesh.tryLoad(path.c_str(), true)) return {};
+    }
     cached = model;
     if (path == "asset/maps/rural-town/wild-meadow-grass.glb")
     {
@@ -98,6 +132,11 @@ std::shared_ptr<Scenery::Model> Scenery::load(const std::string& path)
     return model;
 }
 
+XMFLOAT3 Scenery::Model::halfExtents() const
+{
+    return trees ? trees->halfExtents : mesh.staticHalfExtents();
+}
+
 void Scenery::begin(FXMMATRIX view, CXMMATRIX projection, float dt)
 {
     BoundingFrustum local(projection);
@@ -112,17 +151,33 @@ void Scenery::begin(FXMMATRIX view, CXMMATRIX projection, float dt)
 
 BoundingBox Scenery::bounds(const Model& model, FXMMATRIX world)
 {
-    const BoundingBox local({ 0, 0, 0 }, model.mesh.staticHalfExtents());
+    const BoundingBox local({ 0, 0, 0 }, model.halfExtents());
     BoundingBox transformed;
     local.Transform(transformed, world);
-    const float padding = model.mesh.windReach() * XMVectorGetX(XMVector3Length(world.r[1]));
+    const float reach = model.trees ? RuralTrees::windReach : model.mesh.windReach();
+    const float padding = reach * XMVectorGetX(XMVector3Length(world.r[1]));
     transformed.Extents.x += padding;
     transformed.Extents.z += padding;
     return transformed;
 }
 
+// 画面の外にある木も光源側の範囲に入れば影を落とす。担当:ozawa souma        日付:2026/11/29
+void Scenery::beginShadow(const BoundingOrientedBox& region, ID3D11PixelShader* depthPixel)
+{
+    shadowRegion = region;
+    shadowPixel = depthPixel;
+}
+
+void Scenery::endShadow()
+{
+    flush();
+    shadowPixel = nullptr;
+    shadowRegion.reset();
+}
+
 bool Scenery::visible(const BoundingBox& box)
 {
+    if (shadowRegion) return shadowRegion->Intersects(box);
     return !frustum || frustum->Intersects(box);
 }
 
@@ -131,32 +186,42 @@ bool Scenery::visible(const Model& model, FXMMATRIX world)
     return visible(bounds(model, world));
 }
 
-void Scenery::draw(Model& model, FXMMATRIX world, bool allowInstancing)
+void Scenery::draw(Model& model, FXMMATRIX world, bool allowInstancing, TreeInstance* treeInstance)
 {
     Model* selected = &model;
     XMMATRIX transform = world;
-    if (model.farModel && frustum)
+    float distanceSquared = 0.0f;
+    if (frustum && (model.farModel || model.trees))
     {
         const auto delta = world.r[3] - XMLoadFloat3(&frustum->Origin);
-        if (XMVectorGetX(XMVector3LengthSq(delta)) > meadowDetailDistance * meadowDetailDistance)
+        distanceSquared = XMVectorGetX(XMVector3LengthSq(delta));
+        if (model.farModel && distanceSquared > meadowDetailDistance * meadowDetailDistance)
         {
             selected = model.farModel.get();
             transform = XMMatrixScalingFromVector(XMLoadFloat3(&model.farScale)) * world;
         }
     }
+    Batch batch{selected};
+    if (model.trees)
+    {
+        TreeInstance initial{};
+        auto& tree = treeInstance ? *treeInstance : initial;
+        batch.tree = &RuralTrees::select(*model.trees, tree.variation, distanceSquared, tree.lod);
+    }
     if (allowInstancing && pipeline.instanceBuffer)
     {
-        if (selected->mesh.hasTransparentParts())
+        if (!batch.tree && selected->mesh.hasTransparentParts())
             XMStoreFloat4x4(&deferred.emplace_back(Deferred{ selected, {} }).world, transform);
         else
         {
-            if (selected->instances.empty()) batches.push_back(selected);
-            XMStoreFloat4x4(&selected->instances.emplace_back(), transform);
+            auto& instances = batch.instances();
+            if (instances.empty()) batches.push_back(batch);
+            XMStoreFloat4x4(&instances.emplace_back(), transform);
         }
         return;
     }
     bind(false);
-    selected->mesh.drawAt(transform);
+    batch.drawAt(transform);
 }
 
 void Scenery::flush()
@@ -167,27 +232,28 @@ void Scenery::flush()
     ID3D11Buffer* buffer = pipeline.instanceBuffer.Get();
     const UINT stride = sizeof(XMFLOAT4X4), offset = 0;
     context->IASetVertexBuffers(1, 1, &buffer, &stride, &offset);
-    for (auto* model : batches)
+    for (const auto& batch : batches)
     {
-        for (size_t i = 0; i < model->instances.size(); i += instancesPerUpload)
+        auto& instances = batch.instances();
+        for (size_t i = 0; i < instances.size(); i += instancesPerUpload)
         {
-            const size_t count = std::min<size_t>(instancesPerUpload, model->instances.size() - i);
+            const size_t count = std::min<size_t>(instancesPerUpload, instances.size() - i);
             D3D11_MAPPED_SUBRESOURCE upload{};
             if (SUCCEEDED(context->Map(buffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &upload)))
             {
-                std::memcpy(upload.pData, model->instances.data() + i, count * stride);
+                std::memcpy(upload.pData, instances.data() + i, count * stride);
                 context->Unmap(buffer, 0);
-                model->mesh.drawInstances(static_cast<UINT>(count));
+                batch.draw(static_cast<UINT>(count));
             }
             else
             {
                 bind(false);
                 for (size_t j = i; j < i + count; ++j)
-                    model->mesh.drawAt(XMLoadFloat4x4(&model->instances[j]));
+                    batch.drawAt(XMLoadFloat4x4(&instances[j]));
                 bind(true);
             }
         }
-        model->instances.clear();
+        instances.clear();
     }
     ID3D11Buffer* none = nullptr;
     context->IASetVertexBuffers(1, 1, &none, &stride, &offset);
@@ -200,6 +266,8 @@ void Scenery::flush()
 void Scenery::reset()
 {
     frustum.reset();
+    shadowRegion.reset();
+    shadowPixel = nullptr;
     models.clear();
     batches.clear();
     deferred.clear();

@@ -32,6 +32,7 @@ private:
     float m_sampledTime = -1.0f;
     float m_sampledWeight = -1.0f;
     float m_sampledExtraTime = -1.0f;
+    unsigned int m_sampledSkirtRevision = 0;
 
     bool loadModel(const char* path);
     bool selectMotion(const std::string& name);

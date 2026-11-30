@@ -106,6 +106,8 @@ bool Heroine::setModel(const std::string& path)
     m_ready = true;
     if (previous) releaseModel(previous);
     m_expression.bind(m_AnimationModel->morphNames());
+    m_skirt.bind(*m_AnimationModel,path);
+    m_skirtBlend = 0;
     m_gesture.reset();
     initLookAt();
     playAction(HeroineActionKind::idle);
@@ -126,6 +128,7 @@ bool Heroine::startAction(HeroineActionKind kind)
     if (!m_ready || kind >= HeroineActionKind::count) return false;
     const auto& slot = m_actions.get(kind);
     if (!slot.motionReady && !slot.faceReady) return false;
+    m_sitting = false;
     m_action = slot.sequence;
     m_action.motionEnabled = slot.motionReady;
     m_action.faceEnabled = slot.faceReady;
@@ -142,12 +145,24 @@ bool Heroine::playAction(const ActionSequence& action)
     if (action.motionEnabled && !HeroineAnimationAssets::loadMotion(*m_AnimationModel, action.clip, m_modelPath)) return false;
     if (action.faceEnabled && !hasExpressionMorphs(action, m_AnimationModel->morphNames())) return false;
     m_movement.stop();
+    m_sitting = false;
     m_action = action;
     m_playingKind = HeroineActionKind::count;
     m_singleAction = true;
     m_time = m_motionTime = 0;
     m_restart = true;
     return true;
+}
+
+bool Heroine::sit()
+{
+    if (!m_ready || !HeroineAnimationAssets::loadMotion(*m_AnimationModel,"Sitting",m_modelPath))
+    { m_modelStatus = u8"Sittingが見つからないか、骨格が対応していません。heroine.fbxを選んでください。"; return false; }
+    ActionSequence action;
+    action.clip = "Sitting"; action.duration = static_cast<float>(m_AnimationModel->clipDuration("Sitting"));
+    action.motionEnabled = true; action.faceEnabled = false; action.effectEnabled = false;
+    if (!playAction(action)) return false;
+    m_sitting = true; m_modelStatus = u8"座り姿勢を再生中。末尾で保持します。椅子・足IKの位置合わせは未実装です。"; return true;
 }
 
 void Heroine::samplePose(float time, float dt, bool loop)
@@ -196,6 +211,8 @@ void Heroine::Update()
     const float dt = Manager::animationDeltaSeconds();
     m_expression.update(dt);
     m_gesture.update(dt);
+    const float skirtTarget = m_action.motionEnabled && _stricmp(m_action.clip.c_str(),"Sitting") == 0 ? 1.0f : 0.0f;
+    m_skirtBlend += (skirtTarget - m_skirtBlend) * std::min(1.0f,dt / 0.12f);
     updateMovement(dt);
     const float duration = m_action.duration;
     const float next = m_time + dt * m_action.speed;
@@ -208,7 +225,7 @@ void Heroine::Update()
         SceneAudio::playMarkers(m_motionSounds[static_cast<size_t>(m_playingKind)], previousMotion, m_motionTime,
             !m_singleAction && nextMotion >= clipDuration ? clipDuration : 0);
     samplePose(m_time, dt, !m_singleAction);
-    if (m_singleAction && next >= duration) playAction(HeroineActionKind::idle);
+    if (m_singleAction && !m_sitting && next >= duration) playAction(HeroineActionKind::idle);
 }
 
 void Heroine::Draw()
@@ -278,6 +295,7 @@ bool Heroine::resetMovement(const Vector3& position)
 
 bool Heroine::moveTo(const Vector3& target, float speed, float arrivalRadius, bool repeat)
 {
+    if (m_sitting) return false;
     if (!movementReady()) return false;
     Vector3 groundedTarget = target;
     if (!HeroineMovement::validPosition(target) || !resolveMovement(groundedTarget)) return false;
@@ -356,6 +374,7 @@ bool Heroine::setLookTarget(const Vector3& target)
 
 void Heroine::updateLookAt(AnimationModel& model)
 {
+    m_skirt.apply(model,m_skirtBlend);
     model.setOverlayMorph(m_closeEyeMorph, m_actionEyeClosure);
     if (m_lookBones[1].empty() || SceneEditor::isOpen() || m_poseDeltaSeconds <= 0)
     {

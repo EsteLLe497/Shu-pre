@@ -9,6 +9,7 @@
 #include <wrl/client.h>
 #include "ActionSequence.h"
 #include "assimp/config.h"
+#include "assimp/GltfMaterial.h"
 #include "BonePoseRotation.h"
 #include "MorphOverlay.h"
 #include <cstring>
@@ -158,6 +159,19 @@ void AnimationModel::drawParts(const std::vector<DrawPart>& parts, bool alphaBle
         material.TextureEnable = part.texture != nullptr;
         material.Emission.w = static_cast<float>(part.characterMaterial);
         material.Specular = m_useCharacterMaterials ? part.irisUvBounds : part.wind;
+        // 散策の静的モデルだけに材質マップを割り当てる。担当:ozawa souma        日付:2026/11/29
+        if (part.pbr)
+        {
+            material.Emission = { part.roughness, part.metallic, part.normalScale, 0.0f };
+            material.Shininess = part.metallicRoughness ? 2.0f : 1.0f;
+            ID3D11ShaderResourceView* maps[] = { part.normal, part.metallicRoughness };
+            context->PSSetShaderResources(16, 2, maps);
+        }
+        else
+        {
+            material.Shininess = 0.0f;
+            material.Emission.x = material.Emission.y = material.Emission.z = 0.0f;
+        }
         Renderer::SetMaterial(material);
         context->PSSetShaderResources(0, 1, &part.texture);
 
@@ -185,18 +199,23 @@ void AnimationModel::loadDrawParts(bool staticMesh)
         float opacity = 1.0f;
         material->Get(AI_MATKEY_COLOR_DIFFUSE, diffuse);
         material->Get(AI_MATKEY_OPACITY, opacity);
+        const bool transparent = material->GetTextureCount(aiTextureType_OPACITY) > 0 || opacity < 1.0f;
+        aiString alphaMode;
+        const bool alphaCutout = staticMesh && !transparent
+            && material->Get(AI_MATKEY_GLTF_ALPHAMODE, alphaMode) == AI_SUCCESS
+            && std::strcmp(alphaMode.C_Str(), "MASK") == 0;
 
         ID3D11ShaderResourceView* texture = nullptr;
         if (material->GetTexture(aiTextureType_DIFFUSE, 0, &texturePath) == AI_SUCCESS)
         {
-            texture = loadTexture(m_AiScene->GetEmbeddedTexture(texturePath.C_Str()));
+            texture = loadTexture(m_AiScene->GetEmbeddedTexture(texturePath.C_Str()), false, alphaCutout);
             if (!texture)
             {
                 const std::string reference = texturePath.C_Str();
                 const auto filename = reference.substr(reference.find_last_of("/\\") + 1);
                 const auto folder = m_ModelPath.substr(0, m_ModelPath.find_last_of("/\\") + 1);
                 const auto path = folder + filename;
-                auto& external = m_externalTextures[path];
+                auto& external = m_externalTextures[alphaCutout ? path + "|mask" : path];
                 if (!external)
                 {
                     const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path.c_str(), -1, nullptr, 0);
@@ -205,7 +224,7 @@ void AnimationModel::loadDrawParts(bool staticMesh)
                     if (length > 0 && MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
                         path.c_str(), -1, &widePath[0], length)
                         && SUCCEEDED(LoadFromWICFile(widePath.c_str(), WIC_FLAGS_NONE, nullptr, image)))
-                        createTextureView(image, &external);
+                        createTextureView(image, &external, false, alphaCutout);
                 }
                 texture = external;
             }
@@ -213,7 +232,6 @@ void AnimationModel::loadDrawParts(bool staticMesh)
                 ++m_missingTextures;
         }
 
-        const bool transparent = material->GetTextureCount(aiTextureType_OPACITY) > 0 || opacity < 1.0f;
         auto profile = CharacterMaterial::generic;
         if (m_useCharacterMaterials)
         {
@@ -247,37 +265,67 @@ void AnimationModel::loadDrawParts(bool staticMesh)
         if (staticMesh) material->Get(AI_MATKEY_NAME, name);
         const auto wind = staticMesh ? foliageWind(file, name.C_Str(), m_staticHalfExtents.y) : XMFLOAT4{};
         m_windReach = std::max(m_windReach, (wind.x + wind.y) * wind.w);
-        parts.push_back({ meshIndex, { diffuse.r, diffuse.g, diffuse.b, opacity }, texture, profile, irisUvBounds, wind });
+        DrawPart part{
+            meshIndex, { diffuse.r, diffuse.g, diffuse.b, opacity }, texture, profile, irisUvBounds, wind };
+        if (staticMesh && !transparent && wind.w <= 0.0f && mesh->HasTextureCoords(0))
+        {
+            const auto surfaceMap = [&](aiTextureType type, unsigned int index)
+            {
+                aiString path;
+                unsigned int uv = 0;
+                if (material->GetTexture(type, index, &path, nullptr, &uv) != AI_SUCCESS || uv != 0)
+                    return static_cast<ID3D11ShaderResourceView*>(nullptr);
+                return loadTexture(m_AiScene->GetEmbeddedTexture(path.C_Str()), true);
+            };
+            const bool hasRoughness = material->Get(AI_MATKEY_ROUGHNESS_FACTOR, part.roughness) == AI_SUCCESS;
+            const bool hasMetallic = material->Get(AI_MATKEY_METALLIC_FACTOR, part.metallic) == AI_SUCCESS;
+            part.normal = surfaceMap(aiTextureType_NORMALS, 0);
+            part.metallicRoughness = surfaceMap(AI_MATKEY_GLTF_PBRMETALLICROUGHNESS_METALLICROUGHNESS_TEXTURE);
+            if (part.normal)
+            {
+                part.normalScale = 1.0f;
+                material->Get(AI_MATKEY_GLTF_TEXTURE_SCALE(aiTextureType_NORMALS, 0), part.normalScale);
+            }
+            part.pbr = hasRoughness || hasMetallic || part.normal || part.metallicRoughness;
+        }
+        parts.push_back(part);
     }
 }
 
 // Graphics Lab 向けの人物材質とテクスチャのミップマップ対応 担当:ozawa souma        日付:2026/11/28
-void AnimationModel::createTextureView(const DirectX::ScratchImage& image, ID3D11ShaderResourceView** view) const
+void AnimationModel::createTextureView(const DirectX::ScratchImage& image, ID3D11ShaderResourceView** view,
+    bool linearData, bool alphaCutout) const
 {
     const auto createView = [&](const ScratchImage& source)
     {
-        const auto flags = m_useCharacterMaterials ? CREATETEX_IGNORE_SRGB : CREATETEX_DEFAULT;
+        const auto flags = (m_useCharacterMaterials || linearData) ? CREATETEX_IGNORE_SRGB : CREATETEX_DEFAULT;
         return CreateShaderResourceViewEx(Renderer::GetDevice(), source.GetImages(), source.GetImageCount(),
             source.GetMetadata(), D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0, flags, view);
     };
 
     ScratchImage mipmaps;
-    const auto flags = TEX_FILTER_BOX | TEX_FILTER_SRGB | TEX_FILTER_SEPARATE_ALPHA;
-    if (m_generateTextureMipmaps && image.GetMetadata().mipLevels == 1
-        && SUCCEEDED(GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), flags, 0, mipmaps))
-        && SUCCEEDED(createView(mipmaps)))
-        return;
+    const auto flags = linearData ? TEX_FILTER_BOX
+        : TEX_FILTER_BOX | TEX_FILTER_SRGB | TEX_FILTER_SEPARATE_ALPHA;
+    if ((m_generateTextureMipmaps || linearData) && image.GetMetadata().mipLevels == 1
+        && SUCCEEDED(GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), flags, 0, mipmaps)))
+    {
+        // 草や葉を縮小しても、0.5の切り抜きで覆う面積を保つ。担当:ozawa souma        日付:2026/11/29
+        if (alphaCutout)
+            ScaleMipMapsAlphaForCoverage(image.GetImages(), image.GetImageCount(), image.GetMetadata(), 0, 0.5f, mipmaps);
+        if (SUCCEEDED(createView(mipmaps))) return;
+    }
 
     createView(image);
 }
 
-ID3D11ShaderResourceView* AnimationModel::loadTexture(const aiTexture* embedded)
+ID3D11ShaderResourceView* AnimationModel::loadTexture(const aiTexture* embedded, bool linearData, bool alphaCutout)
 {
     if (!embedded)
         return nullptr;
 
-    const auto cached = m_textures.find(embedded);
-    if (cached != m_textures.end())
+    auto& textures = linearData ? m_surfaceTextures : (alphaCutout ? m_cutoutTextures : m_textures);
+    const auto cached = textures.find(embedded);
+    if (cached != textures.end())
         return cached->second;
 
     ID3D11ShaderResourceView* texture = nullptr;
@@ -285,13 +333,14 @@ ID3D11ShaderResourceView* AnimationModel::loadTexture(const aiTexture* embedded)
     {
         // 圧縮された埋め込み画像を展開し、アルファ付きのまま GPU に送る。
         ScratchImage image;
-        if (SUCCEEDED(LoadFromWICMemory(embedded->pcData, embedded->mWidth, WIC_FLAGS_NONE, nullptr, image)))
+        const auto wicFlags = linearData ? WIC_FLAGS_IGNORE_SRGB : WIC_FLAGS_NONE;
+        if (SUCCEEDED(LoadFromWICMemory(embedded->pcData, embedded->mWidth, wicFlags, nullptr, image)))
         {
-            createTextureView(image, &texture);
+            createTextureView(image, &texture, linearData, alphaCutout);
         }
     }
 
-    m_textures.emplace(embedded, texture);
+    textures.emplace(embedded, texture);
     return texture;
 }
 
@@ -755,6 +804,14 @@ void AnimationModel::CreateBone(aiNode* node)
                 entry.second->Release();
         }
         m_textures.clear();
+        for (const auto& entry : m_surfaceTextures)
+            if (entry.second)
+                entry.second->Release();
+        m_surfaceTextures.clear();
+        for (const auto& entry : m_cutoutTextures)
+            if (entry.second)
+                entry.second->Release();
+        m_cutoutTextures.clear();
         for (const auto& entry : m_externalTextures)
             if (entry.second)
                 entry.second->Release();

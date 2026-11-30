@@ -11,6 +11,7 @@ cbuffer SkyFrame : register(b13)
     float4 SkyAircraftRoute;   // heading XZ, altitude, cross-track offset
     float4 SkyAircraftFlight;  // along-track position, speed, age, trail lifetime
     float4 SkyAircraftShape;   // length, visibility, flight duration, unused
+    float4 SkySummerLighting;  // x: 日差し、y: 田舎町の色調、z: 光輪と光条、w: 夏空の澄み具合
 };
 
 float3 skySceneTint()
@@ -20,23 +21,44 @@ float3 skySceneTint()
     return lerp(1.0, tint, SkyCycle.w);
 }
 
-float3 nightAir(float3 color, float3 eye, float3 world)
+// 遠景と地平線の霞を同じ色にする。担当:ozawa souma        日付:2026/11/29
+float3 summerHorizonTint()
+{
+    return lerp(float3(0.65, 0.80, 0.91), float3(0.69, 0.73, 0.77), SkySummerLighting.y);
+}
+
+void applyRuralAir(inout float3 color, float3 eye, float3 world)
 {
     [branch]
-    if (SkyCycle.w > 0.0 && SkyCycle.x < 0.35)
+    if (SkyCycle.w <= 0.0 || (SkySummerLighting.x <= 0.0 && SkyCycle.x >= 0.35))
+        return;
+
+    const float3 offset = world - eye;
+    const float distanceInAir = length(offset);
+    const float altitude = max(0.0, (world.y + eye.y) * 0.5);
+    const float3 ray = offset / max(distanceInAir, 0.001);
+    if (SkySummerLighting.x > 0.0)
     {
-        float3 offset = world - eye;
-        float distanceInAir = length(offset);
-        float height = max(0.0, (world.y + eye.y) * 0.5);
-        float density = exp2(-height / 55.0);
-        float depth = max(0.0, distanceInAir - 18.0) * 0.0068 * density;
-        float haze = (1.0 - exp2(-depth)) * (1.0 - smoothstep(0.0, 0.35, SkyCycle.x));
-        float moonward = saturate(dot(offset, SkyMoon.xyz) / max(distanceInAir, 0.001));
-        float3 scattering = float3(0.105, 0.151, 0.245)
-            + float3(0.042, 0.058, 0.086) * pow(moonward, 5.0) * SkyMoon.w;
-        color = lerp(color, scattering, haze);
+        const float town = SkySummerLighting.y;
+        const float density = exp2(-altitude / lerp(90.0, 66.0, town));
+        const float depth = max(0.0, distanceInAir - 38.0) * density * lerp(0.0039, 0.0028, town)
+            * SkySummerLighting.x;
+        const float sunward = saturate(dot(ray, SkySun.xyz));
+        // 山の緑を残し、谷に溜まる霞だけを青灰色にする。
+        const float3 air = lerp(summerHorizonTint(), float3(0.42, 0.49, 0.53), town * 0.72);
+        const float3 scattering = air + float3(0.15, 0.12, 0.08) * pow(sunward, 6.0);
+        color = lerp(color, scattering, 1.0 - exp2(-depth));
+        return;
     }
-    return color;
+
+    // 夜は従来どおり、低い場所に月明かりの薄い霞を残す。
+    const float density = exp2(-altitude / 55.0);
+    const float depth = max(0.0, distanceInAir - 18.0) * 0.0068 * density;
+    const float haze = (1.0 - exp2(-depth)) * (1.0 - smoothstep(0.0, 0.35, SkyCycle.x));
+    const float moonward = saturate(dot(ray, SkyMoon.xyz));
+    const float3 scattering = float3(0.105, 0.151, 0.245)
+        + float3(0.042, 0.058, 0.086) * pow(moonward, 5.0) * SkyMoon.w;
+    color = lerp(color, scattering, haze);
 }
 
 #endif

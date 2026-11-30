@@ -1,5 +1,6 @@
 #include "common.hlsl"
 #include "SkyColor.hlsli"
+#include "LabLighting.hlsli"
 
 Texture2D<uint4> SummerStars : register(t19);
 
@@ -166,19 +167,54 @@ void compositeDaytimeAircraft(inout float3 sky, float3 ray, float rayFootprint)
     }
 }
 
-float4 main(float4 position : SV_POSITION, float3 viewRay : TEXCOORD0) : SV_Target
+float sunStreak(float2 offset, float2 axis, float2 lengthPerSide, float aa)
+{
+    const float along = dot(offset, axis);
+    const float across = dot(offset, float2(-axis.y, axis.x));
+    const float lengthLimit = along >= 0.0 ? lengthPerSide.x : lengthPerSide.y;
+    const float width = 0.0024 + abs(along) * 0.010 + aa * 0.55;
+    const float profile = across / width;
+    return exp2(-1.8 * profile * profile) * (1.0 - smoothstep(lengthLimit * 0.32, lengthLimit, abs(along)));
+}
+
+float3 sunOptics(float3 ray, float3 right, float angle, float aa, float transmission)
+{
+    if (angle > 0.36 || SkySummerLighting.z <= 0.0 || transmission <= 0.005)
+        return 0.0;
+    // カメラの上下を基準に、長さの異なる細い光条と柔らかな白い光輪を重ねる。
+    const float3 up = cross(SkySun.xyz, right);
+    const float2 offset = float2(dot(ray, right), dot(ray, up));
+    const float radius2 = angle * angle;
+    const float halo = 1.02 * exp2(-490.0 * radius2) + 0.18 * exp2(-36.0 * radius2);
+    const float rays = sunStreak(offset, float2(0.966, 0.259), float2(0.28, 0.21), aa) * 0.17
+        + sunStreak(offset, float2(0.707, 0.707), float2(0.18, 0.26), aa) * 0.18
+        + sunStreak(offset, float2(0.035, 0.999), float2(0.24, 0.31), aa) * 0.21
+        + sunStreak(offset, float2(-0.766, 0.643), float2(0.31, 0.20), aa) * 0.19;
+    const float light = halo * sqrt(transmission)
+        + rays * smoothstep(0.10, 0.83, transmission) * smoothstep(0.018, 0.052, angle);
+    return float3(1.0, 0.975, 0.93) * light * SkySummerLighting.z * (1.0 - smoothstep(0.30, 0.36, angle));
+}
+
+float4 main(float4 position : SV_POSITION, float3 viewRay : TEXCOORD0,
+    nointerpolation float sunTransmission : TEXCOORD1, nointerpolation float3 sunRight : TEXCOORD2) : SV_Target
 {
     float3 ray = normalize(viewRay);
     float3 rayDx = ddx(ray), rayDy = ddy(ray);
     float aa = max(length(abs(rayDx) + abs(rayDy)), 0.0005);
+    const bool rural = ruralLabLighting();
+    if (rural && FogSettings.w <= 0.5) return float4(0.16, 0.33, 0.58, 1.0);
     float3 color = clearSky(ray);
 
     float sunAngle = length(ray - SkySun.xyz);
     float disc = 1.0 - smoothstep(0.010 - aa, 0.010 + aa, sunAngle);
     float horizon = smoothstep(-0.012, 0.012, ray.y);
     float3 sun = lerp(float3(1.10, 0.50, 0.24), float3(1.16, 1.07, 0.83), smoothstep(0.0, 0.32, SkySun.y));
-    color += sun * disc * horizon * smoothstep(-0.050, -0.003, SkySun.y);
-    color += sun * exp2(-sunAngle * 35.0) * 0.28 * smoothstep(-0.09, 0.09, SkySun.y);
+    const float sunGain = rural && SkyCycle.x >= 0.35 ? SkySummerLighting.z : 1.0;
+    color += sun * disc * horizon * smoothstep(-0.050, -0.003, SkySun.y) * sunGain;
+    color += sun * exp2(-sunAngle * 35.0) * 0.28 * smoothstep(-0.09, 0.09, SkySun.y) * sunGain;
+    // 高い太陽の周囲に白い散乱光を足す。雲の合成より先に描き、雲の後ろに隠す。担当:ozawa souma        日付:2026/11/29
+    const float glare = exp2(-sunAngle * 86.0) * 0.38 + exp2(-sunAngle * 15.0) * 0.11;
+    color += float3(1.0, 0.95, 0.83) * glare * SkySummerLighting.x * horizon * sunGain;
 
     [branch]
     if (SkyCycle.x < 0.28 && ray.y > 0.015)
@@ -201,5 +237,11 @@ float4 main(float4 position : SV_POSITION, float3 viewRay : TEXCOORD0) : SV_Targ
 
     compositeDaytimeAircraft(color, ray, aa);
     color = coverWithClouds(color, ray, CameraPosition.xyz, false);
+    if (rural)
+    {
+        // 空の表示色を線形へ戻し、白い部分の強さを HDR のブルームへ渡す。
+        const float3 optics = sunOptics(ray, sunRight, sunAngle, aa, sunTransmission) * horizon;
+        return float4(srgbToLinear(max(color, 0.0)) * lerp(0.97, 1.25, SkyCycle.x) + optics, 1.0);
+    }
     return float4(saturate(color), 1.0);
 }

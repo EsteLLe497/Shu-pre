@@ -1,6 +1,8 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <ClCompile Include="HeroineSkirt.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClInclude Include="HeroineSkirt.h"><Filter>Header Files</Filter></ClInclude>
     <ClCompile Include="Speech\SpeechSession.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="Speech\SpeechWave.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="Speech\SpeechPlayback.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -94,9 +96,12 @@
     <ClCompile Include="SceneAudio.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="SceneEditor.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="Scenery.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="RuralShadow.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="RuralPost.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="Vegetation.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="RuralWildlife.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="RuralSkyLife.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="RuralTrees.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="manager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -238,9 +243,15 @@
     <ClInclude Include="SceneAudio.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="SceneEditor.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="Scenery.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="RuralShadow.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="LabLightSettings.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="LabLightPanel.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="RuralPost.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="Vegetation.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="RuralWildlife.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="RuralSkyLife.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="RuralTrees.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="LabSurfaceTexture.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="manager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -402,6 +413,11 @@
     <None Include="shader\CharacterLighting.hlsli">
       <Filter>Shader</Filter>
     </None>
+    <None Include="shader\RuralLighting.hlsli"><Filter>Shader</Filter></None>
+    <None Include="shader\SurfaceLighting.hlsli"><Filter>Shader</Filter></None>
+    <None Include="shader\TreeLighting.hlsli"><Filter>Shader</Filter></None>
+    <None Include="shader\StationRoad.hlsli"><Filter>Shader</Filter></None>
+    <FxCompile Include="shader\RuralShadowPS.hlsl"><Filter>Shader</Filter></FxCompile>
     <None Include="shader\LabLighting.hlsli">
       <Filter>Shader</Filter>
     </None>

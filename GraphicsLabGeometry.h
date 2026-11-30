@@ -8,6 +8,7 @@
 
 #include "renderer.h"
 #include <array>
+#include <cstdint>
 #include <vector>
 
 class MeshField;
@@ -37,4 +38,15 @@ namespace LabLandscape
 
     using Batches = std::array<std::vector<VERTEX_3D>, static_cast<unsigned int>(Surface::count)>;
     Batches build(const MeshField& terrain);
+
+    enum class TreeSpecies { keyaki, konara };
+    enum class TreeDetail { close, middle, distant };
+
+    struct TreeGeometry
+    {
+        std::vector<VERTEX_3D> bark;
+        std::vector<VERTEX_3D> foliage;
+    };
+
+    TreeGeometry buildTree(TreeSpecies species, std::uint32_t seed, TreeDetail detail);
 }

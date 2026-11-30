@@ -2,6 +2,7 @@
 #include "common.hlsl"
 #include "planetariumLight.hlsli"
 #include "SkyFrame.hlsli"
+#include "RuralLighting.hlsli"
 
 
 Texture2D		g_Texture : register(t0);
@@ -22,6 +23,8 @@ float terrainVariation(float2 p)
     n = frac(n * (n + 19.19) * (n + 43.17));
     return lerp(lerp(n.x, n.y, w.x), lerp(n.z, n.w, w.x), w.y);
 }
+
+#include "StationRoad.hlsli"
 
 void main(in PS_IN In, out float4 outDiffuse : SV_Target)
 {
@@ -44,6 +47,8 @@ void main(in PS_IN In, out float4 outDiffuse : SV_Target)
             float variation = broad * 0.64 + patch * 0.36;
             float3 earthTint = lerp(float3(0.72, 0.71, 0.68), float3(1.19, 1.13, 1.04), variation);
             float3 grassTint = lerp(float3(0.69, 0.78, 0.74), float3(1.17, 1.12, 0.94), variation);
+            // 強い直射光の下でも草が黄色に寄りすぎないよう、地面の緑の色を整える。
+            grassTint *= lerp(1.0.xxx, float3(0.87, 0.95, 1.03), SkySummerLighting.w);
 
             // Break up the transition while preserving the coverage and fully painted areas.
             float grassShare = weights.y / max(total, 0.0001);
@@ -59,9 +64,23 @@ void main(in PS_IN In, out float4 outDiffuse : SV_Target)
 	}
 
     const float night = planetariumLightWeight(In.WorldPosition.xyz);
-    const float3 daylight = Light.Ambient.rgb + In.Normal.w * Light.Diffuse.rgb;
-    const float3 lighting = lerp(daylight, planetariumIrradiance(normalize(In.Normal.xyz)), night);
-    outDiffuse.rgb *= lighting;
-    outDiffuse.rgb = nightAir(outDiffuse.rgb, CameraPosition.xyz, In.WorldPosition.xyz);
+    // 地面の木漏れ日は太陽光にだけ掛け、既存の夜間照明と地形ペイントを活かす。担当:ozawa souma        日付:2026/11/29
+    const float3 normal = normalize(In.Normal.xyz);
+    const float visibility = ruralSunVisibility(In.WorldPosition.xyz, normal);
+    float3 dayColor = ruralDiffuse(outDiffuse.rgb, normal, visibility, 0.0);
+    float3 asphalt, roadNormal;
+    float road;
+    stationRoad(In.WorldPosition.xyz, normal, asphalt, roadNormal, road);
+    [branch]
+    if (road > 0.0)
+    {
+        const float3 toEye = normalize(CameraPosition.xyz - In.WorldPosition.xyz);
+        const float3 roadColor = ruralSurface(srgbToLinear(asphalt), 0.86, 0.0, roadNormal, normal, toEye, visibility, 1.0);
+        dayColor = lerp(dayColor, roadColor, road);
+        outDiffuse.rgb = lerp(outDiffuse.rgb, asphalt, road);
+    }
+    const float3 nightColor = outDiffuse.rgb * planetariumIrradiance(normal);
+    outDiffuse.rgb = lerp(dayColor, ruralLabLighting() ? srgbToLinear(nightColor) : nightColor, night);
+    applyMapFog(outDiffuse.rgb, In.WorldPosition.xyz);
 	
 }

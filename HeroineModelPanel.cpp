@@ -37,6 +37,11 @@ void HeroineModelPanel::draw(Heroine& heroine)
     ImGui::TextWrapped("%s", heroine.modelPath().c_str());
     ImGui::TextWrapped("%s", heroine.modelStatus().c_str());
     ImGui::Separator();
+    if (ImGui::Button(u8"座り姿勢を再生")) heroine.sit();
+    ImGui::SameLine(); if (ImGui::Button(u8"立位の待機へ戻す")) heroine.playAction(HeroineActionKind::idle);
+    ImGui::TextWrapped(u8"座りはSittingの末尾で保持。立位ボタンはIdleへの切替で、立ち上がり専用モーションではありません。");
+    HeroineSkirtPanel::draw(heroine.skirt());
+    ImGui::Separator();
     ImGui::Text(u8"表情モーフ: %zu", heroine.expression().morphNames().size());
     ImGui::Text(u8"瞳の追従: %s / 閉眼: %s", heroine.eyesReady() ? u8"対応" : u8"未対応", heroine.eyelidsReady() ? u8"対応" : u8"未対応");
     ImGui::TextWrapped(u8"切替時は位置と向きを維持し、移動テスト・単発モーションを停止して待機へ戻します。会話履歴は人格ごとに維持します。");

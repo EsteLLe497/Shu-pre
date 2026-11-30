@@ -19,6 +19,7 @@
 #include "Particle.h"
 #include "Camera.h"
 #include "SkyDome.h"
+#include "LabLightPanel.h"
 #include "animationModel.h"
 #include "imgui/imgui.h"
 #include <filesystem>
@@ -37,6 +38,10 @@ namespace
 {
     namespace fs = std::filesystem;
     constexpr char ruralLayoutPath[] = "asset/maps/rural-town/scene-layout.txt";
+    // 踏切の前後にある既存の道に沿って舗装する。担当:ozawa souma        日付:2026/11/29
+    constexpr XMFLOAT4 stationRoad{4.1f, 54.0f, 6.1f, 96.0f};
+    constexpr float stationRoadWidth = 4.45f;
+    constexpr float stationCrossingZ = 63.0f;
     const char* layoutPath = "asset/scene-layout.txt";
     const char* temporaryPath = "asset/scene-layout.txt.tmp";
     constexpr size_t maxObjects = 512;
@@ -83,10 +88,11 @@ namespace
     class StaticProp final : public GameObject
     {
     public:
-        XMFLOAT3 halfExtents() const { return m_model->mesh.staticHalfExtents(); }
-        bool load(const std::string& path)
+        XMFLOAT3 halfExtents() const { return m_model->halfExtents(); }
+        bool load(const std::string& path, float yaw)
         {
             m_model = Scenery::load(path);
+            m_treeInstance.variation = std::hash<float>{}(yaw);
             return static_cast<bool>(m_model);
         }
         void Draw() override
@@ -94,10 +100,11 @@ namespace
             if (!m_model) return;
             const auto world = XMMatrixTranslation(0, halfExtents().y, 0) * GetMatrx();
             if (Scenery::visible(*m_model, world))
-                Scenery::draw(*m_model, world, !usesAlphaBlend());
+                Scenery::draw(*m_model, world, !usesAlphaBlend(), &m_treeInstance);
         }
     private:
         std::shared_ptr<Scenery::Model> m_model;
+        Scenery::TreeInstance m_treeInstance;
     };
 
     Player* player = nullptr;
@@ -540,7 +547,7 @@ namespace
         case Kind::Model:
         {
             auto* prop = Manager::AddGameObj<StaticProp>();
-            if (!prop->load(placement.asset))
+            if (!prop->load(placement.asset, placement.transform.rotation.y))
             {
                 prop->SetDestory();
                 return false;
@@ -1934,6 +1941,56 @@ namespace
                 ImGui::SliderFloat(u8"一日の長さ（現実の分）", &clock.dayMinutes, 1.0f, 60.0f, "%.0f",
                     ImGuiSliderFlags_AlwaysClamp);
                 ImGui::Checkbox(u8"編集中も時間を進める", &clock.runInEditor);
+                ImGui::Checkbox(u8"昼は設定した太陽方向を使う", &clock.labSunDirection);
+                ImGui::SliderFloat(u8"夏の日差し", &clock.summerSun, 0.0f, 1.5f, "%.2f",
+                    ImGuiSliderFlags_AlwaysClamp);
+                ImGui::SliderFloat(u8"田舎町の色調", &clock.townAtmosphere, 0.0f, 1.0f, "%.2f",
+                    ImGuiSliderFlags_AlwaysClamp);
+                ImGui::SliderFloat(u8"夏空の澄み具合", &clock.clearSummerSky, 0.0f, 1.0f, "%.2f",
+                    ImGuiSliderFlags_AlwaysClamp);
+                const auto sun = sky->sunDirection();
+                ImGui::BeginDisabled(sun.y <= 0.0f);
+                if (ImGui::Button(u8"太陽を見る"))
+                {
+                    // 編集カメラの位置を保ったまま太陽に向ける。
+                    Vector3 eye;
+                    XMMATRIX view, projection;
+                    if (SceneEditor::cameraMatrices(eye, view, projection))
+                    {
+                        yaw = std::atan2(sun.x, sun.z);
+                        pitch = -std::asin(std::clamp(sun.y, -0.995f, 0.995f));
+                        const float horizontal = std::cos(pitch);
+                        focus = eye + Vector3{std::sin(yaw) * horizontal, -std::sin(pitch), std::cos(yaw) * horizontal}
+                            * orbitDistance;
+                    }
+                }
+                ImGui::EndDisabled();
+                if (ImGui::Button(u8"夏の晴天"))
+                {
+                    clock.lighting = makeRuralSummerLighting();
+                    clock.clearSummerSky = 1.0f;
+                }
+                ImGui::SameLine();
+                if (ImGui::Button(u8"Lab の初期値"))
+                {
+                    clock.lighting = {};
+                    clock.clearSummerSky = 0.0f;
+                }
+                if (ImGui::TreeNode(u8"照明と影"))
+                {
+                    LabLightPanel::drawLighting(clock.lighting);
+                    ImGui::TreePop();
+                }
+                if (ImGui::TreeNode(u8"空・フォグ・色調整"))
+                {
+                    LabLightPanel::drawAtmosphere(clock.lighting);
+                    ImGui::TreePop();
+                }
+                if (ImGui::TreeNode(u8"画面効果"))
+                {
+                    LabLightPanel::drawPost(clock.lighting);
+                    ImGui::TreePop();
+                }
                 ImGui::TextDisabled(u8"天の川の写真  ESO/S. Brunier");
             }
             ImGui::Separator();
@@ -2582,7 +2639,8 @@ namespace
         if (overScene && ImGui::IsMouseDown(ImGuiMouseButton_Right))
         {
             yaw = XMScalarModAngle(yaw - io.MouseDelta.x * 0.008f);
-            pitch = std::max(waterMode ? -1.48f : -0.15f, std::min(1.48f, pitch + io.MouseDelta.y * 0.008f));
+            const float minPitch = waterMode || pitch < -0.15f ? -1.48f : -0.15f;
+            pitch = std::clamp(pitch + io.MouseDelta.y * 0.008f, minPitch, 1.48f);
         }
         if (overScene && ImGui::IsMouseDown(ImGuiMouseButton_Middle))
         {
@@ -2892,6 +2950,7 @@ void SceneEditor::init(Player& scenePlayer, MeshField& sceneTerrain)
     const bool loaded = loadLayout();
     if (loaded && layoutPath == ruralLayoutPath)
     {
+        terrain->setStationRoad(stationRoad, stationRoadWidth, stationCrossingZ);
         wildlife.load();
         wildlifeEnabled = true;
         if (auto* sky = Manager::GetGameObj<SkyDome>()) sky->enableRuralFlights();
@@ -3048,6 +3107,8 @@ void SceneEditor::processPlayMode()
     if (wildlifeEnabled) playSky->enableRuralFlights();
     terrain->setHeights(editWorld->terrain->heights());
     terrain->setMaterialPaint(editWorld->terrain->materialPaint());
+    if (editWorld->terrain->hasStationRoad())
+        terrain->setStationRoad(stationRoad, stationRoadWidth, stationCrossingZ);
     for (const auto& entry : editWorld->entries)
     {
         if (spawn(entry.placement)) continue;
@@ -3145,6 +3206,16 @@ void SceneEditor::updatePhysics(float dt)
 void SceneEditor::drawVegetation(const Vector3& eye)
 {
     if (terrain) plantRenderer.draw(plants, *terrain, eye);
+}
+
+// 配置済みの樹木や建物を、通常描画と同じ姿勢で影に描く。担当:ozawa souma        日付:2026/11/29
+void SceneEditor::drawShadowCasters()
+{
+    for (const auto& entry : entries)
+    {
+        if (entry.placement.kind == Kind::Model && !entry.object->usesAlphaBlend())
+            entry.object->Draw();
+    }
 }
 
 void SceneEditor::drawWildlife(const Vector3& eye, float dt)

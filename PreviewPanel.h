@@ -11,11 +11,13 @@
 #include "ActionSequence.h"
 
 #include "PreviewTimeline.h"
+#include "HeroineSkirt.h"
 struct ToonSettings;
 class PreviewCamera;
 
 struct PreviewControls
 {
+    HeroineSkirt skirt;
     std::string clipName = "Walk";
     std::vector<std::string> motionNames;
     bool bindPose = false;

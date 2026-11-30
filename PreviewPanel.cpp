@@ -467,6 +467,7 @@ namespace
             }
 
 
+            HeroineSkirtPanel::draw(controls.skirt);
             if (ImGui::CollapsingHeader("Expression", ImGuiTreeNodeFlags_DefaultOpen))
             {
                 if (morphs.empty())

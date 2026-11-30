@@ -9,6 +9,7 @@
 #include "HeroineLookAt.h"
 #include "HeroineExpression.h"
 #include "HeroineGesture.h"
+#include "HeroineSkirt.h"
 
 class Heroine : public GameObject
 {
@@ -30,6 +31,9 @@ private:
     HeroineLookAt m_lookAt;
     HeroineExpression m_expression;
     HeroineGesture m_gesture;
+    HeroineSkirt m_skirt;
+    float m_skirtBlend = 0;
+    bool m_sitting = false;
     float m_actionEyeClosure = 0;
     std::array<std::string, 4> m_lookBones;
     std::string m_closeEyeMorph;
@@ -56,6 +60,9 @@ public:
     const std::string& modelStatus() const { return m_modelStatus; }
     bool playAction(HeroineActionKind kind);
     bool playAction(const ActionSequence& action);
+    bool sit();
+    bool sitting() const { return m_sitting; }
+    HeroineSkirt& skirt() { return m_skirt; }
     void setMotionSounds(HeroineActionKind kind, const SceneAudio::Timeline& markers);
     float motionDuration(HeroineActionKind kind) const;
     void previewMotion(HeroineActionKind kind, float time);

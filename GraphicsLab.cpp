@@ -8,6 +8,8 @@
 #include "GraphicsLab.h"
 #include "renderer.h"
 #include "GraphicsLabGeometry.h"
+#include "LabSurfaceTexture.h"
+#include "LabLightPanel.h"
 #include "MeshField.h"
 #include "HeroineAnimationAssets.h"
 #include "ToonPanel.h"
@@ -41,7 +43,7 @@ namespace
     constexpr UINT bloomLevels = 6;
     constexpr UINT captureWidth = 5120, captureHeight = 2880;
     constexpr UINT pngWidth = 3840, pngHeight = 2160;
-    constexpr float leafAlphaCutoff = 0.43f;
+    using LabSurfaceTexture::leafAlphaCutoff;
     constexpr float cameraNear = 0.24f;
     constexpr float cameraFar = 190.0f;
     constexpr float clearColor[] = { 0.16f, 0.33f, 0.58f, 1.0f };
@@ -55,19 +57,7 @@ namespace
         XMFLOAT4 maps;
     };
 
-    struct FrameConstants
-    {
-        XMFLOAT4 sunDirection, sunColor, ambientColor, fogColor, fog;
-        XMFLOAT3 shadow;
-        float characterMaterialMode;
-        XMFLOAT4 post;
-        XMFLOAT4X4 sunViewProjection, inverseViewProjection;
-        XMFLOAT4 characterDetail;
-        XMFLOAT4 groveLight;
-        XMFLOAT4X4 viewProjection;
-        XMFLOAT4 ao, bloom, grade;
-        XMFLOAT4 haze;
-    };
+    using FrameConstants = LabLightingFrame;
 
     // 画面効果の中間バッファ。ウィンドウ用と撮影用で解像度が違うため描画先ごとに持つ。
     struct PostTargets
@@ -90,32 +80,15 @@ namespace
         const PostTargets* post = nullptr;
     };
 
-    struct Settings
+    struct Settings : LabLightSettings
     {
-        float yaw = -146.0f, pitch = 43.0f;
-        float sun[3] = { 1.0f, 0.90f, 0.73f };
-        float ambient[3] = { 0.52f, 0.70f, 1.0f };
-        float fog[3] = { 0.47f, 0.60f, 0.74f };
-        float sunPower = 3.9f, ambientPower = 0.54f;
-        float shadowStrength = 0.86f, shadowSoftness = 1.5f;
         float roughness = 0.54f, metallic = 0.0f;
-        float fogStart = 24.0f, fogDensity = 0.0085f;
-        float exposure = -0.69f, saturation = 0.90f, contrast = 1.06f;
-        bool ambientOcclusion = true, bloom = true, grading = true;
-        float aoStrength = 0.85f, aoRadius = 0.95f, aoDistance = 70.0f;
-        float bloomStrength = 0.20f, bloomThreshold = 0.85f;
-        float splitTone = 0.65f, vignette = 0.32f, olive = 0.45f;
-        bool aerialHaze = true;
-        float hazeFalloff = 0.03f, hazeSun = 1.0f, hazeBrightness = 1.0f;
         // 0: 高, 1: 中, 2: 低。RTX 4050 級を想定し、見た目がほぼ同じで軽い「中」を標準にする。
         int quality = 1;
-        bool sunEnabled = true, ambientEnabled = true, shadows = true, pbr = true, toon = true;
-        bool atmosphere = true, fogEnabled = true, hdr = true, water = true, plants = true;
+        bool pbr = true, toon = true, water = true, plants = true;
         bool characterMaterials = true, showMaterialIds = false;
         float clothDetail = 1.0f, skinTone = 0.85f, eyeReflection = 1.0f;
         float skinSoftness = 0.72f;
-        float groveStrength = 0.65f, leafTransmission = 1.0f;
-        bool groveRays = true;
         int camera = 0;
     };
 
@@ -238,19 +211,8 @@ namespace
 
         bool loadMap(const std::wstring& path, unsigned int index, bool alphaCutout = false)
         {
-            ScratchImage source, mipmaps;
-            if (FAILED(LoadFromWICFile(path.c_str(), WIC_FLAGS_IGNORE_SRGB, nullptr, source))) return false;
-            const auto filter = index == 0 ? TEX_FILTER_BOX | TEX_FILTER_SRGB : TEX_FILTER_BOX;
-            const bool hasMipmaps = SUCCEEDED(GenerateMipMaps(source.GetImages(), source.GetImageCount(),
-                source.GetMetadata(), filter, 0, mipmaps));
-            // 細い針葉や鋸歯が縮小時に一斉に消えないよう、ミップ間の被覆率を揃える。
-            if (hasMipmaps && alphaCutout)
-                ScaleMipMapsAlphaForCoverage(source.GetImages(), source.GetImageCount(), source.GetMetadata(),
-                    0, leafAlphaCutoff, mipmaps);
-            const auto& image = hasMipmaps ? mipmaps : source;
-            const auto encoding = index == 0 ? CREATETEX_FORCE_SRGB : CREATETEX_IGNORE_SRGB;
-            return SUCCEEDED(CreateShaderResourceViewEx(Renderer::GetDevice(), image.GetImages(), image.GetImageCount(),
-                image.GetMetadata(), D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0, encoding, &maps[index]));
+            return LabSurfaceTexture::load(Renderer::GetDevice(), path.c_str(), index == 0,
+                maps[index].GetAddressOf(), alphaCutout);
         }
 
         bool load(const wchar_t* name)
@@ -546,23 +508,7 @@ namespace
             resetCamera = true;
         }
         if (ImGui::CollapsingHeader(u8"照明と影", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            ImGui::Checkbox(u8"太陽光", &settings.sunEnabled);
-            ImGui::SliderFloat(u8"方位", &settings.yaw, -180, 180, "%.0f deg");
-            ImGui::SliderFloat(u8"仰角", &settings.pitch, 8, 85, "%.0f deg");
-            ImGui::ColorEdit3(u8"太陽色", settings.sun, ImGuiColorEditFlags_NoInputs);
-            ImGui::SliderFloat(u8"太陽強度", &settings.sunPower, 0, 9);
-            ImGui::Checkbox(u8"環境光", &settings.ambientEnabled);
-            ImGui::ColorEdit3(u8"環境光色", settings.ambient, ImGuiColorEditFlags_NoInputs);
-            ImGui::SliderFloat(u8"環境光強度", &settings.ambientPower, 0, 2);
-            ImGui::Checkbox(u8"シャドウマップ", &settings.shadows);
-            ImGui::SliderFloat(u8"影の強度", &settings.shadowStrength, 0, 1);
-            ImGui::SliderFloat(u8"影の柔らかさ", &settings.shadowSoftness, 0, 4);
-            ImGui::SliderFloat(u8"葉の透過光", &settings.leafTransmission, 0, 1.65f);
-            ImGui::Checkbox(u8"木漏れ日の光芒", &settings.groveRays);
-            if (settings.groveRays)
-                ImGui::SliderFloat(u8"光芒の強さ", &settings.groveStrength, 0, 1.5f);
-        }
+            LabLightPanel::drawLighting(settings);
         if (ImGui::CollapsingHeader(u8"背景と人物", ImGuiTreeNodeFlags_DefaultOpen))
         {
             ImGui::Checkbox("PBR", &settings.pbr);
@@ -588,49 +534,9 @@ namespace
             ImGui::Checkbox(u8"水たまり", &settings.water);
         }
         if (ImGui::CollapsingHeader(u8"空・フォグ・色調整", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            ImGui::Checkbox(u8"青空と雲", &settings.atmosphere);
-            ImGui::Checkbox(u8"距離フォグ", &settings.fogEnabled);
-            ImGui::ColorEdit3(u8"フォグ色", settings.fog, ImGuiColorEditFlags_NoInputs);
-            ImGui::SliderFloat(u8"フォグ開始距離", &settings.fogStart, 0, 85);
-            ImGui::SliderFloat(u8"フォグ密度", &settings.fogDensity, 0, 0.12f, "%.3f");
-            ImGui::Checkbox(u8"高さで薄まる霞", &settings.aerialHaze);
-            if (settings.aerialHaze)
-            {
-                ImGui::SliderFloat(u8"霞の高さ減衰", &settings.hazeFalloff, 0.002f, 0.15f, "%.3f /m");
-                ImGui::SliderFloat(u8"太陽側の霞の明るさ", &settings.hazeSun, 0, 3);
-                ImGui::SliderFloat(u8"霞の明るさ", &settings.hazeBrightness, 0.3f, 2);
-            }
-            ImGui::Checkbox(u8"HDRと色調整", &settings.hdr);
-            ImGui::SliderFloat("Exposure", &settings.exposure, -3, 3, "%.2f EV");
-            ImGui::SliderFloat(u8"彩度", &settings.saturation, 0, 2);
-            ImGui::SliderFloat(u8"コントラスト", &settings.contrast, 0.4f, 1.7f);
-        }
+            LabLightPanel::drawAtmosphere(settings);
         if (ImGui::CollapsingHeader(u8"画面効果", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            ImGui::Checkbox(u8"アンビエントオクルージョン", &settings.ambientOcclusion);
-            if (settings.ambientOcclusion)
-            {
-                ImGui::SliderFloat(u8"遮蔽の強さ", &settings.aoStrength, 0, 1.5f);
-                ImGui::SliderFloat(u8"遮蔽の半径", &settings.aoRadius, 0.2f, 3.0f, "%.2f m");
-                ImGui::SliderFloat(u8"遮蔽が消える距離", &settings.aoDistance, 10, 150, "%.0f m");
-            }
-            ImGui::Checkbox(u8"ブルーム", &settings.bloom);
-            if (settings.bloom)
-            {
-                ImGui::SliderFloat(u8"にじみの強さ", &settings.bloomStrength, 0, 1);
-                ImGui::SliderFloat(u8"にじみのしきい値", &settings.bloomThreshold, 0.2f, 3.0f);
-            }
-            ImGui::Checkbox(u8"色調補正", &settings.grading);
-            if (settings.grading)
-            {
-                ImGui::SliderFloat(u8"日向と日陰の色分け", &settings.splitTone, 0, 1.5f);
-                ImGui::SliderFloat(u8"緑のくすみ", &settings.olive, 0, 1);
-                ImGui::SliderFloat(u8"周辺減光", &settings.vignette, 0, 0.8f);
-            }
-            if (!settings.hdr && settings.bloom)
-                ImGui::TextWrapped(u8"ブルームは HDR が有効なときだけ働きます。");
-        }
+            LabLightPanel::drawPost(settings);
         ImGui::End();
         return resetCamera;
     }
@@ -968,14 +874,8 @@ struct GraphicsLab::State
 
     FrameConstants makeFrame(FXMVECTOR sun, FXMMATRIX view, CXMMATRIX projection, CXMMATRIX lightViewProjection) const
     {
-        FrameConstants frame{};
+        auto frame = makeLabLightingFrame(settings);
         XMStoreFloat4(&frame.sunDirection, sun);
-        frame.sunColor = {settings.sun[0], settings.sun[1], settings.sun[2], settings.sunEnabled ? settings.sunPower : 0.0f};
-        frame.ambientColor = {settings.ambient[0], settings.ambient[1], settings.ambient[2],
-            settings.ambientEnabled ? settings.ambientPower : 0.0f};
-        frame.fogColor = {settings.fog[0], settings.fog[1], settings.fog[2], 0};
-        frame.fog = {settings.fogStart, settings.fogEnabled ? settings.fogDensity : 0.0f, 1,
-            settings.atmosphere ? 1.0f : 0.0f};
         frame.shadow = {settings.shadows && settings.sunEnabled ? settings.shadowStrength : 0.0f,
             settings.shadowSoftness / shadowResolution, 0.00025f};
         // 人物の比較方式は影の設定とは独立させ、影を切っても切り替えられるようにする。
@@ -983,12 +883,6 @@ struct GraphicsLab::State
         frame.characterDetail = {settings.clothDetail, settings.skinTone, settings.eyeReflection, settings.skinSoftness};
         const bool lightShafts = settings.groveRays && settings.plants && frame.shadow.x > 0.0f;
         frame.groveLight = {lightShafts ? settings.groveStrength : 0.0f,settings.leafTransmission,cameraNear,cameraFar};
-        frame.post = {settings.exposure, settings.saturation, settings.contrast, settings.hdr ? 1.0f : 0.0f};
-        frame.ao = {settings.aoStrength, settings.aoRadius, settings.aoDistance, settings.ambientOcclusion ? 1.0f : 0.0f};
-        frame.bloom = {settings.bloomStrength, settings.bloomThreshold, settings.bloomThreshold * 0.5f,
-            settings.bloom && settings.hdr ? 1.0f : 0.0f};
-        frame.grade = {settings.splitTone, settings.vignette, settings.olive, settings.grading ? 1.0f : 0.0f};
-        frame.haze = {settings.hazeFalloff, settings.hazeSun, settings.hazeBrightness, settings.aerialHaze ? 1.0f : 0.0f};
         XMStoreFloat4x4(&frame.viewProjection, XMMatrixTranspose(view * projection));
         XMStoreFloat4x4(&frame.sunViewProjection, XMMatrixTranspose(lightViewProjection));
         XMStoreFloat4x4(&frame.inverseViewProjection, XMMatrixTranspose(XMMatrixInverse(nullptr, view * projection)));

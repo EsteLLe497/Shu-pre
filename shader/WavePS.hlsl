@@ -21,7 +21,14 @@ float3 waterSkyReflection(float3 direction, float3 surface)
 {
     if (FogSettings.z > 0.5)
         return FogSettings.w > 0.5 ? labSky(direction) : float3(0.16, 0.33, 0.58);
-    return reflectedSkyColor(direction, surface);
+    if (ruralLabLighting() && FogSettings.w <= 0.5) return float3(0.16, 0.33, 0.58);
+    const float3 sky = reflectedSkyColor(direction, surface);
+    return ruralLabLighting() ? srgbToLinear(sky) * lerp(0.97, 1.25, SkyCycle.x) : sky;
+}
+
+float3 waterMaterialColor(float3 rgb)
+{
+    return ruralLabLighting() ? srgbToLinear(rgb) : rgb;
 }
 
 float hash(float2 cell)
@@ -182,7 +189,7 @@ bool inWaterVolume(float2 position)
 float3 throughWater(float3 source, float distance)
 {
     float3 transmission = exp2(-distance * float3(0.72, 0.29, 0.16));
-    return source * transmission + float3(0.017, 0.19, 0.23) * waterSkyTint() * (1.0 - transmission);
+    return source * transmission + waterMaterialColor(float3(0.017, 0.19, 0.23)) * waterSkyTint() * (1.0 - transmission);
 }
 
 float causticStrength()
@@ -235,7 +242,8 @@ float4 underwaterView(float2 pixel)
         color += light * caustics * 0.53 * float3(0.56, 0.91, 0.96);
     }
     float fade = smoothstep(0.0, 0.24, WaterVolume.x - eye.y) * Material.Diffuse.a;
-    return float4(saturate(lerp(original, throughWater(color, lengthInWater), fade)), 1.0);
+    color = lerp(original, throughWater(color, lengthInWater), fade);
+    return float4(ruralLabLighting() ? max(color, 0.0) : saturate(color), 1.0);
 }
 
 float4 main(PS_IN input) : SV_Target
@@ -336,6 +344,7 @@ float4 main(PS_IN input) : SV_Target
     float sunlight = Light.Enable ? (0.76 * pow(glintAngle, 136.0) + 0.16 * pow(glintAngle, 38.0)) : 0.0;
 
     float3 subsurface = lerp(float3(0.10, 0.37, 0.38), float3(0.013, 0.14, 0.23), 1.0 - exp2(-path * 0.85));
+    subsurface = waterMaterialColor(subsurface);
     subsurface *= waterSkyTint();
     float foam = max(max(0.80 * shoreline, 0.86 * contact), 0.32 * bankFoam)
         * smoothstep(0.48, 0.72, foamNoise);
@@ -354,7 +363,8 @@ float4 main(PS_IN input) : SV_Target
             if (belowSurface)
             {
                 float3 inside = lerp(float3(0.07, 0.26, 0.32), float3(0.014, 0.12, 0.17), innerReflection);
-                return float4(lerp(transmitted, inside * waterSkyTint(), opacity * lerp(0.035, 0.97, innerReflection)), alpha);
+                return float4(lerp(transmitted, waterMaterialColor(inside) * waterSkyTint(),
+                    opacity * lerp(0.035, 0.97, innerReflection)), alpha);
             }
             float backgroundDepth = clamp(Material.Specular.x - background.y, 0.0, depth + 0.20);
             float caustics = causticStrength();
@@ -366,8 +376,11 @@ float4 main(PS_IN input) : SV_Target
         else alpha *= opacity;
     }
     float3 color = lerp(subsurface, reflection, reflected);
-    float3 sunTint = FogSettings.z > 0.5 ? SunColor.rgb * SunColor.a / 3.9 : Light.Diffuse.rgb;
+    // 川面のきらめきも、地上と同じ夏の日差しに合わせる。担当:ozawa souma        日付:2026/11/29
+    float3 sunTint = abs(FogSettings.z) > 0.5 ? SunColor.rgb * SunColor.a / 3.9
+        : Light.Diffuse.rgb * (1.0 + 0.65 * SkySummerLighting.x);
     color += sunTint * sunlight * ReflectionStrength * opacity;
-    color = lerp(color, float3(0.81, 0.91, 0.93) * waterSkyTint(), foam * opacity);
+    color = lerp(color, waterMaterialColor(float3(0.81, 0.91, 0.93)) * waterSkyTint(), foam * opacity);
+    if (ruralLabLighting()) return float4(max(color, 0.0), alpha);
     return float4(FogSettings.z > 0.5 ? labFog(max(color, 0.0), input.WorldPosition.xyz) : saturate(color), alpha);
 }

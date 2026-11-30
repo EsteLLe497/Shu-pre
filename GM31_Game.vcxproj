@@ -11,6 +11,8 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="HeroineSkirt.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
+    <ClInclude Include="HeroineSkirt.h" />
     <ClCompile Include="Speech\SpeechSession.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="Speech\SpeechWave.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="Speech\SpeechPlayback.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
@@ -85,6 +87,7 @@
     </ClCompile>
     <ClCompile Include="Scenery.cpp">
       <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <ClCompile Include="Vegetation.cpp">
       <LanguageStandard>stdcpp17</LanguageStandard>
@@ -94,6 +97,10 @@
     </ClCompile>
     <ClCompile Include="RuralSkyLife.cpp">
       <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <ClCompile Include="RuralTrees.cpp">
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <ClCompile Include="ActionFile.cpp">
       <LanguageStandard>stdcpp17</LanguageStandard>
@@ -112,6 +119,8 @@
     <ClCompile Include="Grass.cpp" />
     <!-- Graphics Lab のソース・ヘッダー・シェーダー登録 担当:ozawa souma        日付:2026/11/28 -->
     <ClCompile Include="GraphicsLab.cpp" />
+    <ClCompile Include="RuralShadow.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="RuralPost.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="GraphicsLabGeometry.cpp" />
     <ClCompile Include="input.cpp" />
     <ClCompile Include="main.cpp" />
@@ -154,6 +163,8 @@
     <ClInclude Include="Vegetation.h" />
     <ClInclude Include="RuralWildlife.h" />
     <ClInclude Include="RuralSkyLife.h" />
+    <ClInclude Include="RuralTrees.h" />
+    <ClInclude Include="LabSurfaceTexture.h" />
     <ClInclude Include="ActionFile.h" />
     <ClInclude Include="ActionSequence.h" />
     <ClInclude Include="animationModel.h" />
@@ -170,6 +181,10 @@
     <ClInclude Include="GameObject.h" />
     <ClInclude Include="Grass.h" />
     <ClInclude Include="GraphicsLab.h" />
+    <ClInclude Include="RuralShadow.h" />
+    <ClInclude Include="LabLightSettings.h" />
+    <ClInclude Include="LabLightPanel.h" />
+    <ClInclude Include="RuralPost.h" />
     <ClInclude Include="GraphicsLabGeometry.h" />
     <ClInclude Include="input.h" />
     <ClInclude Include="main.h" />
@@ -210,6 +225,10 @@
   <ItemGroup>
     <None Include="shader\GraphicsLab.hlsl" />
     <None Include="shader\LabLighting.hlsli" />
+    <None Include="shader\RuralLighting.hlsli" />
+    <None Include="shader\SurfaceLighting.hlsli" />
+    <None Include="shader\TreeLighting.hlsli" />
+    <None Include="shader\StationRoad.hlsli" />
     <None Include="shader\CharacterLighting.hlsli" />
     <None Include="shader\planetariumLight.hlsli" />
     <None Include="shader\SkyFrame.hlsli" />
@@ -269,6 +288,11 @@
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\RuralShadowPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>shader\%(Filename).cso</ObjectFileOutput>
     </FxCompile>
     <FxCompile Include="shader\litTextureVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>

@@ -160,6 +160,10 @@ bool PreviewScene::loadModel(const char* path)
     if (m_model)
         m_model->Uninit();
     m_model = std::move(candidate);
+    m_controls.skirt.bind(*m_model,path);
+    m_model->setPoseModifier([this](AnimationModel& model) {
+        m_controls.skirt.apply(model,!m_controls.bindPose && _stricmp(m_controls.clipName.c_str(),"Sitting") == 0 ? 1.0f : 0.0f);
+    });
     m_controls.motionNames = HeroineAnimationAssets::listMotions(path);
     m_controls.motionStatus = m_controls.bindPose ? "No compatible motion. Showing bind pose." : nullptr;
     m_sampledClip.clear();
@@ -204,7 +208,8 @@ void PreviewScene::sampleModel()
     if (m_sampledClip == clip
         && m_sampledMorph == morph &&
         m_sampledBaseMorph == baseMorph && m_sampledTime == motionTime && m_sampledWeight == weight
-        && m_sampledExtraTime == extraTime && m_sampledExtraMorphs == m_controls.extraMorphs)
+        && m_sampledExtraTime == extraTime && m_sampledExtraMorphs == m_controls.extraMorphs
+        && m_sampledSkirtRevision == m_controls.skirt.revision())
         return;
 
     static const std::string neutral;
@@ -225,6 +230,7 @@ void PreviewScene::sampleModel()
     m_sampledTime = motionTime;
     m_sampledWeight = weight;
     m_sampledExtraTime = extraTime;
+    m_sampledSkirtRevision = m_controls.skirt.revision();
 }
 
 

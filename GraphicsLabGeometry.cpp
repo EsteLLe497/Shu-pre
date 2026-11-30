@@ -26,12 +26,15 @@ namespace
         bool active = false;
         float leafKeep = 0.34f;
         float leafScale = 1.65f;
+        bool sharedSeed = false;
+        float branchTipLoad = 0.0f;
     } distantTree;
 
     struct DistantTreeScope
     {
+        DistantTreeDetail previous = distantTree;
         DistantTreeScope() { distantTree.active = true; }
-        ~DistantTreeScope() { distantTree.active = false; }
+        ~DistantTreeScope() { distantTree = previous; }
     };
 
     XMVECTOR load(XMFLOAT3 p) { return XMLoadFloat3(&p); }
@@ -311,6 +314,7 @@ namespace
         XMFLOAT3 start, elbow, tip, sway;
         float phase = 0.0f;
         float tipSag = 0.0f;
+        float leafSag = 0.0f;
 
         XMVECTOR sample(float t) const
         {
@@ -321,7 +325,9 @@ namespace
             // 途中で曲がりの向きを反転させ、一本の弧や直線へ揃うのを避ける。
             const float blend = std::sin(t*XM_PI);
             // 片持ち梁の分布荷重を参考にした形。付け根の位置と角度を保って、先へ行くほど下がる。
-            const float sag = tipSag*t*t*(6.0f+t*(-4.0f+t))/3.0f;
+            const float branchSag = tipSag * (6.0f + t * (-4.0f + t)) / 3.0f;
+            // 枝先の葉の房を支える荷重を足す。付け根はそのまま、先端へ向かうほど差が出る。
+            const float sag = t * t * (branchSag + leafSag * (3.0f - t) * 0.5f);
             return center + load(sway)*(blend*blend*std::sin(t*XM_2PI+phase))-XMVectorSet(0,sag,0,0);
         }
 
@@ -351,6 +357,7 @@ namespace
         // 横に長く張り出す枝や細い枝ほど垂れる。ほぼ直立する芯は樹種本来の向きを保つ。
         const float slenderness = reach/(reach+radius*24.0f);
         path.tipSag = reach*flexibility*slenderness;
+        path.leafSag = path.tipSag * distantTree.branchTipLoad;
         return path;
     }
 
@@ -436,12 +443,14 @@ namespace
     {
         const float tilt = random.between(-1.39f,1.39f);
         if (!visible) return;
+        const float selection = distantTree.sharedSeed ? random() : 0.0f;
         if (distantTree.active)
         {
             // 遠くでは葉の一枚一枚は見分けられない。枚数を減らし、残す葉を大きくして樹冠の量を保つ。
-            if (random() > distantTree.leafKeep) return;
+            if ((distantTree.sharedSeed ? selection : random()) > distantTree.leafKeep) return;
             length *= distantTree.leafScale;
             width *= distantTree.leafScale;
+            if (distantTree.sharedSeed) bend = 0.0f;
         }
         const auto up = XMVectorSet(0,1,0,0);
         const auto ref = std::abs(XMVectorGetY(axis)) > 0.92f ? XMVectorSet(0,0,1,0) : up;
@@ -984,4 +993,24 @@ LabLandscape::Batches LabLandscape::build(const MeshField& terrain)
     mountainRange(hills,64.0f,19.0f,5.3f,{0.071f,0.18f,0.11f,1},true);
     mountainRange(hills,100.0f,32.0f,6.9f,{0.060f,0.13f,0.19f,1},true);
     return batches;
+}
+
+LabLandscape::TreeGeometry LabLandscape::buildTree(TreeSpecies species, std::uint32_t seed, TreeDetail detail)
+{
+    DistantTreeScope scope;
+    const bool zelkova = species == TreeSpecies::keyaki;
+    // 距離で枝の太さと葉の枚数だけを変え、幹の曲線や枝の向きは同じ乱数列から作る。
+    distantTree = {detail != TreeDetail::close, detail == TreeDetail::middle ? 0.32f : 0.10f,
+        detail == TreeDetail::middle ? 1.55f : 2.05f, true, zelkova ? 0.27f : 0.34f};
+    constexpr float height = 18.0f;
+    Random random{std::mt19937{seed}};
+    TreeGeometry tree;
+    plantTree(zelkova ? keyaki : konara, tree.bark, tree.foliage, {0, 0, 0},
+        {height, zelkova ? 0.60f : 0.54f}, true, random);
+
+    // マップのモデルと同じ長さ1の基準に揃え、原点より0.5下に地面を置く。
+    for (auto* vertices : {&tree.bark, &tree.foliage})
+        for (auto& v : *vertices)
+            v.Position = {v.Position.x / height, v.Position.y / height - 0.5f, v.Position.z / height};
+    return tree;
 }
