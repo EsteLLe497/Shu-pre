@@ -288,7 +288,7 @@ void planetarium::draw(FXMMATRIX view, CXMMATRIX projection)
     XMStoreFloat4x4(&data.inverseViewProjection, XMMatrixTranspose(XMMatrixInverse(nullptr, view * projection)));
     data.centerRadius = { center.x, center.y, center.z, 0.25f + domeRadius * weight };
     data.tint = { domeTint.x, domeTint.y, domeTint.z, weight };
-    data.settings = { 1.0f / SCREEN_WIDTH, 1.0f / SCREEN_HEIGHT, starPanorama && starSampler ? 1.0f : 0.0f, 0.0f };
+    data.settings = { 1.0f / renderWidth(), 1.0f / renderHeight(), starPanorama && starSampler ? 1.0f : 0.0f, 0.0f };
 
     auto* context = Renderer::GetDeviceContext();
     ComPtr<ID3D11RenderTargetView> target;

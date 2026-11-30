@@ -89,7 +89,7 @@ void Particle::Uninit()
 }
 void  Particle::Update()
 {
-    float dt = 1.0f / 60.0f;
+    const float dt = Manager::animationDeltaSeconds();
  
 
     if (Input::GetKeyTrigger(VK_SPACE))
@@ -100,7 +100,7 @@ void  Particle::Update()
             {
                 m_Particle[i].Enable = true;
                 m_Particle[i].Type = PARTICLE_LAUNCH;
-                m_Particle[i].Life = 200;
+                m_Particle[i].LifeSeconds = 200.0f / 60.0f;
 
                 m_Particle[i].Position = m_Position;
                 m_Particle[i].Velocity = Vector3(0.0f, 10.0f, 0.0f);
@@ -130,9 +130,10 @@ void  Particle::Update()
             }
         }
 
-        m_Particle[i].Life--;
+        // A particle has the same lifetime at any display refresh rate.
+        m_Particle[i].LifeSeconds -= dt;
 
-        if (m_Particle[i].Life <= 0)
+        if (m_Particle[i].LifeSeconds <= 0.0f)
         {
             m_Particle[i].Enable = false;
         }
@@ -250,7 +251,7 @@ void Particle::CreateExplosion(Vector3 pos)
 
                 m_Particle[i].Position = pos;
                 m_Particle[i].Velocity = dir * speed;
-                m_Particle[i].Life = 100;
+                m_Particle[i].LifeSeconds = 100.0f / 60.0f;
 
                 break;
             }

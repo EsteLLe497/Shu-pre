@@ -5,7 +5,7 @@
 #include "input.h"
 #include "ToonPanel.h"
 #include "SceneEditor.h"
-#include <thread>
+#include <chrono>
 #include <shellapi.h>
 #include <cstdio>
 #include <string>
@@ -19,6 +19,15 @@ const char* WINDOW_NAME = "DX11ゲーム";
 LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 
+namespace
+{
+    int frameWidth = 1280;
+    int frameHeight = 720;
+}
+
+int renderWidth() { return frameWidth; }
+int renderHeight() { return frameHeight; }
+
 HWND g_Window;
 
 HWND GetWindow()
@@ -29,6 +38,27 @@ HWND GetWindow()
 
 int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
+    // Choose the render size before creating the window or allocating GPU targets.
+    SetProcessDPIAware();
+    int argumentCount = 0;
+    wchar_t** arguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount);
+    bool previewMode = false, graphicsLab = false, use720p = false, use1080p = false;
+    if (arguments)
+    {
+        for (int i = 1; i < argumentCount; ++i)
+        {
+            previewMode = previewMode || wcscmp(arguments[i], L"--preview") == 0;
+            graphicsLab = graphicsLab || wcscmp(arguments[i], L"--graphics-lab") == 0;
+            use720p = use720p || wcscmp(arguments[i], L"--720p") == 0;
+            use1080p = use1080p || wcscmp(arguments[i], L"--1080p") == 0;
+        }
+        LocalFree(arguments);
+    }
+    if (!use720p && (use1080p || (!previewMode && !graphicsLab)))
+    {
+        frameWidth = 1920;
+        frameHeight = 1080;
+    }
 
 
 	WNDCLASSEX wcex;
@@ -49,8 +79,28 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 		RegisterClassEx(&wcex);
 
 
-		RECT rc = { 0, 0, (LONG)SCREEN_WIDTH, (LONG)SCREEN_HEIGHT };
-		AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
+        RECT chrome{};
+        AdjustWindowRect(&chrome, WS_OVERLAPPEDWINDOW, FALSE);
+        const int chromeWidth = chrome.right - chrome.left;
+        const int chromeHeight = chrome.bottom - chrome.top;
+        int clientWidth = renderWidth(), clientHeight = renderHeight();
+        MONITORINFO monitor{sizeof(MONITORINFO)};
+        if (GetMonitorInfo(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &monitor))
+        {
+            const int maxWidth = monitor.rcWork.right - monitor.rcWork.left - chromeWidth;
+            const int maxHeight = monitor.rcWork.bottom - monitor.rcWork.top - chromeHeight;
+            if (maxWidth > 0 && maxHeight > 0)
+            {
+                // Window size does not change the native rendering resolution.
+                const int unit = std::min({clientWidth / 16, maxWidth / 16, maxHeight / 9});
+                if (unit > 0)
+                {
+                    clientWidth = 16 * unit;
+                    clientHeight = 9 * unit;
+                }
+            }
+        }
+        RECT rc{0, 0, clientWidth + chromeWidth, clientHeight + chromeHeight};
 
 		g_Window = CreateWindowEx(0, CLASS_NAME, WINDOW_NAME, WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
 			rc.right - rc.left, rc.bottom - rc.top, nullptr, nullptr, hInstance, nullptr);
@@ -58,22 +108,6 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 
 	CoInitializeEx(nullptr, COINITBASE_MULTITHREADED);
 
-
-    // コマンドラインでプレビューを選ぶ。
-    int argumentCount = 0;
-    wchar_t** arguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount);
-    bool previewMode = false;
-    // コマンドラインで Graphics Lab を選べるように追加 担当:ozawa souma        日付:2026/11/28
-    bool graphicsLab = false;
-    if (arguments)
-    {
-        for (int i = 1; i < argumentCount; ++i)
-        {
-            previewMode = previewMode || wcscmp(arguments[i], L"--preview") == 0;
-            graphicsLab = graphicsLab || wcscmp(arguments[i], L"--graphics-lab") == 0;
-        }
-        LocalFree(arguments);
-    }
 
     // 直接 EXE を起動した場合も、初期化より先に素材の場所を合わせる。
     if (GetFileAttributesW(L"asset") == INVALID_FILE_ATTRIBUTES
@@ -113,65 +147,72 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 
 
 
-	DWORD dwExecLastTime;
-	DWORD dwCurrentTime;
-	timeBeginPeriod(1);
-	dwExecLastTime = timeGetTime();
-	dwCurrentTime = 0;
+    using FrameClock = std::chrono::steady_clock;
+    constexpr auto toolsFrameInterval = std::chrono::milliseconds(16);
+    const bool toolMode = previewMode || graphicsLab;
+    if (toolMode) timeBeginPeriod(1);
+    auto previousFrame = FrameClock::now();
 
 #ifdef _DEBUG
-    constexpr DWORD fpsIntervalMs = 500;
-    DWORD fpsStart = dwExecLastTime;
+    constexpr double fpsIntervalSeconds = 0.5;
+    auto fpsStart = previousFrame;
     unsigned int frameCount = 0;
 #endif
 
-
-
-	MSG msg{};
-	while(1)
-	{
-        // Drain high-frequency raw mouse messages before each fixed update.
+    MSG msg{};
+    for (;;)
+    {
+        // Drain raw input before updating gameplay or waiting for the next tool frame.
         while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
         {
-            if (msg.message == WM_QUIT)
-            {
-                break;
-            }
+            if (msg.message == WM_QUIT) break;
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
-        if (msg.message == WM_QUIT)
+        if (msg.message == WM_QUIT) break;
+
+        if (IsIconic(g_Window))
         {
-            break;
+            // A minimized game has no usable presentation deadline. Resume on a window message.
+            WaitMessage();
+            previousFrame = FrameClock::now();
+#ifdef _DEBUG
+            fpsStart = previousFrame;
+            frameCount = 0;
+#endif
+            continue;
         }
 
-        dwCurrentTime = timeGetTime();
-        const DWORD elapsedMs = dwCurrentTime - dwExecLastTime;
-        if (elapsedMs >= (1000 / 60))
+        const auto now = FrameClock::now();
+        const auto elapsed = now - previousFrame;
+        if (toolMode && elapsed < toolsFrameInterval)
         {
-            dwExecLastTime = dwCurrentTime;
-            Manager::Update(static_cast<float>(elapsedMs) * 0.001f);
-            Manager::Draw();
+            const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(toolsFrameInterval - elapsed) + std::chrono::milliseconds(1);
+            MsgWaitForMultipleObjectsEx(0, nullptr, static_cast<DWORD>(remaining.count()), QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+            continue;
+        }
+
+        // The rural map waits in Present. A second timer gate can miss the next VSync slot.
+        previousFrame = now;
+        Manager::Update(std::chrono::duration<float>(elapsed).count());
+        Manager::Draw();
 
 #ifdef _DEBUG
-            // 描画を終えたフレームを数え、0.5秒ごとに平均FPSを表示する。
-            ++frameCount;
-            const DWORD now = timeGetTime();
-            const DWORD sampleMs = now - fpsStart;
-            if (sampleMs >= fpsIntervalMs)
-            {
-                const double fps = 1000.0 * frameCount / sampleMs;
-                char title[128];
-                std::snprintf(title, sizeof(title), "%s | %.1f FPS", windowTitle, fps);
-                SetWindowTextA(g_Window, title);
-                frameCount = 0;
-                fpsStart = now;
-            }
-#endif
+        ++frameCount;
+        const auto presented = FrameClock::now();
+        const double sampleSeconds = std::chrono::duration<double>(presented - fpsStart).count();
+        if (sampleSeconds >= fpsIntervalSeconds)
+        {
+            char title[128];
+            std::snprintf(title, sizeof(title), "%s | %.1f FPS", windowTitle, frameCount / sampleSeconds);
+            SetWindowTextA(g_Window, title);
+            frameCount = 0;
+            fpsStart = presented;
         }
-	}
+#endif
+    }
+    if (toolMode) timeEndPeriod(1);
 
-	timeEndPeriod(1);
 
 	UnregisterClass(CLASS_NAME, wcex.hInstance);
 

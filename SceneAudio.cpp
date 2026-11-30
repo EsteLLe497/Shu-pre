@@ -44,6 +44,14 @@ namespace
     std::unordered_map<std::string, AmbientLoop> ambientLoops;
     std::unique_ptr<Audio> ambientPreview;
 
+    // Alternate short takes of each surface so every step does not sound identical.
+    const std::array<std::array<SceneAudio::Marker, 2>, 2> shrineFootsteps{{
+        {{{0.0f, "asset/Audio/rural-town/shrine-step-earth-1.wav", 0.52f},
+          {0.0f, "asset/Audio/rural-town/shrine-step-earth-2.wav", 0.48f}}},
+        {{{0.0f, "asset/Audio/rural-town/shrine-step-stone-1.wav", 0.44f},
+          {0.0f, "asset/Audio/rural-town/shrine-step-stone-2.wav", 0.41f}}}
+    }};
+
     Track& track(Cue cue) { return tracks[static_cast<size_t>(cue)]; }
 
     std::unique_ptr<Audio> loadWav(const std::string& text, std::string& normalized)
@@ -116,7 +124,15 @@ void SceneAudio::init()
             if (item.sound) item.sound->SetVolume(item.setting.volume);
         }
     }
+    for (const auto& surface : shrineFootsteps)
+        for (const auto& step : surface) prepareMarker(step.file);
     startBgm();
+}
+
+void SceneAudio::playShrineFootstep(bool stone, unsigned step)
+{
+    const auto& samples = shrineFootsteps[stone ? 1 : 0];
+    playMarker(samples[step % samples.size()]);
 }
 
 void SceneAudio::shutdown()

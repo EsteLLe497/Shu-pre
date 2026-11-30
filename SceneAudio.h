@@ -44,6 +44,7 @@ namespace SceneAudio
     void setVolume(Cue cue, float volume);
     void setEnabled(Cue cue, bool enabled);
     void play(Cue cue);
+    void playShrineFootstep(bool stone, unsigned step);
     bool preview(Cue cue);
     void stopPreview();
     bool save();

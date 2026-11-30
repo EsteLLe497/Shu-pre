@@ -30,6 +30,17 @@ void applyMapFog(inout float3 color, float3 position)
         applyRuralAir(color, CameraPosition.xyz, position);
         return;
     }
+    // Shade the understory between the torii and courtyard, fading at both ends of the path.
+    if (position.x > 46.0 && position.x < 79.0 && abs(position.z - 10.0) < 15.0)
+    {
+        const float along = smoothstep(46.0, 54.0, position.x) *
+            (1.0 - smoothstep(68.0, 79.0, position.x));
+        const float across = 1.0 - smoothstep(7.0, 15.0, abs(position.z - 10.0));
+        const float belowCanopy = 1.0 - smoothstep(8.0, 16.0, position.y);
+        const float highlight = smoothstep(0.12, 0.42, max(color.r, max(color.g, color.b)));
+        const float shade = along * across * belowCanopy * ruralDaylight();
+        color *= 1.0 - shade * lerp(0.48, 0.18, highlight);
+    }
     const float lighting = ruralDaylight();
     if (lighting >= 0.999)
     {

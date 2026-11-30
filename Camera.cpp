@@ -21,7 +21,7 @@ void Camera::Init()
     m_renderPosition = m_Position;
     m_viewMatrix = XMMatrixIdentity();
     m_projectionMatrix = XMMatrixPerspectiveFovLH(1.0f,
-        static_cast<float>(SCREEN_WIDTH) / SCREEN_HEIGHT, 0.05f, 1000.0f);
+        static_cast<float>(renderWidth()) / renderHeight(), 0.05f, 1000.0f);
 }
 
 void Camera::Uninit()
@@ -68,7 +68,7 @@ void Camera::Draw()
         XMVectorSet(m_renderPosition.x, m_renderPosition.y, m_renderPosition.z, 1),
         XMVectorSet(aim.x, aim.y, aim.z, 1), XMVectorSet(0, 1, 0, 0));
     m_projectionMatrix = XMMatrixPerspectiveFovLH(1.0f,
-        static_cast<float>(SCREEN_WIDTH) / SCREEN_HEIGHT, 0.05f, 1000.0f);
+        static_cast<float>(renderWidth()) / renderHeight(), 0.05f, 1000.0f);
     Renderer::SetProjectionMatrix(m_projectionMatrix);
     Renderer::SetViewMatrix(m_viewMatrix);
     Renderer::SetCameraPosition(m_renderPosition);

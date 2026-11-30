@@ -110,7 +110,7 @@ void PreviewCamera::reset()
 XMMATRIX PreviewCamera::projection()
 {
     return XMMatrixPerspectiveFovLH(verticalFov,
-        static_cast<float>(SCREEN_WIDTH) / SCREEN_HEIGHT, 0.1f, 100.0f);
+        static_cast<float>(renderWidth()) / renderHeight(), 0.1f, 100.0f);
 }
 
 XMMATRIX PreviewCamera::bind(const XMFLOAT3& targetOffset) const

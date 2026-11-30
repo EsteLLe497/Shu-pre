@@ -1,6 +1,11 @@
 #include "main.h"
 #include "renderer.h"
 #include <io.h>
+#include <stdexcept>
+#include <dxgi1_6.h>
+#include <wrl/client.h>
+
+#pragma comment(lib, "dxgi.lib")
 
 
 D3D_FEATURE_LEVEL       Renderer::m_FeatureLevel = D3D_FEATURE_LEVEL_11_0;
@@ -43,8 +48,8 @@ void Renderer::Init(bool highPrecisionDepth)
 	// デバイス、スワップチェーン作成
 	DXGI_SWAP_CHAIN_DESC swapChainDesc{};
 	swapChainDesc.BufferCount = 1;
-	swapChainDesc.BufferDesc.Width = SCREEN_WIDTH;
-	swapChainDesc.BufferDesc.Height = SCREEN_HEIGHT;
+	swapChainDesc.BufferDesc.Width = renderWidth();
+	swapChainDesc.BufferDesc.Height = renderHeight();
 	swapChainDesc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
 	swapChainDesc.BufferDesc.RefreshRate.Numerator = 60;
 	swapChainDesc.BufferDesc.RefreshRate.Denominator = 1;
@@ -54,18 +59,25 @@ void Renderer::Init(bool highPrecisionDepth)
 	swapChainDesc.SampleDesc.Quality = 0;
 	swapChainDesc.Windowed = TRUE;
 
-	hr = D3D11CreateDeviceAndSwapChain( NULL,
-										D3D_DRIVER_TYPE_HARDWARE,
-										NULL,
-										0,
-										NULL,
-										0,
-										D3D11_SDK_VERSION,
-										&swapChainDesc,
-										&m_SwapChain,
-										&m_Device,
-										&m_FeatureLevel,
-										&m_DeviceContext );
+    // Prefer a discrete GPU on hybrid laptops. Older DXGI runtimes can still use the default adapter.
+    Microsoft::WRL::ComPtr<IDXGIFactory6> factory;
+    Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter;
+    if (SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(factory.GetAddressOf()))))
+        factory->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,
+            IID_PPV_ARGS(adapter.GetAddressOf()));
+
+    const auto createDevice = [&](IDXGIAdapter* selected)
+    {
+        return D3D11CreateDeviceAndSwapChain(selected,
+            selected ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE,
+            nullptr, 0, nullptr, 0, D3D11_SDK_VERSION, &swapChainDesc,
+            &m_SwapChain, &m_Device, &m_FeatureLevel, &m_DeviceContext);
+    };
+    hr = createDevice(adapter.Get());
+    if (FAILED(hr) && adapter)
+        hr = createDevice(nullptr);
+    if (FAILED(hr))
+        throw std::runtime_error("Failed to create the Direct3D 11 device and swap chain");
 
 
 
@@ -117,8 +129,8 @@ void Renderer::Init(bool highPrecisionDepth)
 
 	// ビューポート設定
 	D3D11_VIEWPORT viewport;
-	viewport.Width = (FLOAT)SCREEN_WIDTH;
-	viewport.Height = (FLOAT)SCREEN_HEIGHT;
+	viewport.Width = (FLOAT)renderWidth();
+	viewport.Height = (FLOAT)renderHeight();
 	viewport.MinDepth = 0.0f;
 	viewport.MaxDepth = 1.0f;
 	viewport.TopLeftX = 0;
@@ -312,7 +324,8 @@ void Renderer::Begin(const float* clearColor)
 
 void Renderer::End()
 {
-	m_SwapChain->Present( 1, 0 );
+	    // Present can return immediately when the window is occluded.
+    if (m_SwapChain->Present(1, 0) == DXGI_STATUS_OCCLUDED) Sleep(16);
 }
 
 
@@ -355,7 +368,7 @@ void Renderer::SetWorldViewProjection2D()
 	SetViewMatrix(XMMatrixIdentity());
 
 	XMMATRIX projection;
-	projection = XMMatrixOrthographicOffCenterLH(0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, 0.0f, 0.0f, 1.0f);
+	projection = XMMatrixOrthographicOffCenterLH(0.0f, renderWidth(), renderHeight(), 0.0f, 0.0f, 1.0f);
 	SetProjectionMatrix(projection);
 }
 

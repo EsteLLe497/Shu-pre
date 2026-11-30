@@ -322,7 +322,7 @@ void ToonPanel::beginFrame()
     // スワップチェーンの解像度は固定。ウィンドウの拡縮に合わせて補正する。
     ImGuiIO& io = ImGui::GetIO();
     if (io.DisplaySize.x > 0.0f && io.DisplaySize.y > 0.0f)
-        io.DisplayFramebufferScale = ImVec2(SCREEN_WIDTH / io.DisplaySize.x, SCREEN_HEIGHT / io.DisplaySize.y);
+        io.DisplayFramebufferScale = ImVec2(renderWidth() / io.DisplaySize.x, renderHeight() / io.DisplaySize.y);
 
     ImGui::NewFrame();
     static bool previousUiOpen = false;

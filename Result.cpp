@@ -11,7 +11,7 @@
 void Result::Init()
 {
 
-	Manager::AddGameObj<Polygon2D>()->Init(0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, L"asset\\texture\\result.png");
+	Manager::AddGameObj<Polygon2D>()->Init(0.0f, 0.0f, renderWidth(), renderHeight(), L"asset\\texture\\result.png");
 }
 
 
