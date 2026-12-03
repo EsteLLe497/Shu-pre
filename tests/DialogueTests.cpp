@@ -1,7 +1,7 @@
-#include "../AI/DialogueProtocol.h"
-#include "../AI/OllamaClient.h"
-#include "../AI/DialogueSession.h"
-#include "../AI/GestureRequest.h"
+#include "ai/dialogue/DialogueProtocol.h"
+#include "ai/dialogue/OllamaClient.h"
+#include "ai/dialogue/DialogueSession.h"
+#include "ai/dialogue/GestureRequest.h"
 #include <winrt/Windows.Data.Json.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <atomic>

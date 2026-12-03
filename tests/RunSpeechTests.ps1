@@ -11,7 +11,7 @@ if (-not $sdk) { throw 'Windows SDK / C++ WinRT headers were not found.' }
 Push-Location -LiteralPath $projectRoot
 try {
     New-Item -ItemType Directory -Path '.codex-build' -Force | Out-Null
-    $compileCommand = '"' + $vcvarsPath + '" >nul && cl /nologo /EHsc /std:c++17 /utf-8 /I"' + (Join-Path $sdk.FullName 'cppwinrt') + '" /Fe:.codex-build\SpeechTests.exe /Fo:.codex-build\ /Fd:.codex-build\speech-test.pdb Speech\SpeechSession.cpp Speech\SpeechWave.cpp tests\SpeechTests.cpp && .codex-build\SpeechTests.exe'
+    $compileCommand = '"' + $vcvarsPath + '" >nul && cl /Isource /I. /nologo /EHsc /std:c++17 /utf-8 /I"' + (Join-Path $sdk.FullName 'cppwinrt') + '" /Fe:.codex-build\SpeechTests.exe /Fo:.codex-build\ /Fd:.codex-build\speech-test.pdb source\ai\speech\SpeechSession.cpp source\ai\speech\SpeechWave.cpp tests\SpeechTests.cpp && .codex-build\SpeechTests.exe'
     & $env:ComSpec /d /s /c $compileCommand
     if ($LASTEXITCODE -ne 0) { throw 'C++ speech tests failed.' }
     if ($Live) { & '.\.codex-build\SpeechTests.exe' --live; if ($LASTEXITCODE -ne 0) { throw 'Live speech test failed.' } }

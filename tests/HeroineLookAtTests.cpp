@@ -1,9 +1,9 @@
-#include "../HeroineLookAt.h"
-#include "../BonePoseRotation.h"
-#include "../MorphOverlay.h"
-#include "../assimp/cimport.h"
-#include "../assimp/scene.h"
-#include "../assimp/postprocess.h"
+#include "heroine/HeroineLookAt.h"
+#include "graphics/animation/BonePoseRotation.h"
+#include "graphics/animation/MorphOverlay.h"
+#include "assimp/cimport.h"
+#include "assimp/scene.h"
+#include "assimp/postprocess.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

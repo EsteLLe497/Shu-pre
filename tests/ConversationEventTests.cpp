@@ -1,4 +1,4 @@
-#include "../Dialogue/ConversationEvent.h"
+#include "ai/events/ConversationEvent.h"
 #include <winrt/base.h>
 #include <cstdlib>
 #include <filesystem>

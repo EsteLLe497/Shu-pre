@@ -1,4 +1,4 @@
-#include "../HeroineGesture.h"
+#include "heroine/HeroineGesture.h"
 #include <cmath>
 #include <cstdlib>
 #include <fstream>

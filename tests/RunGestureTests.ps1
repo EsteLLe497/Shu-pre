@@ -6,7 +6,7 @@ $vcvarsPath = Join-Path $visualStudio 'VC\Auxiliary\Build\vcvars64.bat'
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 try {
     New-Item -ItemType Directory -Path '.codex-build' -Force | Out-Null
-    $compileCommand = '"' + $vcvarsPath + '" >nul && cl /nologo /EHsc /std:c++17 /utf-8 /I. /Fe:.codex-build\HeroineGestureTests.exe /Fo:.codex-build\ /Fd:.codex-build\gesture-test.pdb HeroineGesture.cpp tests\HeroineGestureTests.cpp && .codex-build\HeroineGestureTests.exe'
+    $compileCommand = '"' + $vcvarsPath + '" >nul && cl /Isource /I. /nologo /EHsc /std:c++17 /utf-8 /I. /Fe:.codex-build\HeroineGestureTests.exe /Fo:.codex-build\ /Fd:.codex-build\gesture-test.pdb source/heroine/HeroineGesture.cpp tests\HeroineGestureTests.cpp && .codex-build\HeroineGestureTests.exe'
     & $env:ComSpec /d /s /c $compileCommand
     if ($LASTEXITCODE -ne 0) { throw 'Gesture tests failed.' }
 } finally { Pop-Location }
