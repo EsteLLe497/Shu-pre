@@ -32,8 +32,9 @@ using namespace DirectX;
 #pragma comment (lib, "winmm.lib")
 
 
-#define SCREEN_WIDTH	(1280)
-#define SCREEN_HEIGHT	(720)
+// The startup mode determines the size of the back buffer and all scene targets. 担当:ozawa souma  日付:2026/12/01
+int renderWidth();
+int renderHeight();
 
 
 HWND GetWindow();

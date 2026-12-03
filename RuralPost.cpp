@@ -31,13 +31,13 @@ namespace
         Image scene, grove, ao, filteredAo, bloom;
         ComPtr<ID3D11Buffer> lighting;
         ComPtr<ID3D11VertexShader> screen;
-        ComPtr<ID3D11PixelShader> shafts, occlusion, blur, highlights, compose;
+        ComPtr<ID3D11PixelShader> shafts, shrineShafts, occlusion, blur, highlights, compose;
         ComPtr<ID3D11SamplerState> sampler;
         ComPtr<ID3D11RasterizerState> rasterizer;
     };
     Resources resources;
     LabLightingFrame frame{};
-    bool tried = false, active = false;
+    bool tried = false, active = false, useFixedShafts = false;
 
     bool createImage(Image& image, UINT width, UINT height, DXGI_FORMAT format, bool mipmaps = false)
     {
@@ -75,7 +75,8 @@ namespace
         tried = true;
         auto* device = Renderer::GetDevice();
         Resources pending;
-        constexpr UINT width = SCREEN_WIDTH, height = SCREEN_HEIGHT;
+        // 本編の描画サイズに合わせて後処理用の描画先を確保する。 担当:ozawa souma  日付:2026/12/01
+        const UINT width = renderWidth(), height = renderHeight();
         if (!createImage(pending.scene, width, height, DXGI_FORMAT_R16G16B16A16_FLOAT)
             || !createImage(pending.grove, width/2, height/2, DXGI_FORMAT_R16G16B16A16_FLOAT)
             || !createImage(pending.ao, width/2, height/2, DXGI_FORMAT_R16G16_FLOAT)
@@ -98,6 +99,9 @@ namespace
             || !pixel("aoBlurPS", pending.blur) || !pixel("bloomPrefilterPS", pending.highlights)
             || !pixel("postPS", pending.compose))
             return false;
+
+        // Use the existing volumetric pass as a fallback if the prototype shader cannot load. 担当:ozawa souma  日付:2026/12/01
+        pixel("shrineGrovePS", pending.shrineShafts);
 
         D3D11_SAMPLER_DESC sampler{};
         sampler.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
@@ -152,9 +156,10 @@ LabLightingFrame* RuralPost::begin(const LabLightSettings& settings, const XMFLO
     return &frame;
 }
 
-void RuralPost::bindCamera(FXMMATRIX view, CXMMATRIX projection)
+void RuralPost::bindCamera(FXMMATRIX view, CXMMATRIX projection, bool fixedShafts)
 {
     if (!active) return;
+    useFixedShafts = fixedShafts && resources.shrineShafts != nullptr;
     const XMMATRIX viewProjection = view * projection;
     XMStoreFloat4x4(&frame.viewProjection, XMMatrixTranspose(viewProjection));
     XMStoreFloat4x4(&frame.inverseViewProjection, XMMatrixTranspose(XMMatrixInverse(nullptr, viewProjection)));
@@ -189,8 +194,8 @@ void RuralPost::compose()
     context->VSSetShader(resources.screen.Get(), nullptr, 0);
 
     const auto draw = [&](ID3D11PixelShader* shader, ID3D11RenderTargetView* target, bool reduced) {
-        const D3D11_VIEWPORT viewport{0, 0, float(SCREEN_WIDTH / (reduced ? 2 : 1)),
-            float(SCREEN_HEIGHT / (reduced ? 2 : 1)), 0, 1};
+        const D3D11_VIEWPORT viewport{0, 0, float(renderWidth() / (reduced ? 2 : 1)),
+            float(renderHeight() / (reduced ? 2 : 1)), 0, 1};
         context->RSSetViewports(1, &viewport);
         context->OMSetRenderTargets(1, &target, nullptr);
         context->PSSetShader(shader, nullptr, 0);
@@ -202,7 +207,7 @@ void RuralPost::compose()
     context->PSSetShaderResources(sceneSlot, 1, resources.scene.view.GetAddressOf());
     if (frame.groveLight.x > 0.0f)
     {
-        draw(resources.shafts.Get(), resources.grove.target.Get(), true);
+        draw(useFixedShafts ? resources.shrineShafts.Get() : resources.shafts.Get(), resources.grove.target.Get(), true);
         context->OMSetRenderTargets(0, nullptr, nullptr);
         context->PSSetShaderResources(groveSlot, 1, resources.grove.view.GetAddressOf());
     }

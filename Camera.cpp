@@ -20,8 +20,9 @@ void Camera::Init()
     m_Rotation = { m_orbit.pitch, m_orbit.yaw, 0.0f };
     m_renderPosition = m_Position;
     m_viewMatrix = XMMatrixIdentity();
+    // 起動時に選んだ描画サイズから本編カメラの縦横比を求める。 担当:ozawa souma  日付:2026/12/01
     m_projectionMatrix = XMMatrixPerspectiveFovLH(1.0f,
-        static_cast<float>(SCREEN_WIDTH) / SCREEN_HEIGHT, 0.05f, 1000.0f);
+        static_cast<float>(renderWidth()) / renderHeight(), 0.05f, 1000.0f);
 }
 
 void Camera::Uninit()
@@ -67,8 +68,9 @@ void Camera::Draw()
     m_viewMatrix = XMMatrixLookAtLH(
         XMVectorSet(m_renderPosition.x, m_renderPosition.y, m_renderPosition.z, 1),
         XMVectorSet(aim.x, aim.y, aim.z, 1), XMVectorSet(0, 1, 0, 0));
+    // 起動時に選んだ描画サイズから本編カメラの縦横比を求める。 担当:ozawa souma  日付:2026/12/01
     m_projectionMatrix = XMMatrixPerspectiveFovLH(1.0f,
-        static_cast<float>(SCREEN_WIDTH) / SCREEN_HEIGHT, 0.05f, 1000.0f);
+        static_cast<float>(renderWidth()) / renderHeight(), 0.05f, 1000.0f);
     Renderer::SetProjectionMatrix(m_projectionMatrix);
     Renderer::SetViewMatrix(m_viewMatrix);
     Renderer::SetCameraPosition(m_renderPosition);

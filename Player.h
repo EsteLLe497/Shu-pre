@@ -8,6 +8,8 @@ class Player : public GameObject
 private:
     Vector3 m_Velocity{ 0, 0, 0 };
     bool m_Ground = false;
+    float m_StepDistance = 0.0f;
+    unsigned m_ShrineStep = 0;
 
 public:
     static constexpr float BodyRadius = 0.52f;

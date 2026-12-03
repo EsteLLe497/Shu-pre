@@ -13,8 +13,9 @@ struct ID3D11SamplerState;
 
 namespace RuralShadow
 {
-    void draw(const Vector3& eye, const DirectX::XMFLOAT4& sun, DirectX::FXMMATRIX view,
+    bool draw(const Vector3& eye, const DirectX::XMFLOAT4& sun, DirectX::FXMMATRIX view,
         DirectX::CXMMATRIX projection, const LabLightSettings& settings, LabLightingFrame* frame);
+    void invalidateShrineBake();
     ID3D11SamplerState* sampler();
     void unbind();
     void reset();

@@ -476,7 +476,7 @@ namespace
         bool ready, bool& capture, const char* captureStatus)
     {
         ImGui::SetNextWindowPos({12, 12}, ImGuiCond_Always);
-        ImGui::SetNextWindowSize({308, SCREEN_HEIGHT - 24.0f}, ImGuiCond_Always);
+        ImGui::SetNextWindowSize({308, renderHeight() - 24.0f}, ImGuiCond_Always);
         ImGui::Begin(u8"描画検証", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
         if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
         const char* shots[] = {u8"踏切と駅舎", u8"水たまり", u8"人物と庇", u8"作業用の固定画面", u8"顔と髪の近景",
@@ -692,11 +692,12 @@ struct GraphicsLab::State
 
     bool createTargets()
     {
-        return createColor(SCREEN_WIDTH,SCREEN_HEIGHT,DXGI_FORMAT_R16G16B16A16_FLOAT,&hdrTarget,&hdrImage)
-            && createColor(SCREEN_WIDTH,SCREEN_HEIGHT,DXGI_FORMAT_R8G8B8A8_UNORM,&ldrTarget,&ldrImage)
-            && createColor(SCREEN_WIDTH/2,SCREEN_HEIGHT/2,DXGI_FORMAT_R16G16B16A16_FLOAT,&groveTarget,&groveImage)
+        // Lab の描画先を起動時に選んだ解像度に揃える。 担当:ozawa souma  日付:2026/12/01
+        return createColor(renderWidth(),renderHeight(),DXGI_FORMAT_R16G16B16A16_FLOAT,&hdrTarget,&hdrImage)
+            && createColor(renderWidth(),renderHeight(),DXGI_FORMAT_R8G8B8A8_UNORM,&ldrTarget,&ldrImage)
+            && createColor(renderWidth()/2,renderHeight()/2,DXGI_FORMAT_R16G16B16A16_FLOAT,&groveTarget,&groveImage)
             && createShadowMap()
-            && createPostTargets(SCREEN_WIDTH,SCREEN_HEIGHT,windowPost);
+            && createPostTargets(renderWidth(),renderHeight(),windowPost);
     }
 
     UINT shadowResolution = 0;
@@ -1058,14 +1059,14 @@ struct GraphicsLab::State
         ID3D11Buffer* noBuffer = nullptr;
         context->PSSetConstantBuffers(lightingSlot, 1, &noBuffer);
         context->OMSetRenderTargets(1, &back, Renderer::depthTarget());
-        viewport(SCREEN_WIDTH, SCREEN_HEIGHT);
+        viewport(renderWidth(), renderHeight());
         Renderer::SetDepthEnable(true);
         context->RSSetState(sceneRasterizer.Get());
     }
 
     void renderWindow(float dt)
     {
-        render({SCREEN_WIDTH,SCREEN_HEIGHT,settings.hdr ? hdrTarget.Get() : ldrTarget.Get(),
+        render({static_cast<UINT>(renderWidth()),static_cast<UINT>(renderHeight()),settings.hdr ? hdrTarget.Get() : ldrTarget.Get(),
             settings.hdr ? hdrImage.Get() : ldrImage.Get(),Renderer::backBuffer(),Renderer::depthTarget(),
             nullptr,nullptr,groveTarget.Get(),groveImage.Get(),&windowPost},dt);
     }
@@ -1220,7 +1221,7 @@ struct GraphicsLab::State
             }
             fprintf(stats, "total: %u vertices\n", total);
             fprintf(stats, "\nGPU ms at %dx%d (shadow / landscape / character+water / post / total)\n",
-                SCREEN_WIDTH, SCREEN_HEIGHT);
+                renderWidth(), renderHeight());
             for (size_t i = 0; i < batch.timings.size() && i < batch.shots.size(); ++i)
             {
                 const auto& t = batch.timings[i];

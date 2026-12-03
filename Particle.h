@@ -26,7 +26,7 @@ private:
 		PARTICLE_TYPE Type;
 		Vector3	Position;		// 位置
 		Vector3	Velocity;		// 速度
-		int		Life;		// 寿命
+		float	LifeSeconds;		// 寿命
 	};
 
 	static const int PARTICLE_MAX = 50; // パーティクルの数

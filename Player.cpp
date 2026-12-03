@@ -4,6 +4,7 @@
 #include "Camera.h"
 #include "MeshField.h"
 #include "SceneEditor.h"
+#include "SceneAudio.h"
 #include "Tree.h"
 #include "input.h"
 #include "manager.h"
@@ -71,4 +72,18 @@ void Player::Update()
         m_Velocity = { 0, 0, 0 };
     }
     if (moving) m_Rotation.y = atan2f(direction.x, direction.z);
+
+    // Use distance actually walked so frame rate and pushing against a wall cannot set the step rhythm. 担当:ozawa souma  日付:2026/12/01
+    if (m_Ground && moving && SceneEditor::isShrineFootstepArea(m_Position))
+    {
+        constexpr float stride = 0.70f;
+        m_StepDistance += hypotf(m_Position.x - previous.x, m_Position.z - previous.z);
+        if (m_StepDistance >= stride)
+        {
+            m_StepDistance = fmodf(m_StepDistance, stride);
+            SceneAudio::playShrineFootstep(SceneEditor::isShrineStoneUnderfoot(m_Position), m_ShrineStep++);
+        }
+    }
+    else
+        m_StepDistance = 0.0f;
 }

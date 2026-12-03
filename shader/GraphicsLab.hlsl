@@ -367,7 +367,10 @@ float groveDensity(float3 p)
     {
         // 本編の雑木林・駅裏にある樹冠の下だけで、Lab と同じ影の光芒を積算する。
         const float approach = 1.0 - smoothstep(0.30, 1.0, length((p.xz - float2(-21, 79)) / float2(31, 28)));
-        const float shrine = 1.0 - smoothstep(0.35, 1.0, length((p.xz - float2(64, 11)) / float2(39, 33)));
+        const float shrineEdge = 1.0 - smoothstep(0.35, 1.0, length((p.xz - float2(64, 11)) / float2(39, 33)));
+        // Denser air under the shrine canopy reveals shafts where sunlight reaches the path. 担当:ozawa souma  日付:2026/12/01
+        const float shrineCanopy = 1.0 - smoothstep(0.42, 1.0, length((p.xz - float2(65, 10)) / float2(24, 11)));
+        const float shrine = shrineEdge + 1.25 * shrineCanopy;
         const float valley = 1.0 - smoothstep(0.42, 1.0, length((p.xz - float2(50, -43)) / float2(38, 26)));
         return max(approach, max(shrine, valley * 0.78)) * smoothstep(-1.0, 1.65, p.y)
             * (1.0 - smoothstep(12.0, 22.0, p.y));
@@ -402,6 +405,7 @@ float4 grovePS(ScreenVertex input) : SV_TARGET
     const float3 stepLight = mul(float4(stepWorld,0),SunViewProjection).xyz;
     float3 shadow = mul(float4(p,1),SunViewProjection).xyz;
     float litAir = 0.0;
+    float totalAir = 0.0;
     [loop] for (int i=0;i<samples;++i)
     {
         const float density = groveDensity(p);
@@ -410,13 +414,65 @@ float4 grovePS(ScreenVertex input) : SV_TARGET
             const float2 uv = shadow.xy*float2(0.5,-0.5)+0.5;
             const float visible = LabShadow.SampleCmpLevelZero(LabShadowSampler,uv,shadow.z-ShadowSettings.z);
             litAir += density*visible;
+            totalAir += density;
         }
         shadow += stepLight;
         p += stepWorld;
     }
     const float phase = 0.12+2.08*pow(saturate(dot(ray,SunDirection.xyz)),5.0);
     const float scattering = litAir*stepSize*phase*0.0095*GroveLight.x;
-    return float4(SunColor.rgb*SunColor.a*scattering,groveDepth(depth));
+    float3 light = SunColor.rgb*SunColor.a*scattering;
+    if (ruralLabLighting())
+    {
+        // Preserve contrast in the shafts: fully open air should add little haze.
+        const float litFraction = litAir / max(totalAir, 1e-4);
+        light *= 1.0 - 0.82 * smoothstep(0.68, 1.0, litFraction);
+
+        // Roll off bright scattering before it can wash out the sky and nearby leaves.
+        const float limit = depth >= 1.0 ? 0.065 : 0.20;
+        const float peak = max(light.r, max(light.g, light.b));
+        light *= limit / (limit + peak);
+    }
+    return float4(light,groveDepth(depth));
+}
+
+// The shrine shafts are fixed in world space and clipped by scene depth. 担当:ozawa souma  日付:2026/12/01
+float shrineBeam(float3 eye, float3 ray, float endDepth, float3 foot, float beamLength, float strength)
+{
+    const float3 axis = float3(0.5793, -0.7547, -0.3080);
+    const float3 origin = foot - axis * beamLength;
+    const float3 delta = eye - origin;
+    const float alignment = dot(ray, axis);
+    const float alongRay = dot(delta, ray);
+    const float alongBeam = dot(delta, axis);
+    const float inverse = rcp(max(1.0 - alignment*alignment, 0.0001));
+    float distance = clamp((alignment*alongBeam-alongRay)*inverse, 0.0, endDepth);
+    float height = clamp(alongBeam+alignment*distance, 0.0, beamLength);
+    distance = clamp(alignment*height-alongRay, 0.0, endDepth);
+    const float3 closest = delta + ray*distance - axis*height;
+    const float radius = lerp(0.20, 0.70, height/beamLength);
+    const float edge = 1.0 - smoothstep(0.04, radius, length(closest));
+    const float ends = smoothstep(0.0, 1.0, height) * (1.0-smoothstep(beamLength-1.6, beamLength, height));
+    const float occlusion = smoothstep(0.0, radius, endDepth-distance);
+    return edge*edge*ends*occlusion*strength;
+}
+
+float4 shrineGrovePS(ScreenVertex input) : SV_TARGET
+{
+    uint width, height;
+    GroveSceneDepth.GetDimensions(width, height);
+    const int2 pixel = min(int2(input.uv*float2(width,height)), int2(width,height)-1);
+    const float depth = GroveSceneDepth.Load(int3(pixel,0));
+    const float2 ndc = input.uv*float2(2,-2)+float2(-1,1);
+    const float4 world = mul(float4(ndc,depth,1),LabInverseViewProjection);
+    const float3 delta = world.xyz/world.w-CameraPosition.xyz;
+    const float3 ray = normalize(delta);
+    const float stop = min(length(delta), GroveRange);
+    float light = shrineBeam(CameraPosition.xyz, ray, stop, float3(52.5,0.10,9.7), 10.5, 0.080);
+    light += shrineBeam(CameraPosition.xyz, ray, stop, float3(57.3,0.10,12.1), 11.0, 0.063);
+    light += shrineBeam(CameraPosition.xyz, ray, stop, float3(61.7,0.12,8.8), 9.7, 0.055);
+    const float day = saturate(SunColor.a/4.8) * saturate(GroveLight.x/0.30);
+    return float4(float3(1.0,0.92,0.77) * min(light*day, 0.20), groveDepth(depth));
 }
 
 float3 upsampleGroveLight(float2 uv, int2 pixel)

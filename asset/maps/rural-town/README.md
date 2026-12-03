@@ -4,7 +4,7 @@
 
 駅前の踏切を渡ると、坂の途中に民家が並びます。西へ曲がると農具小屋を経て12枚の水田を一周でき、東の石畳は神社に続きます。メインの道は坂の頂上を越え、南の木橋と東屋まで下ります。
 
-神社へは森の中の参道から入れます。鳥居をくぐると手水舎があり、境内の奥では石段を上って拝殿の賽銭箱まで近づけます。
+神社へは森の中の参道から入れます。鳥居をくぐると手水舎があり、境内の奥では石段を上って、鈴と賽銭箱がある拝殿へ進めます。拝殿の背後には柵で区切られた本殿があり、脇から長く伸びた屋根と石積みの基壇が見えます。参拝する拝殿と祭神を祀る本殿の配置は、神社本庁と大豊神社の案内を参考にしました。 [神社本庁](https://www.jinjahoncho.or.jp/omairi/keidai/) ／ [大豊神社](https://ootoyojinja.jp/sanpai/) ／ [流造の構造](https://www.bunkenkyo.or.jp/learn/cultural/glossary/) ／ [参拝の鈴](https://www.jinjahoncho.or.jp/omairi/suzu/)
 
 参道の脇と拝殿の裏には竹藪があります。川沿いは草の土手、礫の浅瀬、石積みが交互に現れ、駅前や分かれ道には案内板、自販機、カーブミラーなどがあります。外周の山並みと斜面を覆う森が、夏見の里を囲みます。
 
@@ -42,6 +42,7 @@ F2 の「環境音」で青い円を確認し、地面をクリックしてゾ�
 - `wood.jpg` は Poly Haven の Wood Planks、作者は Amal Kumar（CC0 1.0）。[配布ページ](https://polyhaven.com/a/wood_planks)
 - 「夏見」の駅名標、木橋、稲、東屋、民家、農具小屋、電柱と電線、石垣、野花などの小物は、この仮マップ用に作成したモデルです。
 - 境内の拝殿、鳥居、手水舎、賽銭箱、石畳と石段、柵、苔石、低木、シダはこの仮マップ用に作成したモデルです。
+- 本殿の追加、拝殿の鈴と鈴緒、手水舎の吐水口と柄杓、境内の植栽、葉擦れ・水音・土と石畳の足音。更新担当は ozawa souma（2026/12/01）。
 - `valley-*` は夏見の里用に作成した竹藪、土手の石積み、礫、案内板、小物、外周の山林です。田園風景の見せ方には『NOSTALGIC TRAIN』の公式資料を参考にしました。[AMATA Games プレスキット](https://amata.games/support/press-kit/nostalgic-train/)
 - `valley-weathered-stone.png` / `valley-mountain-ground.png` は新規作成した石肌と斜面のテクスチャです。遠景の森には、tevy の樹木（CC0 1.0）から描画した `valley-forest-atlas.png` を使っています。
 - `asset/Audio/rural-town/river.wav` は Siddharth Patil（Ksd5）の Swale.ogg（CC0 1.0）。抜粋をモノラル WAV に変換し、音量とループのつなぎ目を調整しました。[配布ページ](https://commons.wikimedia.org/wiki/File:Swale.ogg)

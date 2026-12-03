@@ -6,7 +6,7 @@ class Explosion :public GameObject
 {
 private:
 	int m_Frame{ 0 };
-	int m_Count{ 0 };
+	float m_Elapsed{ 0.0f };
 
 	ID3D11Buffer* m_VertexBuffer;
 	ID3D11InputLayout* m_VertexLayout;
