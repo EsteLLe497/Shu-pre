@@ -10,7 +10,7 @@ if (-not $sdk) { throw 'Windows SDK / C++ WinRT headers were not found.' }
 Push-Location -LiteralPath $projectRoot
 try {
     New-Item -ItemType Directory -Path '.codex-build' -Force | Out-Null
-    $compileCommand = '"' + $vcvarsPath + '" >nul && cl /nologo /EHsc /std:c++17 /utf-8 /I"' + (Join-Path $sdk.FullName 'cppwinrt') + '" /Fe:.codex-build\ConversationEventTests.exe /Fo:.codex-build\ /Fd:.codex-build\event-test.pdb Dialogue\ConversationEvent.cpp tests\ConversationEventTests.cpp && .codex-build\ConversationEventTests.exe'
+    $compileCommand = '"' + $vcvarsPath + '" >nul && cl /Isource /I. /nologo /EHsc /std:c++17 /utf-8 /I"' + (Join-Path $sdk.FullName 'cppwinrt') + '" /Fe:.codex-build\ConversationEventTests.exe /Fo:.codex-build\ /Fd:.codex-build\event-test.pdb source\ai\events\ConversationEvent.cpp tests\ConversationEventTests.cpp && .codex-build\ConversationEventTests.exe'
     & $env:ComSpec /d /s /c $compileCommand
     if ($LASTEXITCODE -ne 0) { throw 'C++ conversation event tests failed.' }
 } finally { Pop-Location }

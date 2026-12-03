@@ -2,7 +2,7 @@
 // ファイルの情報[TitleTrainMotionTests.cpp]
 // 制作者:Masatora Tanaka        日付：2026/12/03
 // =========================================================
-#include "../TitleTrainMotion.h"
+#include "title/TitleTrainMotion.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>

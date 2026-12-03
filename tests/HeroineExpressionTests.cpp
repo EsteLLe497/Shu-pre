@@ -1,5 +1,5 @@
-#include "../HeroineExpression.h"
-#include "../MorphOverlay.h"
+#include "heroine/HeroineExpression.h"
+#include "graphics/animation/MorphOverlay.h"
 #include <cmath>
 #include <cstdlib>
 #include <fstream>

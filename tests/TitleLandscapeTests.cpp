@@ -2,7 +2,7 @@
 // ファイルの情報[TitleLandscapeTests.cpp]
 // 制作者:Masatora Tanaka        日付：2026/12/03
 // =========================================================
-#include "../TitleLandscapeLayout.h"
+#include "title/TitleLandscapeLayout.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>

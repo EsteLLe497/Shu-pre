@@ -10,7 +10,7 @@ if (-not $sdk) { throw 'Windows SDK / C++ WinRT headers were not found.' }
 Push-Location -LiteralPath $projectRoot
 try {
     New-Item -ItemType Directory -Path '.codex-build' -Force | Out-Null
-    $compileCommand = '"' + $vcvarsPath + '" >nul && cl /nologo /EHsc /std:c++17 /utf-8 /I"' + (Join-Path $sdk.FullName 'cppwinrt') + '" /Fe:.codex-build\HeroineProfileTests.exe /Fo:.codex-build\ /Fd:.codex-build\profile-test.pdb AI\HeroineProfile.cpp tests\HeroineProfileTests.cpp && .codex-build\HeroineProfileTests.exe'
+    $compileCommand = '"' + $vcvarsPath + '" >nul && cl /Isource /I. /nologo /EHsc /std:c++17 /utf-8 /I"' + (Join-Path $sdk.FullName 'cppwinrt') + '" /Fe:.codex-build\HeroineProfileTests.exe /Fo:.codex-build\ /Fd:.codex-build\profile-test.pdb source\ai\profile\HeroineProfile.cpp tests\HeroineProfileTests.cpp && .codex-build\HeroineProfileTests.exe'
     & $env:ComSpec /d /s /c $compileCommand
     if ($LASTEXITCODE -ne 0) { throw 'C++ profile tests failed.' }
 } finally { Pop-Location }

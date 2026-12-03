@@ -1,541 +1,273 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClCompile Include="HeroineSkirt.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="HeroineSkirt.h"><Filter>Header Files</Filter></ClInclude>
-    <ClCompile Include="Speech\SpeechSession.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="Speech\SpeechWave.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="Speech\SpeechPlayback.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="Speech\SpeechPanel.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="Speech\SpeechSession.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="Speech\SpeechPlayback.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="Speech\SpeechPanel.h"><Filter>Header Files</Filter></ClInclude>
-    <ClCompile Include="Dialogue\ConversationEvent.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="Dialogue\EventPanel.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="Dialogue\ConversationEvent.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="Dialogue\EventPanel.h"><Filter>Header Files</Filter></ClInclude>
-    <ClCompile Include="AI\ProfilePanel.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="AI\ProfilePanel.h"><Filter>Header Files</Filter></ClInclude>
-
-    <ClCompile Include="AI\HeroineProfile.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="AI\HeroineProfile.h"><Filter>Header Files</Filter></ClInclude>
-
-    <ClCompile Include="AI\GestureRequest.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="AI\GestureRequest.h"><Filter>Header Files</Filter></ClInclude>
-
-    <ClCompile Include="HeroineGesturePanel.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="HeroineGesturePanel.h"><Filter>Header Files</Filter></ClInclude>
-
-    <ClCompile Include="HeroineGesture.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="HeroineGesture.h"><Filter>Header Files</Filter></ClInclude>
-
-    <ClCompile Include="HeroineModelPanel.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="HeroineModelPanel.h"><Filter>Header Files</Filter></ClInclude>
-
-    <ClCompile Include="HeroineExpressionPanel.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="HeroineExpressionPanel.h"><Filter>Header Files</Filter></ClInclude>
-
-    <ClCompile Include="HeroineExpression.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="HeroineExpression.h"><Filter>Header Files</Filter></ClInclude>
-
-    <ClCompile Include="AI\SubtitlePanel.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="AI\SubtitlePanel.h"><Filter>Header Files</Filter></ClInclude>
-
-    <ClCompile Include="AI\SubtitleLayout.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="AI\SubtitleLayout.h"><Filter>Header Files</Filter></ClInclude>
-
-    <ClCompile Include="AI\DialogueProtocol.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="AI\OllamaClient.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="AI\DialogueSession.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="AI\DialoguePanel.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="HeroineConversation.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="AI\DialogueTypes.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="AI\DialogueProtocol.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="AI\OllamaClient.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="AI\DialogueSession.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="AI\DialoguePanel.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="HeroineConversation.h"><Filter>Header Files</Filter></ClInclude>
-    <ClCompile Include="Heroine.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="HeroineMovement.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="HeroineLookAt.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="HeroineLookAt.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="BonePoseRotation.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="MorphOverlay.h"><Filter>Header Files</Filter></ClInclude>
-    <ClCompile Include="DebugPanel.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="HeroineMovement.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="DebugPanel.h"><Filter>Header Files</Filter></ClInclude>
-    <ClCompile Include="HeroineAnimationAssets.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="Heroine.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="HeroineActionSet.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="HeroineAnimationAssets.h"><Filter>Header Files</Filter></ClInclude>
-
-    <Filter Include="Source Files">
-      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
-      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
-    </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
-    </Filter>
-    <Filter Include="Resource Files">
-      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
-      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
-    </Filter>
-    <Filter Include="Shader">
-      <UniqueIdentifier>{89ee03c5-a00d-44be-95f2-985a106a7a7a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Dear ImGui" />
-    <Filter Include="DirectXTex">
-      <UniqueIdentifier>{aac98d31-f398-45e3-b7f2-fcdf9beab3e8}</UniqueIdentifier>
-    </Filter>
+    <Filter Include="external"><UniqueIdentifier>{0f63c0b2-e120-4e8e-bd87-95ca3e26ad9a}</UniqueIdentifier></Filter>
+    <Filter Include="external\DirectXTex"><UniqueIdentifier>{9f66890d-397d-4022-97d5-76d9918244d6}</UniqueIdentifier></Filter>
+    <Filter Include="external\imgui"><UniqueIdentifier>{63a4101e-e097-44d4-9a73-51fa312b5ae1}</UniqueIdentifier></Filter>
+    <Filter Include="shader"><UniqueIdentifier>{9cbc18a0-e08e-42f6-82bc-50ef6f3a5ac3}</UniqueIdentifier></Filter>
+    <Filter Include="source"><UniqueIdentifier>{b221587f-e347-4dcc-970f-cd7f338a58c0}</UniqueIdentifier></Filter>
+    <Filter Include="source\ai"><UniqueIdentifier>{668d4c40-ec42-41e9-bf21-c44c34483dac}</UniqueIdentifier></Filter>
+    <Filter Include="source\ai\dialogue"><UniqueIdentifier>{145c03c9-e909-4e4e-b881-b94b4e8cd62e}</UniqueIdentifier></Filter>
+    <Filter Include="source\ai\events"><UniqueIdentifier>{99da8dcb-02f3-472e-a8af-b469b9427b1b}</UniqueIdentifier></Filter>
+    <Filter Include="source\ai\profile"><UniqueIdentifier>{3029629b-f71b-4641-af2b-0678cd76abbe}</UniqueIdentifier></Filter>
+    <Filter Include="source\ai\speech"><UniqueIdentifier>{0b33258f-8a4d-426c-9e62-dcaef430b8d7}</UniqueIdentifier></Filter>
+    <Filter Include="source\ai\subtitle"><UniqueIdentifier>{00a56ff3-48f2-445c-8eb5-332c991842d3}</UniqueIdentifier></Filter>
+    <Filter Include="source\audio"><UniqueIdentifier>{f2a8763e-cc9e-48c4-8854-12742c5803e8}</UniqueIdentifier></Filter>
+    <Filter Include="source\editor"><UniqueIdentifier>{b19e36fe-6bbc-4d6a-ad28-2c8cb4ca9c6f}</UniqueIdentifier></Filter>
+    <Filter Include="source\editor\graphicsLab"><UniqueIdentifier>{09234862-9395-484a-b78a-f9964a69bd24}</UniqueIdentifier></Filter>
+    <Filter Include="source\editor\preview"><UniqueIdentifier>{7c7c41a5-9a52-4c68-b871-d35e8411f11d}</UniqueIdentifier></Filter>
+    <Filter Include="source\framework"><UniqueIdentifier>{cf55b67d-705a-4b2c-84dc-e7e5303d63cf}</UniqueIdentifier></Filter>
+    <Filter Include="source\gameplay"><UniqueIdentifier>{b67d8bbb-c324-4cf3-9127-2311691588bd}</UniqueIdentifier></Filter>
+    <Filter Include="source\graphics"><UniqueIdentifier>{a65d7959-f92a-4ef7-bd6c-22fa83db6158}</UniqueIdentifier></Filter>
+    <Filter Include="source\graphics\animation"><UniqueIdentifier>{6763de6a-55e6-41e1-84c5-7786d2ba0f13}</UniqueIdentifier></Filter>
+    <Filter Include="source\graphics\effects"><UniqueIdentifier>{4aa72b6b-6b8a-4aed-8ccb-707d543b862b}</UniqueIdentifier></Filter>
+    <Filter Include="source\graphics\toon"><UniqueIdentifier>{7eb97ca4-e34a-4541-8571-25e114b9c15d}</UniqueIdentifier></Filter>
+    <Filter Include="source\heroine"><UniqueIdentifier>{d5c06ba3-c4db-446b-8869-c574fed86c15}</UniqueIdentifier></Filter>
+    <Filter Include="source\planetarium"><UniqueIdentifier>{d63b3024-7921-4232-a82b-06f09e3236d6}</UniqueIdentifier></Filter>
+    <Filter Include="source\scenes"><UniqueIdentifier>{7e5c824b-5986-4826-9c19-28e537da8f08}</UniqueIdentifier></Filter>
+    <Filter Include="source\title"><UniqueIdentifier>{9e648e52-265d-4d2a-a350-03aa1724ca82}</UniqueIdentifier></Filter>
+    <Filter Include="source\world"><UniqueIdentifier>{299a86dd-f4dd-47fd-a1a1-4ce0e3b95439}</UniqueIdentifier></Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="main.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="SceneAudio.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="SceneEditor.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="Scenery.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="RuralShadow.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="RuralPost.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="Vegetation.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="RuralWildlife.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="RuralSkyLife.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="RuralTrees.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="manager.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="renderer.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Polygon2D.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="field.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Camera.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="modelRenderer.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="PreviewCamera.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="PreviewPanel.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="PreviewScene.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="PreviewTimeline.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ActionFile.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ActionSequence.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="constellation.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="planetarium.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Player.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="input.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Enemy.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ToonPanel.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ToonPreset.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ToonShader.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="imgui\imgui.cpp">
-      <Filter>Dear ImGui</Filter>
-    </ClCompile>
-    <ClCompile Include="imgui\imgui_draw.cpp">
-      <Filter>Dear ImGui</Filter>
-    </ClCompile>
-    <ClCompile Include="imgui\imgui_tables.cpp">
-      <Filter>Dear ImGui</Filter>
-    </ClCompile>
-    <ClCompile Include="imgui\imgui_widgets.cpp">
-      <Filter>Dear ImGui</Filter>
-    </ClCompile>
-    <ClCompile Include="imgui\imgui_impl_dx11.cpp">
-      <Filter>Dear ImGui</Filter>
-    </ClCompile>
-    <ClCompile Include="imgui\imgui_impl_win32.cpp">
-      <Filter>Dear ImGui</Filter>
-    </ClCompile>
-    <ClCompile Include="Tree.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <!-- Graphics Lab のソース・ヘッダー・シェーダー分類 担当:ozawa souma        日付:2026/11/28 -->
-    <ClCompile Include="GraphicsLabGeometry.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="GraphicsLab.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Grass.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Explosion.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="SkyDome.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Box.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Collision.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Particle.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Game.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Scene.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="TitleEditor.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="TitleSettings.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="TitleTrain.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="TitleLandscape.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="TitleLandscapeGround.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="TitleLandscapeLayout.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="Title.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Result.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="audio.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Shadow.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="animationModel.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="MeshField.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Wave.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="main.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="SceneAudio.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="SceneEditor.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="Scenery.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="RuralShadow.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="LabLightSettings.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="LabLightPanel.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="RuralPost.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="Vegetation.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="RuralWildlife.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="RuralSkyLife.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="RuralTrees.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="LabSurfaceTexture.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="TextureMipmaps.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="manager.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="renderer.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Vector3.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Polygon2D.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="DirectXTex\DirectXTex.h">
-      <Filter>DirectXTex</Filter>
-    </ClInclude>
-    <ClInclude Include="field.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Camera.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="GameObject.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="component.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="modelRenderer.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="PreviewCamera.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="PreviewPanel.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="PreviewScene.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="PreviewTimeline.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="ActionFile.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="ActionSequence.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="constellation.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="planetarium.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Player.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="input.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Enemy.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="ToonPanel.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="ToonPreset.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="ToonShader.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="imgui\imconfig.h">
-      <Filter>Dear ImGui</Filter>
-    </ClInclude>
-    <ClInclude Include="imgui\imgui.h">
-      <Filter>Dear ImGui</Filter>
-    </ClInclude>
-    <ClInclude Include="imgui\imgui_internal.h">
-      <Filter>Dear ImGui</Filter>
-    </ClInclude>
-    <ClInclude Include="imgui\imstb_rectpack.h">
-      <Filter>Dear ImGui</Filter>
-    </ClInclude>
-    <ClInclude Include="imgui\imstb_textedit.h">
-      <Filter>Dear ImGui</Filter>
-    </ClInclude>
-    <ClInclude Include="imgui\imstb_truetype.h">
-      <Filter>Dear ImGui</Filter>
-    </ClInclude>
-    <ClInclude Include="imgui\imgui_impl_dx11.h">
-      <Filter>Dear ImGui</Filter>
-    </ClInclude>
-    <ClInclude Include="imgui\imgui_impl_win32.h">
-      <Filter>Dear ImGui</Filter>
-    </ClInclude>
-    <ClInclude Include="Tree.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="GraphicsLabGeometry.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="GraphicsLab.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Grass.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Explosion.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="SkyDome.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Box.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Collision.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Particle.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Game.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Scene.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="TitleSettings.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="TitleTrain.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="TitleLandscape.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="TitleMountainSettings.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="TitleShadowSettings.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="TitleShadow.h"><Filter>Header Files</Filter></ClInclude>
-    <ClCompile Include="TitleShadow.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="TitleLandscapeGround.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="TitleLandscapeLayout.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="Title.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Result.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="audio.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Shadow.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="animationModel.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="MorphTarget.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="MeshField.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Wave.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="shader\GraphicsLab.hlsl">
-      <Filter>Shader</Filter>
-    </None>
-    <None Include="shader\CharacterLighting.hlsli">
-      <Filter>Shader</Filter>
-    </None>
-    <None Include="shader\RuralLighting.hlsli"><Filter>Shader</Filter></None>
-    <None Include="shader\SurfaceLighting.hlsli"><Filter>Shader</Filter></None>
-    <None Include="shader\TreeLighting.hlsli"><Filter>Shader</Filter></None>
-    <None Include="shader\StationRoad.hlsli"><Filter>Shader</Filter></None>
-    <FxCompile Include="shader\RuralShadowPS.hlsl"><Filter>Shader</Filter></FxCompile>
-    <None Include="shader\LabLighting.hlsli">
-      <Filter>Shader</Filter>
-    </None>
-    <None Include="shader\planetariumLight.hlsli">
-      <Filter>Shader</Filter>
-    </None>
-    <None Include="shader\SkyFrame.hlsli"><Filter>Shader</Filter></None>
-    <None Include="shader\SkyColor.hlsli"><Filter>Shader</Filter></None>
-    <None Include="shader\SummerClouds.hlsli"><Filter>Shader</Filter></None>
-    <None Include="shader\foliageWind.hlsli">
-      <Filter>Shader</Filter>
-    </None>
-    <None Include="shader\toonCommon.hlsli">
-      <Filter>Shader</Filter>
-    </None>
-    <None Include="shader\WaterCommon.hlsli">
-      <Filter>Shader</Filter>
-    </None>
-    <None Include="imgui\LICENSE.txt">
-      <Filter>Dear ImGui</Filter>
-    </None>
-    <FxCompile Include="shader\toonVS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\hitFlashPS.hlsl"><Filter>Shader</Filter></FxCompile>
-    <FxCompile Include="shader\toonPS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\planetariumVS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\planetariumPS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\common.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\unlitTexturePS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\SkyDomePS.hlsl"><Filter>Shader</Filter></FxCompile>
-    <FxCompile Include="shader\SkyDomeVS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\unlitTextureVS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\litTextureVS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\litInstancedVS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\litTexturePS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\FieldPS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\FieldVS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\WavePS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\WaveVS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\grassPS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="shader\grassVS.hlsl">
-      <Filter>Shader</Filter>
-    </FxCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="DirectXTex\DirectXTex.inl">
-      <Filter>DirectXTex</Filter>
-    </None>
-  </ItemGroup>
-  <ItemGroup>
-    <Library Include="DirectXTex\DirectXTex_Debug.lib">
-      <Filter>DirectXTex</Filter>
-    </Library>
-    <Library Include="DirectXTex\DirectXTex_Release.lib">
-      <Filter>DirectXTex</Filter>
-    </Library>
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="TitleAtmosphere.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="TitleAtmosphereResources.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="TitleAtmosphere.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="TitleAtmosphereSettings.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="TitleAtmosphereFrame.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="TitleAtmosphereState.h"><Filter>Header Files</Filter></ClInclude>
-    <None Include="shader\TitleAtmosphereCommon.hlsli" />
-    <None Include="shader\TitleShafts.hlsl" />
-    <None Include="shader\TitleDust.hlsl" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="TitleTrainMotion.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClInclude Include="TitleTrainMotion.h"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="TitleTrainMotionSettings.h"><Filter>Header Files</Filter></ClInclude>
+    <ClCompile Include="source\heroine\HeroineSkirt.cpp"><Filter>source\heroine</Filter></ClCompile>
+    <ClInclude Include="source\heroine\HeroineSkirt.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClCompile Include="source\ai\speech\SpeechSession.cpp"><Filter>source\ai\speech</Filter></ClCompile>
+    <ClCompile Include="source\ai\speech\SpeechWave.cpp"><Filter>source\ai\speech</Filter></ClCompile>
+    <ClCompile Include="source\ai\speech\SpeechPlayback.cpp"><Filter>source\ai\speech</Filter></ClCompile>
+    <ClCompile Include="source\ai\speech\SpeechPanel.cpp"><Filter>source\ai\speech</Filter></ClCompile>
+    <ClInclude Include="source\ai\speech\SpeechSession.h"><Filter>source\ai\speech</Filter></ClInclude>
+    <ClInclude Include="source\ai\speech\SpeechPlayback.h"><Filter>source\ai\speech</Filter></ClInclude>
+    <ClInclude Include="source\ai\speech\SpeechPanel.h"><Filter>source\ai\speech</Filter></ClInclude>
+    <ClCompile Include="source\ai\events\ConversationEvent.cpp"><Filter>source\ai\events</Filter></ClCompile>
+    <ClCompile Include="source\ai\events\EventPanel.cpp"><Filter>source\ai\events</Filter></ClCompile>
+    <ClInclude Include="source\ai\events\ConversationEvent.h"><Filter>source\ai\events</Filter></ClInclude>
+    <ClInclude Include="source\ai\events\EventPanel.h"><Filter>source\ai\events</Filter></ClInclude>
+    <ClCompile Include="source\ai\profile\ProfilePanel.cpp"><Filter>source\ai\profile</Filter></ClCompile>
+    <ClInclude Include="source\ai\profile\ProfilePanel.h"><Filter>source\ai\profile</Filter></ClInclude>
+    <ClCompile Include="source\ai\profile\HeroineProfile.cpp"><Filter>source\ai\profile</Filter></ClCompile>
+    <ClInclude Include="source\ai\profile\HeroineProfile.h"><Filter>source\ai\profile</Filter></ClInclude>
+    <ClCompile Include="source\ai\dialogue\GestureRequest.cpp"><Filter>source\ai\dialogue</Filter></ClCompile>
+    <ClInclude Include="source\ai\dialogue\GestureRequest.h"><Filter>source\ai\dialogue</Filter></ClInclude>
+    <ClCompile Include="source\heroine\HeroineGesturePanel.cpp"><Filter>source\heroine</Filter></ClCompile>
+    <ClInclude Include="source\heroine\HeroineGesturePanel.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClCompile Include="source\heroine\HeroineGesture.cpp"><Filter>source\heroine</Filter></ClCompile>
+    <ClInclude Include="source\heroine\HeroineGesture.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClCompile Include="source\heroine\HeroineModelPanel.cpp"><Filter>source\heroine</Filter></ClCompile>
+    <ClInclude Include="source\heroine\HeroineModelPanel.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClCompile Include="source\heroine\HeroineExpressionPanel.cpp"><Filter>source\heroine</Filter></ClCompile>
+    <ClInclude Include="source\heroine\HeroineExpressionPanel.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClCompile Include="source\heroine\HeroineExpression.cpp"><Filter>source\heroine</Filter></ClCompile>
+    <ClInclude Include="source\heroine\HeroineExpression.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClCompile Include="source\ai\subtitle\SubtitlePanel.cpp"><Filter>source\ai\subtitle</Filter></ClCompile>
+    <ClInclude Include="source\ai\subtitle\SubtitlePanel.h"><Filter>source\ai\subtitle</Filter></ClInclude>
+    <ClCompile Include="source\ai\subtitle\SubtitleLayout.cpp"><Filter>source\ai\subtitle</Filter></ClCompile>
+    <ClInclude Include="source\ai\subtitle\SubtitleLayout.h"><Filter>source\ai\subtitle</Filter></ClInclude>
+    <ClCompile Include="source\ai\dialogue\DialogueProtocol.cpp"><Filter>source\ai\dialogue</Filter></ClCompile>
+    <ClCompile Include="source\ai\dialogue\OllamaClient.cpp"><Filter>source\ai\dialogue</Filter></ClCompile>
+    <ClCompile Include="source\ai\dialogue\DialogueSession.cpp"><Filter>source\ai\dialogue</Filter></ClCompile>
+    <ClCompile Include="source\ai\dialogue\DialoguePanel.cpp"><Filter>source\ai\dialogue</Filter></ClCompile>
+    <ClCompile Include="source\heroine\HeroineConversation.cpp"><Filter>source\heroine</Filter></ClCompile>
+    <ClInclude Include="source\ai\dialogue\DialogueTypes.h"><Filter>source\ai\dialogue</Filter></ClInclude>
+    <ClInclude Include="source\ai\dialogue\DialogueProtocol.h"><Filter>source\ai\dialogue</Filter></ClInclude>
+    <ClInclude Include="source\ai\dialogue\OllamaClient.h"><Filter>source\ai\dialogue</Filter></ClInclude>
+    <ClInclude Include="source\ai\dialogue\DialogueSession.h"><Filter>source\ai\dialogue</Filter></ClInclude>
+    <ClInclude Include="source\ai\dialogue\DialoguePanel.h"><Filter>source\ai\dialogue</Filter></ClInclude>
+    <ClInclude Include="source\heroine\HeroineConversation.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClCompile Include="source\heroine\Heroine.cpp"><Filter>source\heroine</Filter></ClCompile>
+    <ClCompile Include="source\heroine\HeroineMovement.cpp"><Filter>source\heroine</Filter></ClCompile>
+    <ClCompile Include="source\heroine\HeroineLookAt.cpp"><Filter>source\heroine</Filter></ClCompile>
+    <ClInclude Include="source\heroine\HeroineLookAt.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClInclude Include="source\graphics\animation\BonePoseRotation.h"><Filter>source\graphics\animation</Filter></ClInclude>
+    <ClInclude Include="source\graphics\animation\MorphOverlay.h"><Filter>source\graphics\animation</Filter></ClInclude>
+    <ClCompile Include="source\editor\DebugPanel.cpp"><Filter>source\editor</Filter></ClCompile>
+    <ClInclude Include="source\heroine\HeroineMovement.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClInclude Include="source\editor\DebugPanel.h"><Filter>source\editor</Filter></ClInclude>
+    <ClCompile Include="source\heroine\HeroineAnimationAssets.cpp"><Filter>source\heroine</Filter></ClCompile>
+    <ClInclude Include="source\heroine\Heroine.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClInclude Include="source\heroine\HeroineActionSet.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClInclude Include="source\heroine\HeroineAnimationAssets.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClCompile Include="source\audio\SceneAudio.cpp"><Filter>source\audio</Filter></ClCompile>
+    <ClCompile Include="source\editor\SceneEditor.cpp"><Filter>source\editor</Filter></ClCompile>
+    <ClCompile Include="source\world\Scenery.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClCompile Include="source\world\Vegetation.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClCompile Include="source\world\RuralWildlife.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClCompile Include="source\world\RuralSkyLife.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClCompile Include="source\world\RuralTrees.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClCompile Include="source\graphics\animation\ActionFile.cpp"><Filter>source\graphics\animation</Filter></ClCompile>
+    <ClCompile Include="source\graphics\animation\ActionSequence.cpp"><Filter>source\graphics\animation</Filter></ClCompile>
+    <ClCompile Include="source\graphics\animation\animationModel.cpp"><Filter>source\graphics\animation</Filter></ClCompile>
+    <ClCompile Include="source\audio\audio.cpp"><Filter>source\audio</Filter></ClCompile>
+    <ClCompile Include="source\gameplay\Box.cpp"><Filter>source\gameplay</Filter></ClCompile>
+    <ClCompile Include="source\gameplay\Camera.cpp"><Filter>source\gameplay</Filter></ClCompile>
+    <ClCompile Include="source\framework\Collision.cpp"><Filter>source\framework</Filter></ClCompile>
+    <ClCompile Include="source\gameplay\Enemy.cpp"><Filter>source\gameplay</Filter></ClCompile>
+    <ClCompile Include="source\graphics\effects\Explosion.cpp"><Filter>source\graphics\effects</Filter></ClCompile>
+    <ClCompile Include="source\world\field.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClCompile Include="source\scenes\Game.cpp"><Filter>source\scenes</Filter></ClCompile>
+    <ClCompile Include="source\world\Grass.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClCompile Include="source\editor\graphicsLab\GraphicsLab.cpp"><Filter>source\editor\graphicsLab</Filter></ClCompile>
+    <ClCompile Include="source\graphics\RuralShadow.cpp"><Filter>source\graphics</Filter></ClCompile>
+    <ClCompile Include="source\graphics\RuralPost.cpp"><Filter>source\graphics</Filter></ClCompile>
+    <ClCompile Include="source\editor\graphicsLab\GraphicsLabGeometry.cpp"><Filter>source\editor\graphicsLab</Filter></ClCompile>
+    <ClCompile Include="source\framework\input.cpp"><Filter>source\framework</Filter></ClCompile>
+    <ClCompile Include="source\main.cpp"><Filter>source</Filter></ClCompile>
+    <ClCompile Include="source\framework\manager.cpp"><Filter>source\framework</Filter></ClCompile>
+    <ClCompile Include="source\world\MeshField.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClCompile Include="source\graphics\modelRenderer.cpp"><Filter>source\graphics</Filter></ClCompile>
+    <ClCompile Include="source\graphics\effects\Particle.cpp"><Filter>source\graphics\effects</Filter></ClCompile>
+    <ClCompile Include="source\planetarium\constellation.cpp"><Filter>source\planetarium</Filter></ClCompile>
+    <ClCompile Include="source\planetarium\planetarium.cpp"><Filter>source\planetarium</Filter></ClCompile>
+    <ClCompile Include="source\gameplay\Player.cpp"><Filter>source\gameplay</Filter></ClCompile>
+    <ClCompile Include="source\editor\preview\PreviewCamera.cpp"><Filter>source\editor\preview</Filter></ClCompile>
+    <ClCompile Include="source\editor\preview\PreviewPanel.cpp"><Filter>source\editor\preview</Filter></ClCompile>
+    <ClCompile Include="source\editor\preview\PreviewScene.cpp"><Filter>source\editor\preview</Filter></ClCompile>
+    <ClCompile Include="source\editor\preview\PreviewTimeline.cpp"><Filter>source\editor\preview</Filter></ClCompile>
+    <ClCompile Include="source\graphics\Polygon2D.cpp"><Filter>source\graphics</Filter></ClCompile>
+    <ClCompile Include="source\graphics\renderer.cpp"><Filter>source\graphics</Filter></ClCompile>
+    <ClCompile Include="source\scenes\Result.cpp"><Filter>source\scenes</Filter></ClCompile>
+    <ClCompile Include="source\framework\Scene.cpp"><Filter>source\framework</Filter></ClCompile>
+    <ClCompile Include="source\graphics\effects\Shadow.cpp"><Filter>source\graphics\effects</Filter></ClCompile>
+    <ClCompile Include="source\world\SkyDome.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClCompile Include="source\title\Title.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleEditor.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleSettings.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleTrain.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleLandscape.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleLandscapeGround.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleLandscapeLayout.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClInclude Include="source\title\TitleLandscape.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleMountainSettings.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleShadowSettings.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleShadow.h"><Filter>source\title</Filter></ClInclude>
+    <ClCompile Include="source\title\TitleShadow.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClInclude Include="source\title\TitleLandscapeGround.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleLandscapeLayout.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleSettings.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleTrain.h"><Filter>source\title</Filter></ClInclude>
+    <ClCompile Include="source\editor\ToonPanel.cpp"><Filter>source\editor</Filter></ClCompile>
+    <ClCompile Include="source\graphics\toon\ToonPreset.cpp"><Filter>source\graphics\toon</Filter></ClCompile>
+    <ClCompile Include="source\graphics\toon\ToonShader.cpp"><Filter>source\graphics\toon</Filter></ClCompile>
+    <ClCompile Include="source\world\Tree.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClCompile Include="imgui\imgui.cpp"><Filter>external\imgui</Filter></ClCompile>
+    <ClCompile Include="imgui\imgui_draw.cpp"><Filter>external\imgui</Filter></ClCompile>
+    <ClCompile Include="imgui\imgui_tables.cpp"><Filter>external\imgui</Filter></ClCompile>
+    <ClCompile Include="imgui\imgui_widgets.cpp"><Filter>external\imgui</Filter></ClCompile>
+    <ClCompile Include="imgui\imgui_impl_dx11.cpp"><Filter>external\imgui</Filter></ClCompile>
+    <ClCompile Include="imgui\imgui_impl_win32.cpp"><Filter>external\imgui</Filter></ClCompile>
+    <ClCompile Include="source\world\Wave.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClInclude Include="source\audio\SceneAudio.h"><Filter>source\audio</Filter></ClInclude>
+    <ClInclude Include="source\editor\SceneEditor.h"><Filter>source\editor</Filter></ClInclude>
+    <ClInclude Include="source\world\Scenery.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\world\Vegetation.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\world\RuralWildlife.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\world\RuralSkyLife.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\world\RuralTrees.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\editor\graphicsLab\LabSurfaceTexture.h"><Filter>source\editor\graphicsLab</Filter></ClInclude>
+    <ClInclude Include="source\graphics\TextureMipmaps.h"><Filter>source\graphics</Filter></ClInclude>
+    <ClInclude Include="source\graphics\animation\ActionFile.h"><Filter>source\graphics\animation</Filter></ClInclude>
+    <ClInclude Include="source\graphics\animation\ActionSequence.h"><Filter>source\graphics\animation</Filter></ClInclude>
+    <ClInclude Include="source\graphics\animation\animationModel.h"><Filter>source\graphics\animation</Filter></ClInclude>
+    <ClInclude Include="source\audio\audio.h"><Filter>source\audio</Filter></ClInclude>
+    <ClInclude Include="source\gameplay\Box.h"><Filter>source\gameplay</Filter></ClInclude>
+    <ClInclude Include="source\gameplay\Camera.h"><Filter>source\gameplay</Filter></ClInclude>
+    <ClInclude Include="source\framework\Collision.h"><Filter>source\framework</Filter></ClInclude>
+    <ClInclude Include="source\framework\component.h"><Filter>source\framework</Filter></ClInclude>
+    <ClInclude Include="DirectXTex\DirectXTex.h"><Filter>external\DirectXTex</Filter></ClInclude>
+    <ClInclude Include="source\gameplay\Enemy.h"><Filter>source\gameplay</Filter></ClInclude>
+    <ClInclude Include="source\graphics\effects\Explosion.h"><Filter>source\graphics\effects</Filter></ClInclude>
+    <ClInclude Include="source\world\field.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\scenes\Game.h"><Filter>source\scenes</Filter></ClInclude>
+    <ClInclude Include="source\framework\GameObject.h"><Filter>source\framework</Filter></ClInclude>
+    <ClInclude Include="source\world\Grass.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\editor\graphicsLab\GraphicsLab.h"><Filter>source\editor\graphicsLab</Filter></ClInclude>
+    <ClInclude Include="source\graphics\RuralShadow.h"><Filter>source\graphics</Filter></ClInclude>
+    <ClInclude Include="source\editor\graphicsLab\LabLightSettings.h"><Filter>source\editor\graphicsLab</Filter></ClInclude>
+    <ClInclude Include="source\editor\graphicsLab\LabLightPanel.h"><Filter>source\editor\graphicsLab</Filter></ClInclude>
+    <ClInclude Include="source\graphics\RuralPost.h"><Filter>source\graphics</Filter></ClInclude>
+    <ClInclude Include="source\editor\graphicsLab\GraphicsLabGeometry.h"><Filter>source\editor\graphicsLab</Filter></ClInclude>
+    <ClInclude Include="source\framework\input.h"><Filter>source\framework</Filter></ClInclude>
+    <ClInclude Include="source\framework\main.h"><Filter>source\framework</Filter></ClInclude>
+    <ClInclude Include="source\framework\manager.h"><Filter>source\framework</Filter></ClInclude>
+    <ClInclude Include="source\world\MeshField.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\graphics\animation\MorphTarget.h"><Filter>source\graphics\animation</Filter></ClInclude>
+    <ClInclude Include="source\graphics\modelRenderer.h"><Filter>source\graphics</Filter></ClInclude>
+    <ClInclude Include="source\graphics\effects\Particle.h"><Filter>source\graphics\effects</Filter></ClInclude>
+    <ClInclude Include="source\planetarium\constellation.h"><Filter>source\planetarium</Filter></ClInclude>
+    <ClInclude Include="source\planetarium\planetarium.h"><Filter>source\planetarium</Filter></ClInclude>
+    <ClInclude Include="source\gameplay\Player.h"><Filter>source\gameplay</Filter></ClInclude>
+    <ClInclude Include="source\editor\preview\PreviewCamera.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\editor\preview\PreviewPanel.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\editor\preview\PreviewScene.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\editor\preview\PreviewTimeline.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\graphics\Polygon2D.h"><Filter>source\graphics</Filter></ClInclude>
+    <ClInclude Include="source\graphics\renderer.h"><Filter>source\graphics</Filter></ClInclude>
+    <ClInclude Include="source\scenes\Result.h"><Filter>source\scenes</Filter></ClInclude>
+    <ClInclude Include="source\framework\Scene.h"><Filter>source\framework</Filter></ClInclude>
+    <ClInclude Include="source\graphics\effects\Shadow.h"><Filter>source\graphics\effects</Filter></ClInclude>
+    <ClInclude Include="source\world\SkyDome.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\title\Title.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\editor\ToonPanel.h"><Filter>source\editor</Filter></ClInclude>
+    <ClInclude Include="source\graphics\toon\ToonPreset.h"><Filter>source\graphics\toon</Filter></ClInclude>
+    <ClInclude Include="source\graphics\toon\ToonShader.h"><Filter>source\graphics\toon</Filter></ClInclude>
+    <ClInclude Include="source\world\Tree.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="imgui\imconfig.h"><Filter>external\imgui</Filter></ClInclude>
+    <ClInclude Include="imgui\imgui.h"><Filter>external\imgui</Filter></ClInclude>
+    <ClInclude Include="imgui\imgui_internal.h"><Filter>external\imgui</Filter></ClInclude>
+    <ClInclude Include="imgui\imstb_rectpack.h"><Filter>external\imgui</Filter></ClInclude>
+    <ClInclude Include="imgui\imstb_textedit.h"><Filter>external\imgui</Filter></ClInclude>
+    <ClInclude Include="imgui\imstb_truetype.h"><Filter>external\imgui</Filter></ClInclude>
+    <ClInclude Include="imgui\imgui_impl_dx11.h"><Filter>external\imgui</Filter></ClInclude>
+    <ClInclude Include="imgui\imgui_impl_win32.h"><Filter>external\imgui</Filter></ClInclude>
+    <ClInclude Include="source\framework\Vector3.h"><Filter>source\framework</Filter></ClInclude>
+    <ClInclude Include="source\world\Wave.h"><Filter>source\world</Filter></ClInclude>
+    <None Include="shader\GraphicsLab.hlsl"><Filter>shader</Filter></None>
+    <None Include="shader\LabLighting.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\RuralLighting.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\SurfaceLighting.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\TreeLighting.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\StationRoad.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\CharacterLighting.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\planetariumLight.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\SkyFrame.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\SkyColor.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\SummerClouds.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\foliageWind.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\WaterCommon.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\toonCommon.hlsli"><Filter>shader</Filter></None>
+    <None Include="imgui\LICENSE.txt"><Filter>external\imgui</Filter></None>
+    <FxCompile Include="shader\common.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\FieldPS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\FieldVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\grassPS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\grassVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\litTexturePS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\RuralShadowPS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\litTextureVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\litInstancedVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\unlitTexturePS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\SkyDomePS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\SkyDomeVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\unlitTextureVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\toonVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\hitFlashPS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\toonPS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\planetariumVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\planetariumPS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\WavePS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\TitleShadowVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\WaveVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <None Include="DirectXTex\DirectXTex.inl"><Filter>external\DirectXTex</Filter></None>
+    <ClCompile Include="source\title\TitleAtmosphere.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleAtmosphereResources.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClInclude Include="source\title\TitleAtmosphere.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleAtmosphereSettings.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleAtmosphereFrame.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleAtmosphereState.h"><Filter>source\title</Filter></ClInclude>
+    <None Include="shader\TitleAtmosphereCommon.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\TitleShafts.hlsl"><Filter>shader</Filter></None>
+    <None Include="shader\TitleDust.hlsl"><Filter>shader</Filter></None>
+    <ClCompile Include="source\title\TitleTrainMotion.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClInclude Include="source\title\TitleTrainMotion.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleTrainMotionSettings.h"><Filter>source\title</Filter></ClInclude>
   </ItemGroup>
 </Project>

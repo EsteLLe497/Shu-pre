@@ -11,222 +11,222 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="HeroineSkirt.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
-    <ClInclude Include="HeroineSkirt.h" />
-    <ClCompile Include="Speech\SpeechSession.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClCompile Include="Speech\SpeechWave.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClCompile Include="Speech\SpeechPlayback.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClCompile Include="Speech\SpeechPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClInclude Include="Speech\SpeechSession.h"></ClInclude>
-    <ClInclude Include="Speech\SpeechPlayback.h"></ClInclude>
-    <ClInclude Include="Speech\SpeechPanel.h"></ClInclude>
-    <ClCompile Include="Dialogue\ConversationEvent.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClCompile Include="Dialogue\EventPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClInclude Include="Dialogue\ConversationEvent.h" />
-    <ClInclude Include="Dialogue\EventPanel.h" />
-    <ClCompile Include="AI\ProfilePanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClInclude Include="AI\ProfilePanel.h" />
+    <ClCompile Include="source\heroine\HeroineSkirt.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
+    <ClInclude Include="source\heroine\HeroineSkirt.h" />
+    <ClCompile Include="source\ai\speech\SpeechSession.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="source\ai\speech\SpeechWave.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="source\ai\speech\SpeechPlayback.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="source\ai\speech\SpeechPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClInclude Include="source\ai\speech\SpeechSession.h"></ClInclude>
+    <ClInclude Include="source\ai\speech\SpeechPlayback.h"></ClInclude>
+    <ClInclude Include="source\ai\speech\SpeechPanel.h"></ClInclude>
+    <ClCompile Include="source\ai\events\ConversationEvent.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="source\ai\events\EventPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClInclude Include="source\ai\events\ConversationEvent.h" />
+    <ClInclude Include="source\ai\events\EventPanel.h" />
+    <ClCompile Include="source\ai\profile\ProfilePanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClInclude Include="source\ai\profile\ProfilePanel.h" />
 
-    <ClCompile Include="AI\HeroineProfile.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClInclude Include="AI\HeroineProfile.h" />
+    <ClCompile Include="source\ai\profile\HeroineProfile.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClInclude Include="source\ai\profile\HeroineProfile.h" />
 
-    <ClCompile Include="AI\GestureRequest.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClInclude Include="AI\GestureRequest.h" />
+    <ClCompile Include="source\ai\dialogue\GestureRequest.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClInclude Include="source\ai\dialogue\GestureRequest.h" />
 
-    <ClCompile Include="HeroineGesturePanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
-    <ClInclude Include="HeroineGesturePanel.h" />
+    <ClCompile Include="source\heroine\HeroineGesturePanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
+    <ClInclude Include="source\heroine\HeroineGesturePanel.h" />
 
-    <ClCompile Include="HeroineGesture.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
-    <ClInclude Include="HeroineGesture.h" />
+    <ClCompile Include="source\heroine\HeroineGesture.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
+    <ClInclude Include="source\heroine\HeroineGesture.h" />
 
-    <ClCompile Include="HeroineModelPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
-    <ClInclude Include="HeroineModelPanel.h" />
+    <ClCompile Include="source\heroine\HeroineModelPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
+    <ClInclude Include="source\heroine\HeroineModelPanel.h" />
 
-    <ClCompile Include="HeroineExpressionPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
-    <ClInclude Include="HeroineExpressionPanel.h" />
+    <ClCompile Include="source\heroine\HeroineExpressionPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
+    <ClInclude Include="source\heroine\HeroineExpressionPanel.h" />
 
-    <ClCompile Include="HeroineExpression.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
-    <ClInclude Include="HeroineExpression.h" />
+    <ClCompile Include="source\heroine\HeroineExpression.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
+    <ClInclude Include="source\heroine\HeroineExpression.h" />
 
-    <ClCompile Include="AI\SubtitlePanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
-    <ClInclude Include="AI\SubtitlePanel.h" />
+    <ClCompile Include="source\ai\subtitle\SubtitlePanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
+    <ClInclude Include="source\ai\subtitle\SubtitlePanel.h" />
 
-    <ClCompile Include="AI\SubtitleLayout.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClInclude Include="AI\SubtitleLayout.h" />
+    <ClCompile Include="source\ai\subtitle\SubtitleLayout.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="source\ai\subtitle\SubtitleLayout.h" />
 
-    <ClCompile Include="AI\DialogueProtocol.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClCompile Include="AI\OllamaClient.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClCompile Include="AI\DialogueSession.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClCompile Include="AI\DialoguePanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClCompile Include="HeroineConversation.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <ClInclude Include="AI\DialogueTypes.h"></ClInclude>
-    <ClInclude Include="AI\DialogueProtocol.h"></ClInclude>
-    <ClInclude Include="AI\OllamaClient.h"></ClInclude>
-    <ClInclude Include="AI\DialogueSession.h"></ClInclude>
-    <ClInclude Include="AI\DialoguePanel.h"></ClInclude>
-    <ClInclude Include="HeroineConversation.h"></ClInclude>
-    <ClCompile Include="Heroine.cpp" />
-    <ClCompile Include="HeroineMovement.cpp" />
-    <ClCompile Include="HeroineLookAt.cpp" />
-    <ClInclude Include="HeroineLookAt.h" />
-    <ClInclude Include="BonePoseRotation.h" />
-    <ClInclude Include="MorphOverlay.h" />
-    <ClCompile Include="DebugPanel.cpp" />
-    <ClInclude Include="HeroineMovement.h" />
-    <ClInclude Include="DebugPanel.h" />
-    <ClCompile Include="HeroineAnimationAssets.cpp" />
-    <ClInclude Include="Heroine.h" />
-    <ClInclude Include="HeroineActionSet.h" />
-    <ClInclude Include="HeroineAnimationAssets.h" />
+    <ClCompile Include="source\ai\dialogue\DialogueProtocol.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="source\ai\dialogue\OllamaClient.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="source\ai\dialogue\DialogueSession.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="source\ai\dialogue\DialoguePanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="source\heroine\HeroineConversation.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClInclude Include="source\ai\dialogue\DialogueTypes.h"></ClInclude>
+    <ClInclude Include="source\ai\dialogue\DialogueProtocol.h"></ClInclude>
+    <ClInclude Include="source\ai\dialogue\OllamaClient.h"></ClInclude>
+    <ClInclude Include="source\ai\dialogue\DialogueSession.h"></ClInclude>
+    <ClInclude Include="source\ai\dialogue\DialoguePanel.h"></ClInclude>
+    <ClInclude Include="source\heroine\HeroineConversation.h"></ClInclude>
+    <ClCompile Include="source\heroine\Heroine.cpp" />
+    <ClCompile Include="source\heroine\HeroineMovement.cpp" />
+    <ClCompile Include="source\heroine\HeroineLookAt.cpp" />
+    <ClInclude Include="source\heroine\HeroineLookAt.h" />
+    <ClInclude Include="source\graphics\animation\BonePoseRotation.h" />
+    <ClInclude Include="source\graphics\animation\MorphOverlay.h" />
+    <ClCompile Include="source\editor\DebugPanel.cpp" />
+    <ClInclude Include="source\heroine\HeroineMovement.h" />
+    <ClInclude Include="source\editor\DebugPanel.h" />
+    <ClCompile Include="source\heroine\HeroineAnimationAssets.cpp" />
+    <ClInclude Include="source\heroine\Heroine.h" />
+    <ClInclude Include="source\heroine\HeroineActionSet.h" />
+    <ClInclude Include="source\heroine\HeroineAnimationAssets.h" />
 
-    <ClCompile Include="SceneAudio.cpp">
+    <ClCompile Include="source\audio\SceneAudio.cpp">
       <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
-    <ClCompile Include="SceneEditor.cpp">
+    <ClCompile Include="source\editor\SceneEditor.cpp">
       <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
-    <ClCompile Include="Scenery.cpp">
-      <LanguageStandard>stdcpp17</LanguageStandard>
-      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-    </ClCompile>
-    <ClCompile Include="Vegetation.cpp">
-      <LanguageStandard>stdcpp17</LanguageStandard>
-    </ClCompile>
-    <ClCompile Include="RuralWildlife.cpp">
-      <LanguageStandard>stdcpp17</LanguageStandard>
-    </ClCompile>
-    <ClCompile Include="RuralSkyLife.cpp">
-      <LanguageStandard>stdcpp17</LanguageStandard>
-    </ClCompile>
-    <ClCompile Include="RuralTrees.cpp">
+    <ClCompile Include="source\world\Scenery.cpp">
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
-    <ClCompile Include="ActionFile.cpp">
+    <ClCompile Include="source\world\Vegetation.cpp">
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <ClCompile Include="source\world\RuralWildlife.cpp">
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <ClCompile Include="source\world\RuralSkyLife.cpp">
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <ClCompile Include="source\world\RuralTrees.cpp">
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClCompile Include="source\graphics\animation\ActionFile.cpp">
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
-    <ClCompile Include="ActionSequence.cpp" />
-    <ClCompile Include="animationModel.cpp" />
-    <ClCompile Include="audio.cpp" />
-    <ClCompile Include="Box.cpp" />
-    <ClCompile Include="Camera.cpp" />
-    <ClCompile Include="Collision.cpp" />
-    <ClCompile Include="Enemy.cpp" />
-    <ClCompile Include="Explosion.cpp" />
-    <ClCompile Include="field.cpp" />
-    <ClCompile Include="Game.cpp" />
-    <ClCompile Include="Grass.cpp" />
+    <ClCompile Include="source\graphics\animation\ActionSequence.cpp" />
+    <ClCompile Include="source\graphics\animation\animationModel.cpp" />
+    <ClCompile Include="source\audio\audio.cpp" />
+    <ClCompile Include="source\gameplay\Box.cpp" />
+    <ClCompile Include="source\gameplay\Camera.cpp" />
+    <ClCompile Include="source\framework\Collision.cpp" />
+    <ClCompile Include="source\gameplay\Enemy.cpp" />
+    <ClCompile Include="source\graphics\effects\Explosion.cpp" />
+    <ClCompile Include="source\world\field.cpp" />
+    <ClCompile Include="source\scenes\Game.cpp" />
+    <ClCompile Include="source\world\Grass.cpp" />
     <!-- Graphics Lab のソース・ヘッダー・シェーダー登録 担当:ozawa souma        日付:2026/11/28 -->
-    <ClCompile Include="GraphicsLab.cpp" />
-    <ClCompile Include="RuralShadow.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClCompile Include="RuralPost.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClCompile Include="GraphicsLabGeometry.cpp" />
-    <ClCompile Include="input.cpp" />
-    <ClCompile Include="main.cpp" />
-    <ClCompile Include="manager.cpp" />
-    <ClCompile Include="MeshField.cpp" />
-    <ClCompile Include="modelRenderer.cpp" />
-    <ClCompile Include="Particle.cpp" />
-    <ClCompile Include="constellation.cpp" />
-    <ClCompile Include="planetarium.cpp" />
-    <ClCompile Include="Player.cpp" />
-    <ClCompile Include="PreviewCamera.cpp" />
-    <ClCompile Include="PreviewPanel.cpp" />
-    <ClCompile Include="PreviewScene.cpp" />
-    <ClCompile Include="PreviewTimeline.cpp" />
-    <ClCompile Include="Polygon2D.cpp" />
-    <ClCompile Include="renderer.cpp" />
-    <ClCompile Include="Result.cpp" />
-    <ClCompile Include="Scene.cpp" />
-    <ClCompile Include="Shadow.cpp" />
-    <ClCompile Include="SkyDome.cpp">
+    <ClCompile Include="source\editor\graphicsLab\GraphicsLab.cpp" />
+    <ClCompile Include="source\graphics\RuralShadow.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\graphics\RuralPost.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\editor\graphicsLab\GraphicsLabGeometry.cpp" />
+    <ClCompile Include="source\framework\input.cpp" />
+    <ClCompile Include="source\main.cpp" />
+    <ClCompile Include="source\framework\manager.cpp" />
+    <ClCompile Include="source\world\MeshField.cpp" />
+    <ClCompile Include="source\graphics\modelRenderer.cpp" />
+    <ClCompile Include="source\graphics\effects\Particle.cpp" />
+    <ClCompile Include="source\planetarium\constellation.cpp" />
+    <ClCompile Include="source\planetarium\planetarium.cpp" />
+    <ClCompile Include="source\gameplay\Player.cpp" />
+    <ClCompile Include="source\editor\preview\PreviewCamera.cpp" />
+    <ClCompile Include="source\editor\preview\PreviewPanel.cpp" />
+    <ClCompile Include="source\editor\preview\PreviewScene.cpp" />
+    <ClCompile Include="source\editor\preview\PreviewTimeline.cpp" />
+    <ClCompile Include="source\graphics\Polygon2D.cpp" />
+    <ClCompile Include="source\graphics\renderer.cpp" />
+    <ClCompile Include="source\scenes\Result.cpp" />
+    <ClCompile Include="source\framework\Scene.cpp" />
+    <ClCompile Include="source\graphics\effects\Shadow.cpp" />
+    <ClCompile Include="source\world\SkyDome.cpp">
       <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
-    <ClCompile Include="Title.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClCompile Include="TitleEditor.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClCompile Include="TitleSettings.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClCompile Include="TitleTrain.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClCompile Include="TitleLandscape.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClCompile Include="TitleLandscapeGround.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClCompile Include="TitleLandscapeLayout.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClInclude Include="TitleLandscape.h" />
-    <ClInclude Include="TitleMountainSettings.h" />
-    <ClInclude Include="TitleShadowSettings.h" />
-    <ClInclude Include="TitleShadow.h" />
-    <ClCompile Include="TitleShadow.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClInclude Include="TitleLandscapeGround.h" />
-    <ClInclude Include="TitleLandscapeLayout.h" />
-    <ClInclude Include="TitleSettings.h" />
-    <ClInclude Include="TitleTrain.h" />
-    <ClCompile Include="ToonPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
-    <ClCompile Include="ToonPreset.cpp" />
-    <ClCompile Include="ToonShader.cpp" />
-    <ClCompile Include="Tree.cpp" />
+    <ClCompile Include="source\title\Title.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleEditor.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleSettings.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleTrain.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleLandscape.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleLandscapeGround.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleLandscapeLayout.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="source\title\TitleLandscape.h" />
+    <ClInclude Include="source\title\TitleMountainSettings.h" />
+    <ClInclude Include="source\title\TitleShadowSettings.h" />
+    <ClInclude Include="source\title\TitleShadow.h" />
+    <ClCompile Include="source\title\TitleShadow.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="source\title\TitleLandscapeGround.h" />
+    <ClInclude Include="source\title\TitleLandscapeLayout.h" />
+    <ClInclude Include="source\title\TitleSettings.h" />
+    <ClInclude Include="source\title\TitleTrain.h" />
+    <ClCompile Include="source\editor\ToonPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
+    <ClCompile Include="source\graphics\toon\ToonPreset.cpp" />
+    <ClCompile Include="source\graphics\toon\ToonShader.cpp" />
+    <ClCompile Include="source\world\Tree.cpp" />
     <ClCompile Include="imgui\imgui.cpp" />
     <ClCompile Include="imgui\imgui_draw.cpp" />
     <ClCompile Include="imgui\imgui_tables.cpp" />
     <ClCompile Include="imgui\imgui_widgets.cpp" />
     <ClCompile Include="imgui\imgui_impl_dx11.cpp" />
     <ClCompile Include="imgui\imgui_impl_win32.cpp" />
-    <ClCompile Include="Wave.cpp" />
+    <ClCompile Include="source\world\Wave.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="SceneAudio.h" />
-    <ClInclude Include="SceneEditor.h" />
-    <ClInclude Include="Scenery.h" />
-    <ClInclude Include="Vegetation.h" />
-    <ClInclude Include="RuralWildlife.h" />
-    <ClInclude Include="RuralSkyLife.h" />
-    <ClInclude Include="RuralTrees.h" />
-    <ClInclude Include="LabSurfaceTexture.h" />
-    <ClInclude Include="TextureMipmaps.h" />
-    <ClInclude Include="ActionFile.h" />
-    <ClInclude Include="ActionSequence.h" />
-    <ClInclude Include="animationModel.h" />
-    <ClInclude Include="audio.h" />
-    <ClInclude Include="Box.h" />
-    <ClInclude Include="Camera.h" />
-    <ClInclude Include="Collision.h" />
-    <ClInclude Include="component.h" />
+    <ClInclude Include="source\audio\SceneAudio.h" />
+    <ClInclude Include="source\editor\SceneEditor.h" />
+    <ClInclude Include="source\world\Scenery.h" />
+    <ClInclude Include="source\world\Vegetation.h" />
+    <ClInclude Include="source\world\RuralWildlife.h" />
+    <ClInclude Include="source\world\RuralSkyLife.h" />
+    <ClInclude Include="source\world\RuralTrees.h" />
+    <ClInclude Include="source\editor\graphicsLab\LabSurfaceTexture.h" />
+    <ClInclude Include="source\graphics\TextureMipmaps.h" />
+    <ClInclude Include="source\graphics\animation\ActionFile.h" />
+    <ClInclude Include="source\graphics\animation\ActionSequence.h" />
+    <ClInclude Include="source\graphics\animation\animationModel.h" />
+    <ClInclude Include="source\audio\audio.h" />
+    <ClInclude Include="source\gameplay\Box.h" />
+    <ClInclude Include="source\gameplay\Camera.h" />
+    <ClInclude Include="source\framework\Collision.h" />
+    <ClInclude Include="source\framework\component.h" />
     <ClInclude Include="DirectXTex\DirectXTex.h" />
-    <ClInclude Include="Enemy.h" />
-    <ClInclude Include="Explosion.h" />
-    <ClInclude Include="field.h" />
-    <ClInclude Include="Game.h" />
-    <ClInclude Include="GameObject.h" />
-    <ClInclude Include="Grass.h" />
-    <ClInclude Include="GraphicsLab.h" />
-    <ClInclude Include="RuralShadow.h" />
-    <ClInclude Include="LabLightSettings.h" />
-    <ClInclude Include="LabLightPanel.h" />
-    <ClInclude Include="RuralPost.h" />
-    <ClInclude Include="GraphicsLabGeometry.h" />
-    <ClInclude Include="input.h" />
-    <ClInclude Include="main.h" />
-    <ClInclude Include="manager.h" />
-    <ClInclude Include="MeshField.h" />
-    <ClInclude Include="MorphTarget.h" />
-    <ClInclude Include="modelRenderer.h" />
-    <ClInclude Include="Particle.h" />
-    <ClInclude Include="constellation.h" />
-    <ClInclude Include="planetarium.h" />
-    <ClInclude Include="Player.h" />
-    <ClInclude Include="PreviewCamera.h" />
-    <ClInclude Include="PreviewPanel.h" />
-    <ClInclude Include="PreviewScene.h" />
-    <ClInclude Include="PreviewTimeline.h" />
-    <ClInclude Include="Polygon2D.h" />
-    <ClInclude Include="renderer.h" />
-    <ClInclude Include="Result.h" />
-    <ClInclude Include="Scene.h" />
-    <ClInclude Include="Shadow.h" />
-    <ClInclude Include="SkyDome.h" />
-    <ClInclude Include="Title.h" />
-    <ClInclude Include="ToonPanel.h" />
-    <ClInclude Include="ToonPreset.h" />
-    <ClInclude Include="ToonShader.h" />
-    <ClInclude Include="Tree.h" />
+    <ClInclude Include="source\gameplay\Enemy.h" />
+    <ClInclude Include="source\graphics\effects\Explosion.h" />
+    <ClInclude Include="source\world\field.h" />
+    <ClInclude Include="source\scenes\Game.h" />
+    <ClInclude Include="source\framework\GameObject.h" />
+    <ClInclude Include="source\world\Grass.h" />
+    <ClInclude Include="source\editor\graphicsLab\GraphicsLab.h" />
+    <ClInclude Include="source\graphics\RuralShadow.h" />
+    <ClInclude Include="source\editor\graphicsLab\LabLightSettings.h" />
+    <ClInclude Include="source\editor\graphicsLab\LabLightPanel.h" />
+    <ClInclude Include="source\graphics\RuralPost.h" />
+    <ClInclude Include="source\editor\graphicsLab\GraphicsLabGeometry.h" />
+    <ClInclude Include="source\framework\input.h" />
+    <ClInclude Include="source\framework\main.h" />
+    <ClInclude Include="source\framework\manager.h" />
+    <ClInclude Include="source\world\MeshField.h" />
+    <ClInclude Include="source\graphics\animation\MorphTarget.h" />
+    <ClInclude Include="source\graphics\modelRenderer.h" />
+    <ClInclude Include="source\graphics\effects\Particle.h" />
+    <ClInclude Include="source\planetarium\constellation.h" />
+    <ClInclude Include="source\planetarium\planetarium.h" />
+    <ClInclude Include="source\gameplay\Player.h" />
+    <ClInclude Include="source\editor\preview\PreviewCamera.h" />
+    <ClInclude Include="source\editor\preview\PreviewPanel.h" />
+    <ClInclude Include="source\editor\preview\PreviewScene.h" />
+    <ClInclude Include="source\editor\preview\PreviewTimeline.h" />
+    <ClInclude Include="source\graphics\Polygon2D.h" />
+    <ClInclude Include="source\graphics\renderer.h" />
+    <ClInclude Include="source\scenes\Result.h" />
+    <ClInclude Include="source\framework\Scene.h" />
+    <ClInclude Include="source\graphics\effects\Shadow.h" />
+    <ClInclude Include="source\world\SkyDome.h" />
+    <ClInclude Include="source\title\Title.h" />
+    <ClInclude Include="source\editor\ToonPanel.h" />
+    <ClInclude Include="source\graphics\toon\ToonPreset.h" />
+    <ClInclude Include="source\graphics\toon\ToonShader.h" />
+    <ClInclude Include="source\world\Tree.h" />
     <ClInclude Include="imgui\imconfig.h" />
     <ClInclude Include="imgui\imgui.h" />
     <ClInclude Include="imgui\imgui_internal.h" />
@@ -235,8 +235,8 @@
     <ClInclude Include="imgui\imstb_truetype.h" />
     <ClInclude Include="imgui\imgui_impl_dx11.h" />
     <ClInclude Include="imgui\imgui_impl_win32.h" />
-    <ClInclude Include="Vector3.h" />
-    <ClInclude Include="Wave.h" />
+    <ClInclude Include="source\framework\Vector3.h" />
+    <ClInclude Include="source\world\Wave.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="shader\GraphicsLab.hlsl" />
@@ -447,6 +447,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)source;$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -460,6 +461,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)source;$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <WarningLevel>Level3</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
@@ -480,19 +482,19 @@
     <Copy SourceFiles="$(ProjectDir)assimp-vc143-mt.dll" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
   </Target>
   <ItemGroup>
-    <ClCompile Include="TitleAtmosphere.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClCompile Include="TitleAtmosphereResources.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClInclude Include="TitleAtmosphere.h"></ClInclude>
-    <ClInclude Include="TitleAtmosphereSettings.h"></ClInclude>
-    <ClInclude Include="TitleAtmosphereFrame.h"></ClInclude>
-    <ClInclude Include="TitleAtmosphereState.h"></ClInclude>
+    <ClCompile Include="source\title\TitleAtmosphere.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleAtmosphereResources.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="source\title\TitleAtmosphere.h"></ClInclude>
+    <ClInclude Include="source\title\TitleAtmosphereSettings.h"></ClInclude>
+    <ClInclude Include="source\title\TitleAtmosphereFrame.h"></ClInclude>
+    <ClInclude Include="source\title\TitleAtmosphereState.h"></ClInclude>
     <None Include="shader\TitleAtmosphereCommon.hlsli" />
     <None Include="shader\TitleShafts.hlsl" />
     <None Include="shader\TitleDust.hlsl" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="TitleTrainMotion.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClInclude Include="TitleTrainMotion.h"></ClInclude>
-    <ClInclude Include="TitleTrainMotionSettings.h"></ClInclude>
+    <ClCompile Include="source\title\TitleTrainMotion.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="source\title\TitleTrainMotion.h"></ClInclude>
+    <ClInclude Include="source\title\TitleTrainMotionSettings.h"></ClInclude>
   </ItemGroup>
 </Project>

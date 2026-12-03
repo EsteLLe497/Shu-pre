@@ -1,4 +1,4 @@
-#include "../AI/HeroineProfile.h"
+#include "ai/profile/HeroineProfile.h"
 #include <winrt/base.h>
 #include <algorithm>
 #include <chrono>

@@ -1,5 +1,27 @@
 # 制作TODO
 
+## ソースの配置
+
+実ファイルとVisual Studioのフィルターは同じ階層です。cppとhは機能ごとに並べています。
+
+| フォルダ | 担当する機能・編集例 |
+|---|---|
+| `source/heroine` | ヒロインの移動、座り動作、表情、仕草、視線、スカート補正 |
+| `source/title` | タイトルの車内、車窓、光芒、ホコリ、揺れ、配置エディタ |
+| `source/ai` | `dialogue`＝AI会話、`events`＝固定会話、`profile`＝人格、`subtitle`＝字幕、`speech`＝音声 |
+| `source/framework` | シーン管理、ゲームオブジェクト、入力、衝突、共通型 |
+| `source/graphics` | 描画基盤、`animation`＝アニメーション、`toon`＝キャラ描画、`effects`＝汎用エフェクト |
+| `source/world` | 田畑、木、地形、空、生き物などの背景 |
+| `source/gameplay`・`source/scenes` | プレイヤー、カメラ、敵・物体と、本編・結果シーン |
+| `source/editor` | 共通エディタ、`preview`＝モデルプレビュー、`graphicsLab`＝描画検証 |
+| `source/audio`・`source/planetarium` | 音声再生基盤・シーン音声と、プラネタリウム |
+| `source/main.cpp` | ウィンドウと起動処理 |
+
+includeは `#include "heroine/Heroine.h"` のように `source` を基準とします。
+素材・シェーダー・外部ライブラリはプロジェクト直下の既存フォルダを利用します。
+例えばタイトルの揺れは `source/title/TitleTrainMotion.cpp`、AIの通信は `source/ai/dialogue/OllamaClient.cpp` から確認できます。
+
+
 ## 保留：会話・音声の高速化
 
 - [ ] Ollama生成・音声合成・再生開始までの所要時間を個別表示。
