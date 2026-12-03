@@ -252,6 +252,7 @@
     <ClInclude Include="RuralSkyLife.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="RuralTrees.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="LabSurfaceTexture.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TextureMipmaps.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="manager.h">
       <Filter>Header Files</Filter>
     </ClInclude>

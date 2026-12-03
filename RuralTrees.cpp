@@ -17,6 +17,19 @@ namespace
     constexpr float barkMaterial = 3.0f;
     constexpr float foliageMaterial = 4.0f;
 
+    std::uint32_t treeSeed(TreeSpecies species, size_t variation)
+    {
+        return static_cast<std::uint32_t>((species == TreeSpecies::keyaki ? 497 : 831) + variation * 353);
+    }
+
+    constexpr TreeDetail detailLevels[] = {TreeDetail::close, TreeDetail::middle, TreeDetail::distant};
+
+    void appendTriangles(const std::vector<VERTEX_3D>& vertices, std::vector<MeshCollider::Triangle>& triangles)
+    {
+        for (size_t i = 0; i + 2 < vertices.size(); i += 3)
+            triangles.push_back({ { vertices[i].Position, vertices[i + 1].Position, vertices[i + 2].Position } });
+    }
+
     bool upload(const std::vector<VERTEX_3D>& vertices, ID3D11Buffer** result, UINT& count)
     {
         if (vertices.empty()) return false;
@@ -36,6 +49,7 @@ std::shared_ptr<RuralTrees::Species> RuralTrees::load(const std::string& path)
     const bool keyaki = path == "asset/maps/rural-town/natural-plane.glb";
     if (!keyaki && path != "asset/maps/rural-town/natural-beech.glb") return {};
     auto species = std::make_shared<Species>();
+    species->type = keyaki ? TreeSpecies::keyaki : TreeSpecies::konara;
     auto* device = Renderer::GetDevice();
     const std::wstring prefix = keyaki ? L"asset/graphics-lab/keyaki" : L"asset/graphics-lab/konara";
     if (!LabSurfaceTexture::load(device, (prefix + L"-bark-color.png").c_str(), true, species->barkColor.GetAddressOf())
@@ -51,14 +65,14 @@ std::shared_ptr<RuralTrees::Species> RuralTrees::load(const std::string& path)
     species->barkRepeat = keyaki ? 0.45f : 0.42f;
     species->barkBump = keyaki ? 0.52f : 0.76f;
 
+    XMVECTOR low = XMVectorZero(), high = XMVectorZero();
     for (size_t index = 0; index < species->variants.size(); ++index)
     {
-        constexpr TreeDetail levels[] = {TreeDetail::close, TreeDetail::middle, TreeDetail::distant};
-        const auto seed = static_cast<std::uint32_t>((keyaki ? 497 : 831) + index * 353);
+        const auto seed = treeSeed(species->type, index);
         for (size_t lod = 0; lod < species->variants[index].size(); ++lod)
         {
             auto& mesh = species->variants[index][lod];
-            const auto tree = buildTree(keyaki ? TreeSpecies::keyaki : TreeSpecies::konara, seed, levels[lod]);
+            const auto tree = buildTree(species->type, seed, detailLevels[lod]);
             if (!upload(tree.bark, mesh.bark.GetAddressOf(), mesh.barkCount)
                 || !upload(tree.foliage, mesh.foliage.GetAddressOf(), mesh.foliageCount))
                 return {};
@@ -69,11 +83,50 @@ std::shared_ptr<RuralTrees::Species> RuralTrees::load(const std::string& path)
                 {
                     species->halfExtents.x = std::max(species->halfExtents.x, std::abs(v.Position.x));
                     species->halfExtents.z = std::max(species->halfExtents.z, std::abs(v.Position.z));
+                    const auto position = XMLoadFloat3(&v.Position);
+                    low = XMVectorMin(low, position);
+                    high = XMVectorMax(high, position);
                 }
             }
         }
     }
+    BoundingBox::CreateFromPoints(species->selectionBounds, low, high);
     return species;
+}
+
+const MeshCollider* RuralTrees::collisionMesh(Species& species, size_t variation)
+{
+    const size_t index = variation % species.colliders.size();
+    auto& collider = species.colliders[index];
+    if (!collider)
+    {
+        const auto tree = buildTree(species.type, treeSeed(species.type, index), TreeDetail::close);
+        std::vector<MeshCollider::Triangle> triangles;
+        triangles.reserve(tree.bark.size() / 3);
+        appendTriangles(tree.bark, triangles);
+        collider = std::make_unique<MeshCollider>();
+        collider->build(std::move(triangles));
+    }
+    return collider->triangles().empty() ? nullptr : collider.get();
+}
+
+const MeshCollider* RuralTrees::selectionMesh(Species& species, size_t variation, int lod)
+{
+    const size_t index = variation % species.variants.size();
+    auto& variants = species.variants[index];
+    const size_t level = static_cast<size_t>(std::clamp(lod, 0, static_cast<int>(variants.size()) - 1));
+    auto& selection = variants[level].selection;
+    if (!selection)
+    {
+        const auto tree = buildTree(species.type, treeSeed(species.type, index), detailLevels[level]);
+        std::vector<MeshCollider::Triangle> triangles;
+        triangles.reserve((tree.bark.size() + tree.foliage.size()) / 3);
+        appendTriangles(tree.bark, triangles);
+        appendTriangles(tree.foliage, triangles);
+        selection = std::make_unique<MeshCollider>();
+        selection->build(std::move(triangles));
+    }
+    return selection->triangles().empty() ? nullptr : selection.get();
 }
 
 RuralTrees::Mesh& RuralTrees::select(Species& species, size_t variation, float distanceSquared, int& lod)

@@ -9,9 +9,17 @@
 #include <wrl/client.h>
 #include "ActionSequence.h"
 #include "assimp/config.h"
+#include "assimp/BaseImporter.h"
+#include "assimp/Importer.hpp"
+#include "assimp/IOStream.hpp"
+#include "assimp/IOSystem.hpp"
+#include "assimp/importerdesc.h"
 #include "assimp/GltfMaterial.h"
 #include "BonePoseRotation.h"
 #include "MorphOverlay.h"
+#include "Collision.h"
+#include "TextureMipmaps.h"
+#include <memory>
 #include <cstring>
 #include <string>
 
@@ -20,6 +28,64 @@
 // =========================================================
 namespace
 {
+    constexpr unsigned int importFlags = aiProcessPreset_TargetRealtime_MaxQuality | aiProcess_ConvertToLeftHanded;
+
+    bool isBinaryGltf2(Assimp::Importer& importer, const char* file)
+    {
+        const char* extension = std::strrchr(file, '.');
+        if (!extension || _stricmp(extension, ".glb") != 0) return false;
+        auto* io = importer.GetIOHandler();
+        auto* stream = io->Open(file, "rb");
+        if (!stream) return false;
+        const unsigned char gltf2[] = { 'g', 'l', 'T', 'F', 2, 0, 0, 0 };
+        unsigned char header[sizeof(gltf2)]{};
+        const bool matches = stream->Read(header, sizeof(header), 1) == 1
+            && std::memcmp(header, gltf2, sizeof(header)) == 0;
+        io->Close(stream);
+        return matches;
+    }
+
+    const aiScene* importStaticScene(const char* file)
+    {
+        Assimp::Importer importer;
+        if (isBinaryGltf2(importer, file))
+        {
+            // The legacy importer throws while probing a valid glTF 2.0 header.
+            const auto index = importer.GetImporterIndex("glb");
+            const auto* info = importer.GetImporterInfo(index);
+            if (info && std::strcmp(info->mName, "glTF Importer") == 0)
+            {
+                auto* legacy = importer.GetImporter(index);
+                if (legacy && importer.UnregisterLoader(legacy) == AI_SUCCESS)
+                    delete legacy;
+            }
+        }
+        // Match the render import, including node transforms and triangle-only geometry.
+        importer.SetPropertyInteger(AI_CONFIG_PP_FD_REMOVE, 1);
+        importer.SetPropertyInteger(AI_CONFIG_PP_SBP_REMOVE, aiPrimitiveType_POINT | aiPrimitiveType_LINE);
+        if (!importer.ReadFile(file, importFlags | aiProcess_PreTransformVertices)) return nullptr;
+        return importer.GetOrphanedScene();
+    }
+
+    bool staticMeshFrame(const aiScene& scene, aiVector3D& center, aiVector3D& size, float& unit)
+    {
+        aiVector3D low(FLT_MAX), high(-FLT_MAX);
+        for (unsigned int m = 0; m < scene.mNumMeshes; ++m)
+        {
+            const auto& mesh = *scene.mMeshes[m];
+            for (unsigned int v = 0; v < mesh.mNumVertices; ++v)
+            {
+                const auto& p = mesh.mVertices[v];
+                low = { std::min(low.x, p.x), std::min(low.y, p.y), std::min(low.z, p.z) };
+                high = { std::max(high.x, p.x), std::max(high.y, p.y), std::max(high.z, p.z) };
+            }
+        }
+        size = high - low;
+        unit = std::max({ size.x, size.y, size.z });
+        center = (low + high) * 0.5f;
+        return std::isfinite(unit) && unit > 0.0f;
+    }
+
     XMFLOAT4 foliageWind(const std::string& file, const std::string& material, float halfHeight)
     {
         // Bend and flutter amplitudes are fractions of the model height.
@@ -303,10 +369,20 @@ void AnimationModel::createTextureView(const DirectX::ScratchImage& image, ID3D1
             source.GetMetadata(), D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0, flags, view);
     };
 
+    const auto& metadata = image.GetMetadata();
+    const bool generateMips = (m_generateTextureMipmaps || linearData) && metadata.mipLevels == 1;
+    if (generateMips && !alphaCutout)
+    {
+        const auto sampleFormat = (m_useCharacterMaterials || linearData)
+            ? MakeLinear(metadata.format) : metadata.format;
+        if (TextureMipmaps::generateOnGpu(Renderer::GetDevice(), Renderer::GetDeviceContext(),
+            image, sampleFormat, !linearData, !linearData, view)) return;
+    }
+
     ScratchImage mipmaps;
     const auto flags = linearData ? TEX_FILTER_BOX
         : TEX_FILTER_BOX | TEX_FILTER_SRGB | TEX_FILTER_SEPARATE_ALPHA;
-    if ((m_generateTextureMipmaps || linearData) && image.GetMetadata().mipLevels == 1
+    if (generateMips
         && SUCCEEDED(GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), flags, 0, mipmaps)))
     {
         // 草や葉を縮小しても、0.5の切り抜きで覆う面積を保つ。担当:ozawa souma        日付:2026/11/29
@@ -354,26 +430,47 @@ void AnimationModel::Load(const char* fileName)
     (void)loaded;
 }
 
+bool AnimationModel::loadStaticCollider(MeshCollider& collider, bool includeFoliage) const
+{
+    const std::unique_ptr<const aiScene, decltype(&aiReleaseImport)> scene(
+        importStaticScene(m_ModelPath.c_str()), aiReleaseImport);
+    aiVector3D center, size;
+    float unit;
+    if (!scene || !scene->mNumMeshes || !staticMeshFrame(*scene, center, size, unit)) return false;
+
+    std::vector<MeshCollider::Triangle> triangles;
+    const auto file = m_ModelPath.substr(m_ModelPath.find_last_of("/\\") + 1);
+    for (unsigned int m = 0; m < scene->mNumMeshes; ++m)
+    {
+        const auto& mesh = *scene->mMeshes[m];
+        aiString material;
+        scene->mMaterials[mesh.mMaterialIndex]->Get(AI_MATKEY_NAME, material);
+        // Wind-driven leaf and grass cards are visual surfaces with transparent holes.
+        if (!includeFoliage && foliageWind(file, material.C_Str(), m_staticHalfExtents.y).w > 0.0f) continue;
+        for (unsigned int i = 0; i < mesh.mNumFaces; ++i)
+        {
+            const auto& face = mesh.mFaces[i];
+            if (face.mNumIndices != 3) continue;
+            MeshCollider::Triangle triangle;
+            for (unsigned int v = 0; v < 3; ++v)
+            {
+                const auto p = (mesh.mVertices[face.mIndices[v]] - center) / unit;
+                triangle.points[v] = { p.x, p.y, p.z };
+            }
+            triangles.push_back(triangle);
+        }
+    }
+    collider.build(std::move(triangles));
+    return !collider.triangles().empty();
+}
+
 bool AnimationModel::tryLoad(const char* fileName, bool staticMesh)
 {
     if (m_AiScene || !m_indexCounts.empty())
         return false;
 
     m_ModelPath = fileName;
-    unsigned int flags = aiProcessPreset_TargetRealtime_MaxQuality | aiProcess_ConvertToLeftHanded;
-    if (staticMesh)
-    {
-        // Degenerate faces in scenery can become line meshes during Assimp's validation pass.
-        // This renderer consumes triangle lists, so discard points and lines on import.
-        auto* options = aiCreatePropertyStore();
-        if (!options) return false;
-        aiSetImportPropertyInteger(options, AI_CONFIG_PP_FD_REMOVE, 1);
-        aiSetImportPropertyInteger(options, AI_CONFIG_PP_SBP_REMOVE, aiPrimitiveType_POINT | aiPrimitiveType_LINE);
-        m_AiScene = aiImportFileExWithProperties(fileName, flags | aiProcess_PreTransformVertices, nullptr, options);
-        aiReleasePropertyStore(options);
-    }
-    else
-        m_AiScene = aiImportFile(fileName, flags);
+    m_AiScene = staticMesh ? importStaticScene(fileName) : aiImportFile(fileName, importFlags);
     if (!m_AiScene)
         return false;
 
@@ -388,21 +485,8 @@ bool AnimationModel::tryLoad(const char* fileName, bool staticMesh)
     float unit = 1.0f;
     if (staticMesh)
     {
-        aiVector3D low(FLT_MAX), high(-FLT_MAX);
-        for (unsigned int m = 0; m < meshCount; ++m)
-        {
-            const auto& mesh = *m_AiScene->mMeshes[m];
-            for (unsigned int v = 0; v < mesh.mNumVertices; ++v)
-            {
-                const auto& p = mesh.mVertices[v];
-                low = { std::min(low.x, p.x), std::min(low.y, p.y), std::min(low.z, p.z) };
-                high = { std::max(high.x, p.x), std::max(high.y, p.y), std::max(high.z, p.z) };
-            }
-        }
-        const auto size = high - low;
-        unit = std::max({ size.x, size.y, size.z });
-        center = (low + high) * 0.5f;
-        if (!std::isfinite(unit) || unit <= 0.0f)
+        aiVector3D size;
+        if (!staticMeshFrame(*m_AiScene, center, size, unit))
         {
             aiReleaseImport(m_AiScene);
             m_AiScene = nullptr;
