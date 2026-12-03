@@ -322,7 +322,8 @@ void ToonPanel::beginFrame()
     // スワップチェーンの解像度は固定。ウィンドウの拡縮に合わせて補正する。
     ImGuiIO& io = ImGui::GetIO();
     if (io.DisplaySize.x > 0.0f && io.DisplaySize.y > 0.0f)
-        io.DisplayFramebufferScale = ImVec2(SCREEN_WIDTH / io.DisplaySize.x, SCREEN_HEIGHT / io.DisplaySize.y);
+        // ウィンドウと描画先でサイズが異なる場合の UI 座標を補正する。 担当:ozawa souma  日付:2026/12/01
+        io.DisplayFramebufferScale = ImVec2(renderWidth() / io.DisplaySize.x, renderHeight() / io.DisplaySize.y);
 
     ImGui::NewFrame();
     if (auto* c = Manager::GetGameObj<HeroineConversation>()) c->pauseVoice(pauseMenuOpen || SceneEditor::isOpen());

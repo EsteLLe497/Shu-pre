@@ -103,6 +103,7 @@ namespace
         {
             return Scenery::selectSurface(*m_model, m_treeInstance, modelWorld(), origin, direction, hit);
         }
+        bool hasFixedShadow() const { return m_model && !m_model->trees && m_model->mesh.windReach() == 0; }
         bool load(const std::string& path, float yaw)
         {
             m_model = Scenery::load(path);
@@ -3288,7 +3289,8 @@ bool SceneEditor::cameraMatrices(Vector3& eye, XMMATRIX& view, XMMATRIX& project
     const float horizontal = orbitDistance * cosf(pitch);
     eye = focus + Vector3{ -sinf(yaw) * horizontal, sinf(pitch) * orbitDistance, -cosf(yaw) * horizontal };
     view = XMMatrixLookAtLH(vec(eye), vec(focus), XMVectorSet(0, 1, 0, 0));
-    projection = XMMatrixPerspectiveFovLH(1.0f, static_cast<float>(SCREEN_WIDTH) / SCREEN_HEIGHT, 0.1f, 450.0f);
+    // 編集カメラも本編と同じ描画先の縦横比に揃える。 担当:ozawa souma  日付:2026/12/01
+    projection = XMMatrixPerspectiveFovLH(1.0f, static_cast<float>(renderWidth()) / renderHeight(), 0.1f, 450.0f);
     return true;
 }
 
@@ -3308,6 +3310,29 @@ void SceneEditor::draw()
     drawAmbientPanel();
     drawMotionPanel();
     viewport();
+}
+
+bool SceneEditor::isShrineFootstepArea(const Vector3& position)
+{
+    // This soundscape belongs to the rural map's approach and handwash spur. 担当:ozawa souma  日付:2026/12/01
+    return isAvailable() && layoutPath == ruralLayoutPath
+        && position.x >= 37.0f && position.x <= 80.0f && fabsf(position.z - 10.0f) <= 9.5f;
+}
+
+bool SceneEditor::isShrineStoneUnderfoot(const Vector3& position)
+{
+    // Use the placed stonework so rotated paving on the handwash spur also changes the sound. 担当:ozawa souma  日付:2026/12/01
+    const auto origin = XMVectorSet(position.x, position.y + 0.42f, position.z, 1.0f);
+    const auto down = XMVectorSet(0, -1, 0, 0);
+    return std::any_of(entries.begin(), entries.end(), [&](const Entry& entry)
+    {
+        const auto& asset = entry.placement.asset;
+        if (asset != "asset/maps/rural-town/shrine-approach-paving.obj"
+            && asset != "asset/maps/rural-town/shrine-stone-steps.obj")
+            return false;
+        float distance = 0.0f;
+        return rayHit(bounds(entry), origin, down, distance) && distance <= 0.84f;
+    });
 }
 
 void SceneEditor::updatePhysics(float dt)
@@ -3347,12 +3372,29 @@ void SceneEditor::drawVegetation(const Vector3& eye)
 }
 
 // 配置済みの樹木や建物を、通常描画と同じ姿勢で影に描く。担当:ozawa souma        日付:2026/11/29
-void SceneEditor::drawShadowCasters()
+bool SceneEditor::hasDynamicShadowCasters()
+{
+    return std::any_of(entries.begin(), entries.end(), [](const auto& entry) {
+        return entry.placement.kind == Kind::Model && entry.placement.gravity && !entry.object->usesAlphaBlend();
+    });
+}
+
+void SceneEditor::drawShadowCasters(ShadowCasters casters)
 {
     for (const auto& entry : entries)
     {
-        if (entry.placement.kind == Kind::Model && !entry.object->usesAlphaBlend())
-            entry.object->Draw();
+        if (entry.placement.kind != Kind::Model || entry.object->usesAlphaBlend()) continue;
+        if (casters == ShadowCasters::baked || casters == ShadowCasters::dynamic)
+        {
+            if (entry.placement.gravity != (casters == ShadowCasters::dynamic)) continue;
+        }
+        else if (casters != ShadowCasters::all)
+        {
+            const auto* prop = static_cast<const StaticProp*>(entry.object);
+            const bool fixed = !entry.placement.gravity && prop->hasFixedShadow();
+            if (fixed != (casters == ShadowCasters::fixed)) continue;
+        }
+        entry.object->Draw();
     }
 }
 

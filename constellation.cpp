@@ -104,7 +104,8 @@ void constellation::project(FXMMATRIX viewProjection, XMFLOAT3 center, float rad
     const auto base = XMLoadFloat3(&center);
     const auto forward = XMVectorSet(sinf(yaw), 0, cosf(yaw), 0);
     const auto right = XMVectorSet(cosf(yaw), 0, -sinf(yaw), 0);
-    constexpr XMFLOAT2 reticle{ SCREEN_WIDTH * 0.5f, SCREEN_HEIGHT * 0.5f };
+    // 照準と星の投影座標は実際の描画サイズを基準にする。 担当:ozawa souma  日付:2026/12/01
+    const XMFLOAT2 reticle{ renderWidth() * 0.5f, renderHeight() * 0.5f };
     const auto includePoint = [&](float x, float y) {
         data.bounds.x = std::min(data.bounds.x, x - 32.0f);
         data.bounds.y = std::min(data.bounds.y, y - 32.0f);
@@ -128,8 +129,8 @@ void constellation::project(FXMMATRIX viewProjection, XMFLOAT3 center, float rad
             continue;
 
         auto& star = data.stars[i];
-        star = { (clip.x / clip.w + 1.0f) * 0.5f * SCREEN_WIDTH,
-            (1.0f - clip.y / clip.w) * 0.5f * SCREEN_HEIGHT, 1.0f, 0.0f };
+        star = { (clip.x / clip.w + 1.0f) * 0.5f * renderWidth(),
+            (1.0f - clip.y / clip.w) * 0.5f * renderHeight(), 1.0f, 0.0f };
         includePoint(star.x, star.y);
         const float dx = reticle.x - star.x;
         const float dy = reticle.y - star.y;

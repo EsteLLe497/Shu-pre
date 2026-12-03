@@ -148,7 +148,8 @@ void Manager::Update(float frameSeconds)
 {
 	// •`‰æ•‰‰×‚É‚æ‚éÄ¶‚Ì’x‚ê‚ð–h‚¬A’·‚¢’†’f‚©‚ç‚Ì•œ‹A‚Å‚Í‹}‚É”ò‚Î‚³‚È‚¢B
 	m_animationDeltaSeconds = fminf(frameSeconds, 0.1f);
-	float dt = 1.0f / 60.0f;
+	// ŠeXV‚ÅƒtƒŒ[ƒ€ŽžŠÔ‚ÌãŒÀ‚ð‹¤’Ê‚É‚·‚éB ’S“–:ozawa souma  “ú•t:2026/12/01
+	const float dt = m_animationDeltaSeconds;
 	SceneEditor::processPlayMode();
 	Input::Update(!ToonPanel::isOpen());
     if (ToonPanel::isPauseMenuOpen()) return;
@@ -217,6 +218,7 @@ void Manager::Draw()
     planetarium::bindLighting(lightPlayer ? lightPlayer->GetPosition() : Vector3(0.0f, 0.0f, 0.0f));
 	Camera* camera = GetGameObj<Camera>();
 	const bool editing = SceneEditor::isOpen();
+    if (editing) RuralShadow::invalidateShrineBake();
     const bool showToonPanel = ToonPanel::isOpen();
     if (editing) ToonPanel::beginFrame();
 	else if (showToonPanel)
@@ -251,10 +253,11 @@ void Manager::Draw()
             Scenery::begin(camera->GetViewMatrix(), camera->projectionMatrix(),
                 ToonPanel::isPauseMenuOpen() ? 0.0f : m_animationDeltaSeconds);
             // ‹ó‚Ì‘¾—z‚Æ“¯‚¶•ûŒü‚©‚çA’Êí•`‰æ‚Ì‘O‚É‰e‚ð•`‚­B’S“–:ozawa souma        “ú•t:2026/11/29
-            if (sky && sky->clock().lighting.shadows && sky->clock().summerSun > 0.0f && SceneEditor::isAvailable())
-                RuralShadow::draw(camera->renderPosition(), sun, camera->GetViewMatrix(), camera->projectionMatrix(),
-                    sky->clock().lighting, postFrame);
-            RuralPost::bindCamera(camera->GetViewMatrix(), camera->projectionMatrix());
+            // ‰e‚Ì•ûŽ®‚É‡‚í‚¹‚Ä–Ø˜R‚ê“ú‚Ì•`‰æ‚àØ‚è‘Ö‚¦‚éB ’S“–:ozawa souma  “ú•t:2026/12/01
+            const bool bakedShrine = sky && sky->clock().lighting.shadows && sky->clock().summerSun > 0.0f
+                && SceneEditor::isAvailable() && RuralShadow::draw(camera->renderPosition(), sun,
+                    camera->GetViewMatrix(), camera->projectionMatrix(), sky->clock().lighting, postFrame);
+            RuralPost::bindCamera(camera->GetViewMatrix(), camera->projectionMatrix(), bakedShrine);
         }
         if (layer == 2)
         {

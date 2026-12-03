@@ -37,7 +37,8 @@ inline LabLightSettings makeRuralSummerLighting()
     settings.pitch = 49.0f;
     settings.sun[1] = 0.94f;
     settings.sun[2] = 0.84f;
-    settings.sunPower = 5.9f;
+    // Keep clear summer colors while reducing direct-light highlights and sky glare. 担当:ozawa souma  日付:2026/12/01
+    settings.sunPower = 4.8f;
     settings.ambientPower = 0.50f;
     settings.shadowStrength = 0.92f;
     settings.shadowSoftness = 1.0f;
@@ -47,17 +48,18 @@ inline LabLightSettings makeRuralSummerLighting()
     settings.fogStart = 52.0f;
     settings.fogDensity = 0.0028f;
     settings.hazeFalloff = 0.037f;
-    settings.hazeSun = 0.56f;
+    settings.hazeSun = 0.46f;
     settings.hazeBrightness = 0.91f;
     settings.exposure = -0.45f;
     settings.saturation = 0.94f;
     settings.contrast = 1.16f;
-    settings.bloomStrength = 0.14f;
+    settings.bloomStrength = 0.095f;
     settings.bloomThreshold = 1.18f;
     settings.splitTone = 0.44f;
     settings.vignette = 0.14f;
     settings.olive = 0.08f;
-    settings.groveStrength = 0.40f;
+    // Keep the live shafts subtle so the canopy retains its contrast against blue sky. 担当:ozawa souma  日付:2026/12/01
+    settings.groveStrength = 0.24f;
     return settings;
 }
 

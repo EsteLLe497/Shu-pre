@@ -107,10 +107,11 @@ void PreviewCamera::reset()
 // =========================================================
 // 注視点と距離からビュー・投影を設定する
 // =========================================================
+// プレビューの投影には選択された描画サイズを使う。 担当:ozawa souma  日付:2026/12/01
 XMMATRIX PreviewCamera::projection()
 {
     return XMMatrixPerspectiveFovLH(verticalFov,
-        static_cast<float>(SCREEN_WIDTH) / SCREEN_HEIGHT, 0.1f, 100.0f);
+        static_cast<float>(renderWidth()) / renderHeight(), 0.1f, 100.0f);
 }
 
 XMMATRIX PreviewCamera::bind(const XMFLOAT3& targetOffset) const

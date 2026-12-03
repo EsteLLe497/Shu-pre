@@ -13,11 +13,34 @@ map_Kd wood.jpg
 newmtl shrinePlaster
 Kd .70 .68 .55
 
+# The hall uses lighter wood and plaster to retain detail under its deep eaves.
+newmtl hallDarkWood
+Kd .58 .43 .31
+map_Kd wood.jpg
+
+newmtl hallTimber
+Kd .79 .60 .43
+map_Kd wood.jpg
+
+newmtl hallCedar
+Kd .82 .63 .46
+map_Kd wood.jpg
+
+newmtl hallPlaster
+Kd .85 .83 .71
+
 newmtl shrineLacquer
 Kd .55 .19 .10
 
 newmtl shrineVermilion
 Kd .66 .27 .13
+
+# Torii lacquer stays legible in the shaded entrance.
+newmtl toriiVermilion
+Kd .93 .32 .16
+
+newmtl toriiLacquer
+Kd .84 .24 .13
 
 newmtl shrineCopper
 Kd .31 .42 .37
@@ -65,3 +88,51 @@ Kd .19 .34 .13
 
 newmtl fernLight
 Kd .36 .54 .19
+
+# Timber, bark roof, retaining stone and the haiden bell. 担当:ozawa souma  日付:2026/12/01
+
+newmtl shrinePlinthStone
+Kd .52 .51 .46
+map_Kd valley-weathered-stone.png
+
+newmtl shrineSanctuaryDoor
+Kd .55 .33 .20
+map_Kd wood.jpg
+
+newmtl shrineBarkRoof
+Kd .35 .28 .21
+map_Kd wood.jpg
+
+newmtl shrineBarkRoofWarm
+Kd .42 .33 .24
+map_Kd wood.jpg
+
+newmtl shrineBellBronze
+Kd .66 .46 .23
+
+newmtl shrineBellCord
+Kd .86 .77 .59
+
+# Purification pavilion materials. 担当:ozawa souma  日付:2026/12/01
+newmtl temizuTimber
+Kd .70 .55 .37
+map_Kd wood.jpg
+
+newmtl temizuStone
+Kd .81 .79 .70
+map_Kd valley-weathered-stone.png
+
+newmtl temizuBamboo
+Kd .44 .52 .24
+
+newmtl temizuSpoutCut
+Kd .63 .57 .36
+
+newmtl temizuSpoutShade
+Kd .16 .18 .083
+
+newmtl temizuLadle
+Kd .71 .54 .34
+
+newmtl temizuLadleShade
+Kd .53 .38 .23
