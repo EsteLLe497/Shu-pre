@@ -1,0 +1,33 @@
+// =========================================================
+// ファイルの情報[TitleTrain.cpp]
+// 制作者:Masatora Tanaka        日付：2026/12/03
+// =========================================================
+#include "main.h"
+#include "renderer.h"
+#include "TitleTrain.h"
+#include "Scenery.h"
+
+// =========================================================
+// Game側と共通の背景モデル読み込み・描画を利用
+// =========================================================
+void TitleTrain::Init()
+{
+    m_Layer = 1;
+    trainModel = Scenery::load("asset/model/Objects/train_inside.fbx");
+}
+
+void TitleTrain::Uninit()
+{
+    trainModel.reset();
+    GameObject::Uninit();
+}
+
+void TitleTrain::Draw()
+{
+    if (trainModel) Scenery::draw(*trainModel, GetMatrx(), false);
+}
+
+unsigned int TitleTrain::missingTextures() const
+{
+    return trainModel ? trainModel->mesh.missingTextures() : 0;
+}

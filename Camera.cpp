@@ -50,8 +50,28 @@ void Camera::Update()
     m_shake *= powf(0.9f, dt * 60.0f);
 }
 
+// Fixed title camera: update matrices before the heroine samples cursor gaze.
+void Camera::setFixedView(const Vector3& position, const Vector3& rotation, float fieldOfView)
+{
+    fixedView = true;
+    m_Position = m_renderPosition = position;
+    m_Rotation = rotation;
+    const auto inverseView = XMMatrixRotationRollPitchYaw(rotation.x, rotation.y, rotation.z)
+        * XMMatrixTranslation(position.x, position.y, position.z);
+    m_viewMatrix = XMMatrixInverse(nullptr, inverseView);
+    m_projectionMatrix = XMMatrixPerspectiveFovLH(fieldOfView,
+        static_cast<float>(renderWidth()) / renderHeight(), 0.05f, 1000.0f);
+}
+
 void Camera::Draw()
 {
+    if (fixedView)
+    {
+        Renderer::SetProjectionMatrix(m_projectionMatrix);
+        Renderer::SetViewMatrix(m_viewMatrix);
+        Renderer::SetCameraPosition(m_renderPosition);
+        return;
+    }
     if (SceneEditor::cameraMatrices(m_renderPosition, m_viewMatrix, m_projectionMatrix))
     {
         Renderer::SetProjectionMatrix(m_projectionMatrix);

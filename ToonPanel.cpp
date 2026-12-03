@@ -10,6 +10,7 @@
 #include "SceneEditor.h"
 #include "ToonPanel.h"
 #include "Camera.h"
+#include "Title.h"
 #include "ToonPreset.h"
 #include "DebugPanel.h"
 #include "manager.h"
@@ -229,6 +230,8 @@ void ToonPanel::uninit()
 
 bool ToonPanel::isOpen()
 {
+    // Title always keeps the pointer free for gaze and its inspector.
+    if (Manager::currentScene<Title>()) return true;
     if (Dialogue::EventPanel::isOpen()) return true;
     if (auto* c = Manager::GetGameObj<HeroineConversation>()) if (c->eventPlayer().active()) return true;
     return panelOpen || previewWorkspace || pauseMenuOpen || SceneEditor::isOpen() || DebugPanel::isOpen();
@@ -251,6 +254,19 @@ LRESULT ToonPanel::handleMessage(HWND window, UINT message, WPARAM wParam, LPARA
         return 1;
 
     constexpr LPARAM previousKeyState = 1L << 30;
+    if (auto* title = Manager::currentScene<Title>())
+    {
+        if (message == WM_KEYDOWN && (wParam == VK_F1 || wParam == VK_ESCAPE))
+        {
+            if (!(lParam & previousKeyState))
+            {
+                if (wParam == VK_F1) title->toggleEditor();
+                else title->closeEditor();
+            }
+            return 1;
+        }
+        return ImGui_ImplWin32_WndProcHandler(window, message, wParam, lParam);
+    }
     if (!previewWorkspace && message == WM_KEYDOWN && wParam == VK_ESCAPE)
     {
         if ((lParam & previousKeyState) == 0)

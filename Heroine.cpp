@@ -154,7 +154,7 @@ bool Heroine::playAction(const ActionSequence& action)
     return true;
 }
 
-bool Heroine::sit()
+bool Heroine::sit(bool loop)
 {
     if (!m_ready || !HeroineAnimationAssets::loadMotion(*m_AnimationModel,"Sitting",m_modelPath))
     { m_modelStatus = u8"Sittingが見つからないか、骨格が対応していません。heroine.fbxを選んでください。"; return false; }
@@ -162,7 +162,11 @@ bool Heroine::sit()
     action.clip = "Sitting"; action.duration = static_cast<float>(m_AnimationModel->clipDuration("Sitting"));
     action.motionEnabled = true; action.faceEnabled = false; action.effectEnabled = false;
     if (!playAction(action)) return false;
-    m_sitting = true; m_modelStatus = u8"座り姿勢を再生中。末尾で保持します。椅子・足IKの位置合わせは未実装です。"; return true;
+    // タイトルはループ、本編の既存呼び出しは末尾保持を維持する。
+    m_singleAction = !loop;
+    m_sitting = true;
+    m_modelStatus = loop ? u8"座りモーションをループ再生中。" : u8"座り姿勢を再生中。末尾で保持します。椅子・足IKの位置合わせは未実装です。";
+    return true;
 }
 
 void Heroine::samplePose(float time, float dt, bool loop)
@@ -419,6 +423,11 @@ void Heroine::updateLookAt(AnimationModel& model)
     // Player proximity uses horizontal body distance so differing eye heights do
     // not prevent closure at contact. Fixed debug targets use true 3D distance.
     const float proximity = m_fixedLookTarget ? distance : hypotf(m_lookTarget.x - m_Position.x, m_lookTarget.z - m_Position.z);
+    // 補正前の顔の正面を保持し、首追従が翌フレームの目標へ累積するのを防ぐ。
+    XMFLOAT3 worldForward;
+    XMStoreFloat3(&worldForward, XMVector3Normalize(XMVector3TransformNormal(
+        XMVectorSet(forward.x, forward.y, forward.z, 0), world)));
+    m_lookForward = { worldForward.x, worldForward.y, worldForward.z };
     m_lookAt.update(atan2f(x, z), atan2f(y, hypotf(x, z)), distance, available, m_poseDeltaSeconds, proximity);
     if (eyelidsReady()) model.setOverlayMorph(m_closeEyeMorph, std::max(m_actionEyeClosure, m_lookAt.eyeClosure()));
 

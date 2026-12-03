@@ -1,0 +1,36 @@
+﻿// =========================================================
+// ファイルの情報[TitleSettings.h]
+// 制作者:Masatora Tanaka        日付：2026/12/03
+// =========================================================
+#pragma once
+#include "Vector3.h"
+
+// 回転はインスペクターで扱いやすい度数法で保存する。
+struct TitleTransform
+{
+    Vector3 position{ 0, 0, 0 };
+    Vector3 rotation{ 0, 0, 0 };
+    Vector3 scale{ 1, 1, 1 };
+};
+
+struct TitleSettings
+{
+    // 静的モデルは最長辺が1に正規化されるため、車両の全長を指定する。
+    TitleTransform train{ { 0, 1.637f, 0 }, { 0, 0, 0 }, { 17.25f, 17.25f, 17.25f } };
+    TitleTransform heroine{ { 1.35f, 0, 0 }, { 0, -90, 0 }, { 1, 1, 1 } };
+    Vector3 cameraPosition{ -0.9f, 1.05f, 0 };
+    Vector3 cameraRotation{ 4, 90, 0 };
+    float fieldOfView = 50.0f;
+    bool cursorLook = true;
+    float gazeSpread = 0.55f;
+    float eyeResponse = 18.0f;
+    bool headFollow = true;
+    float headYawDegrees = 20.0f;
+    float headPitchDegrees = 8.0f;
+    float headResponse = 4.0f;
+    float neckWeight = 0.35f; // 首と頭への回転配分。残りを頭に適用する。
+
+    bool valid() const;
+    bool load();
+    bool save() const;
+};

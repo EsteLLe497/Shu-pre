@@ -5,6 +5,7 @@
 #include "SkyDome.h"
 #include "input.h"
 #include "Game.h"
+#include "Title.h"
 #include "audio.h"
 
 #include "GameObject.h"
@@ -101,7 +102,7 @@ void Manager::Init(bool previewMode, bool graphicsLab)
     else if (previewWorkspace)
         ChangeScene<PreviewScene>(0.0f);
     else
-        ChangeScene<Game>(0.0f);
+        ChangeScene<Title>(0.0f);
 }
 
 
@@ -209,7 +210,9 @@ void Manager::Draw()
         return;
     }
 
-	Renderer::Begin();
+    auto* title = currentScene<Title>();
+    constexpr float titleClearColor[] = { 0.64f, 0.79f, 0.88f, 1.0f };
+    Renderer::Begin(title ? titleClearColor : nullptr);
     auto* sky = GetGameObj<SkyDome>();
     const auto sun = sky ? sky->bindFrame() : XMFLOAT4{};
     auto* postFrame = sky ? RuralPost::begin(sky->clock().lighting, sun,
@@ -220,7 +223,7 @@ void Manager::Draw()
 	const bool editing = SceneEditor::isOpen();
     if (editing) RuralShadow::invalidateShrineBake();
     const bool showToonPanel = ToonPanel::isOpen();
-    if (editing) ToonPanel::beginFrame();
+    if (editing || title) ToonPanel::beginFrame();
 	else if (showToonPanel)
 	{
 		Heroine* heroine = GetGameObj<Heroine>();
@@ -228,6 +231,7 @@ void Manager::Draw()
 			camera ? &camera->orbitSettings() : nullptr);
 	}
     else ToonPanel::beginFrame();
+    if (title) title->drawEditor();
 
 	if (camera)
 	{

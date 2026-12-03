@@ -28,6 +28,7 @@ private:
     Vector3 m_shake{ 0.0f, 0.0f, 0.0f };
     float m_shakeTime = 0.0f;
     CameraOrbit m_orbit;
+    bool fixedView = false; // Title uses an authored player viewpoint.
     Vector3 m_renderPosition{ 0.0f, 0.0f, 0.0f };
 
 public:
@@ -45,4 +46,5 @@ public:
     Vector3 GetFoward() override;
     Vector3 GetRight() override;
     void Shake(Vector3 shake);
+    void setFixedView(const Vector3& position, const Vector3& rotation, float fieldOfView);
 };

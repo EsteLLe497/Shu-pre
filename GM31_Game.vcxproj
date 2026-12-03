@@ -143,7 +143,12 @@
     <ClCompile Include="SkyDome.cpp">
       <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
-    <ClCompile Include="Title.cpp" />
+    <ClCompile Include="Title.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="TitleEditor.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="TitleSettings.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="TitleTrain.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="TitleSettings.h" />
+    <ClInclude Include="TitleTrain.h" />
     <ClCompile Include="ToonPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
     <ClCompile Include="ToonPreset.cpp" />
     <ClCompile Include="ToonShader.cpp" />

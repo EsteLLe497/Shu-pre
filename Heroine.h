@@ -41,6 +41,7 @@ private:
     Vector3 m_lookTarget{ 0, 1.6f, 0 };
     Vector3 m_lookOrigin{ 0, 1.4f, 3 };
     Vector3 m_lookDirection{ 0, 0, 1 };
+    Vector3 m_lookForward{ 0, 0, 1 }; // Face direction before procedural eye rotation.
     float m_poseDeltaSeconds = 0;
 
     void samplePose(float time, float dt, bool loop);
@@ -60,7 +61,7 @@ public:
     const std::string& modelStatus() const { return m_modelStatus; }
     bool playAction(HeroineActionKind kind);
     bool playAction(const ActionSequence& action);
-    bool sit();
+    bool sit(bool loop = false);
     bool sitting() const { return m_sitting; }
     HeroineSkirt& skirt() { return m_skirt; }
     void setMotionSounds(HeroineActionKind kind, const SceneAudio::Timeline& markers);
@@ -86,5 +87,6 @@ public:
     const Vector3& lookTarget() const { return m_lookTarget; }
     const Vector3& lookOrigin() const { return m_lookOrigin; }
     const Vector3& lookDirection() const { return m_lookDirection; }
+    const Vector3& lookForward() const { return m_lookForward; }
     ToonSettings& toonSettings() { return m_toonShader.settings(); }
 };

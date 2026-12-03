@@ -214,6 +214,9 @@
     <ClCompile Include="Scene.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TitleEditor.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="TitleSettings.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="TitleTrain.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="Title.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -382,6 +385,8 @@
     <ClInclude Include="Scene.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="TitleSettings.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TitleTrain.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="Title.h">
       <Filter>Header Files</Filter>
     </ClInclude>

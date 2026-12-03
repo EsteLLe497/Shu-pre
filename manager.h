@@ -19,6 +19,8 @@ public:
 	static void Update(float frameSeconds);
 	static float animationDeltaSeconds() { return m_animationDeltaSeconds; }
 	static void Draw();
+    template<typename T>
+    static T* currentScene() { return dynamic_cast<T*>(m_Scene); }
     static bool beginEditorPlay();
     static void endEditorPlay();
 
