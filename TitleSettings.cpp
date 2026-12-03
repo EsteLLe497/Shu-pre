@@ -48,7 +48,11 @@ bool TitleSettings::valid() const
         && std::isfinite(headYawDegrees) && headYawDegrees >= 0 && headYawDegrees <= 35
         && std::isfinite(headPitchDegrees) && headPitchDegrees >= 0 && headPitchDegrees <= 20
         && std::isfinite(headResponse) && headResponse >= 1 && headResponse <= 12
-        && std::isfinite(neckWeight) && neckWeight >= 0 && neckWeight <= 0.5f;
+        && std::isfinite(neckWeight) && neckWeight >= 0 && neckWeight <= 0.5f
+        && std::isfinite(landscapeSpeed) && fabsf(landscapeSpeed) <= 40
+        && std::isfinite(eveningHour) && eveningHour >= 16 && eveningHour <= 19.5f
+        && std::isfinite(landscapeHorizonPitch) && landscapeHorizonPitch >= -5 && landscapeHorizonPitch <= 25
+        && mountains.valid() && shadows.valid() && atmosphere.valid() && trainMotion.valid();
 }
 
 // =========================================================
@@ -61,7 +65,7 @@ bool TitleSettings::load()
     TitleSettings candidate;
     std::string signature;
     int version = 0, look = 0;
-    if (!(input >> signature >> version) || signature != "titleScene" || (version != 1 && version != 2)) return false;
+    if (!(input >> signature >> version) || signature != "titleScene" || version < 1 || version > 8) return false;
     for (auto* transform : { &candidate.train, &candidate.heroine })
     {
         readVector(input, transform->position);
@@ -73,12 +77,57 @@ bool TitleSettings::load()
     if (!(input >> candidate.fieldOfView >> look >> candidate.gazeSpread >> candidate.eyeResponse)
         || (look != 0 && look != 1)) return false;
     // 旧版の保存済み構図も維持し、首追従だけ初期値で追加する。
-    if (version == 2)
+    if (version >= 2)
     {
         int head = 0;
         if (!(input >> head >> candidate.headYawDegrees >> candidate.headPitchDegrees
             >> candidate.headResponse >> candidate.neckWeight) || (head != 0 && head != 1)) return false;
         candidate.headFollow = head != 0;
+    }
+    if (version >= 3)
+    {
+        int paused = 0;
+        if (!(input >> candidate.landscapeSpeed >> candidate.eveningHour >> paused)
+            || (paused != 0 && paused != 1)) return false;
+        candidate.landscapePaused = paused != 0;
+    }
+    if (version >= 4 && !(input >> candidate.landscapeHorizonPitch)) return false;
+    if (version >= 5)
+    {
+        auto& mountain = candidate.mountains;
+        if (!(input >> mountain.distance >> mountain.height >> mountain.layers >> mountain.spacing
+            >> mountain.verticalOffset >> mountain.rotation)) return false;
+    }
+    if (version >= 6)
+    {
+        auto& shadow = candidate.shadows;
+        int enabled = 0;
+        if (!(input >> enabled >> shadow.resolution >> shadow.strength >> shadow.softness >> shadow.bias)
+            || (enabled != 0 && enabled != 1)) return false;
+        shadow.enabled = enabled != 0;
+    }
+    if (version >= 7)
+    {
+        auto& air = candidate.atmosphere;
+        int shafts = 0, dust = 0, quality = 0, paused = 0;
+        if (!(input >> shafts >> dust >> quality >> paused >> air.shaftStrength >> air.airDensity
+            >> air.forwardScattering >> air.maxDistance >> air.dustCount >> air.dustSize
+            >> air.dustBrightness >> air.dustSpeed >> air.dustSoftness >> air.nearBlur)) return false;
+        for (int flag : { shafts, dust, quality, paused }) if (flag != 0 && flag != 1) return false;
+        air.shaftsEnabled = shafts != 0;
+        air.dustEnabled = dust != 0;
+        air.highQuality = quality != 0;
+        air.paused = paused != 0;
+    }
+    if (version >= 8)
+    {
+        auto& motion = candidate.trainMotion;
+        int enabled = 0, paused = 0;
+        if (!(input >> enabled >> paused >> motion.strength >> motion.bodyRoll >> motion.bodyHeave
+            >> motion.eyeSway >> motion.eyeJitter >> motion.frequency >> motion.railImpact)
+            || (enabled != 0 && enabled != 1) || (paused != 0 && paused != 1)) return false;
+        motion.enabled = enabled != 0;
+        motion.paused = paused != 0;
     }
     if (!candidate.valid() || !(input >> std::ws).eof()) return false;
     candidate.cursorLook = look != 0;
@@ -95,7 +144,7 @@ bool TitleSettings::save() const
     const std::string temporaryPath = std::string(settingsPath) + ".tmp";
     std::ofstream output(temporaryPath);
     output.imbue(std::locale::classic());
-    output << std::setprecision(std::numeric_limits<float>::max_digits10) << "titleScene 2\n";
+    output << std::setprecision(std::numeric_limits<float>::max_digits10) << "titleScene 8\n";
     for (const auto* transform : { &train, &heroine })
     {
         writeVector(output, transform->position);
@@ -107,6 +156,20 @@ bool TitleSettings::save() const
     output << fieldOfView << '\n' << cursorLook << ' ' << gazeSpread << ' ' << eyeResponse << '\n';
     output << headFollow << ' ' << headYawDegrees << ' ' << headPitchDegrees << ' '
         << headResponse << ' ' << neckWeight << '\n';
+    output << landscapeSpeed << ' ' << eveningHour << ' ' << landscapePaused << '\n';
+    output << landscapeHorizonPitch << '\n';
+    output << mountains.distance << ' ' << mountains.height << ' ' << mountains.layers << ' '
+        << mountains.spacing << ' ' << mountains.verticalOffset << ' ' << mountains.rotation << '\n';
+    output << shadows.enabled << ' ' << shadows.resolution << ' ' << shadows.strength << ' '
+        << shadows.softness << ' ' << shadows.bias << '\n';
+    const auto& air = atmosphere;
+    output << air.shaftsEnabled << ' ' << air.dustEnabled << ' ' << air.highQuality << ' ' << air.paused << ' '
+        << air.shaftStrength << ' ' << air.airDensity << ' ' << air.forwardScattering << ' ' << air.maxDistance << ' '
+        << air.dustCount << ' ' << air.dustSize << ' ' << air.dustBrightness << ' ' << air.dustSpeed << ' '
+        << air.dustSoftness << ' ' << air.nearBlur << '\n';
+    output << trainMotion.enabled << ' ' << trainMotion.paused << ' ' << trainMotion.strength << ' '
+        << trainMotion.bodyRoll << ' ' << trainMotion.bodyHeave << ' ' << trainMotion.eyeSway << ' '
+        << trainMotion.eyeJitter << ' ' << trainMotion.frequency << ' ' << trainMotion.railImpact << '\n';
     output.close();
     // 書き込み完了後に置き換え、途中失敗で保存済みの構図を壊さない。
     const bool saved = !output.fail() && MoveFileExA(temporaryPath.c_str(), settingsPath,

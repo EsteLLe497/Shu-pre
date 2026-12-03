@@ -711,5 +711,7 @@ float4 postPS(ScreenVertex input) : SV_TARGET
         rgb = lerp(contrast, rgb, shadowDetail);
     }
     if (GradeSettings.w > 0.5) rgb = gradeColor(rgb,input.uv);
+    // 空・風景・人物に同じ夕暮れの色を乗せ、素材間の色温度をそろえる。
+    rgb *= ColorBalance.rgb;
     return float4(linearToSrgb(rgb), 1);
 }

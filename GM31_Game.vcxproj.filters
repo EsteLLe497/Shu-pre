@@ -217,6 +217,9 @@
     <ClCompile Include="TitleEditor.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="TitleSettings.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="TitleTrain.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="TitleLandscape.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="TitleLandscapeGround.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="TitleLandscapeLayout.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="Title.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -387,6 +390,13 @@
     </ClInclude>
     <ClInclude Include="TitleSettings.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="TitleTrain.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TitleLandscape.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TitleMountainSettings.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TitleShadowSettings.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TitleShadow.h"><Filter>Header Files</Filter></ClInclude>
+    <ClCompile Include="TitleShadow.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClInclude Include="TitleLandscapeGround.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TitleLandscapeLayout.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="Title.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -511,5 +521,21 @@
     <Library Include="DirectXTex\DirectXTex_Release.lib">
       <Filter>DirectXTex</Filter>
     </Library>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="TitleAtmosphere.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="TitleAtmosphereResources.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClInclude Include="TitleAtmosphere.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TitleAtmosphereSettings.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TitleAtmosphereFrame.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TitleAtmosphereState.h"><Filter>Header Files</Filter></ClInclude>
+    <None Include="shader\TitleAtmosphereCommon.hlsli" />
+    <None Include="shader\TitleShafts.hlsl" />
+    <None Include="shader\TitleDust.hlsl" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="TitleTrainMotion.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClInclude Include="TitleTrainMotion.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TitleTrainMotionSettings.h"><Filter>Header Files</Filter></ClInclude>
   </ItemGroup>
 </Project>

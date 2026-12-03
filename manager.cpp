@@ -261,6 +261,7 @@ void Manager::Draw()
             const bool bakedShrine = sky && sky->clock().lighting.shadows && sky->clock().summerSun > 0.0f
                 && SceneEditor::isAvailable() && RuralShadow::draw(camera->renderPosition(), sun,
                     camera->GetViewMatrix(), camera->projectionMatrix(), sky->clock().lighting, postFrame);
+            if (title) title->drawShadows(sun, postFrame);
             RuralPost::bindCamera(camera->GetViewMatrix(), camera->projectionMatrix(), bakedShrine);
         }
         if (layer == 2)
@@ -275,7 +276,7 @@ void Manager::Draw()
         }
         if (layer == 4)
         {
-            if (camera && sky)
+            if (camera && sky && !title)
             {
                 sky->Draw();
                 sky->drawBirds(camera->GetViewMatrix(), camera->projectionMatrix());
@@ -289,6 +290,7 @@ void Manager::Draw()
         {
             if (!editing && camera)
                 planetarium::draw(camera->GetViewMatrix(), camera->projectionMatrix());
+            if (title) title->drawAtmosphere();
             RuralPost::compose();
             if (editing) continue;
         }

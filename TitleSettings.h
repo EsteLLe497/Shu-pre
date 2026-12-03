@@ -4,6 +4,10 @@
 // =========================================================
 #pragma once
 #include "Vector3.h"
+#include "TitleMountainSettings.h"
+#include "TitleShadowSettings.h"
+#include "TitleAtmosphereSettings.h"
+#include "TitleTrainMotionSettings.h"
 
 // 回転はインスペクターで扱いやすい度数法で保存する。
 struct TitleTransform
@@ -29,6 +33,14 @@ struct TitleSettings
     float headPitchDegrees = 8.0f;
     float headResponse = 4.0f;
     float neckWeight = 0.35f; // 首と頭への回転配分。残りを頭に適用する。
+    float landscapeSpeed = 12.0f; // m/s。負数で車窓の流れる向きを反転。
+    float eveningHour = 18.65f;
+    bool landscapePaused = false;
+    float landscapeHorizonPitch = 12.0f; // 車窓だけの地平線調整。車内カメラは維持。
+    TitleMountainSettings mountains;
+    TitleShadowSettings shadows;
+    TitleAtmosphereSettings atmosphere;
+    TitleTrainMotionSettings trainMotion;
 
     bool valid() const;
     bool load();

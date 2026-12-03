@@ -5,6 +5,7 @@
 #pragma once
 #include "GameObject.h"
 #include <memory>
+#include <DirectXCollision.h>
 
 namespace Scenery { struct Model; }
 
@@ -17,6 +18,9 @@ public:
     void Draw() override;
     bool ready() const { return static_cast<bool>(trainModel); }
     unsigned int missingTextures() const;
+    void drawShadow();
+    DirectX::BoundingBox shadowBounds();
+    DirectX::XMFLOAT3 modelHalfExtents() const;
 
 private:
     std::shared_ptr<Scenery::Model> trainModel;

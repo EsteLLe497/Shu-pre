@@ -242,6 +242,14 @@ void Heroine::Draw()
         m_toonShader.drawOutline(*m_AnimationModel);
 }
 
+// 通常描画と同じ頂点・向きを使い、輪郭線や半透明パーツは影に含めない。
+void Heroine::drawShadow()
+{
+    if (!m_ready) return;
+    const auto world = XMMatrixRotationY(XM_PI + m_toonShader.settings().modelYaw) * GetMatrx();
+    m_AnimationModel->drawShadow(world);
+}
+
 void Heroine::setMotionSounds(HeroineActionKind kind, const SceneAudio::Timeline& markers)
 {
     if (kind < HeroineActionKind::count) m_motionSounds[static_cast<size_t>(kind)] = markers;

@@ -56,6 +56,7 @@ public:
     void Uninit() override;
     void Update() override;
     void Draw() override;
+    void drawShadow();
     bool setModel(const std::string& path);
     const std::string& modelPath() const { return m_modelPath; }
     const std::string& modelStatus() const { return m_modelStatus; }

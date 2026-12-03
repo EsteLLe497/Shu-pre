@@ -9,6 +9,8 @@
 #include "Camera.h"
 #include "Heroine.h"
 #include "TitleTrain.h"
+#include "TitleLandscape.h"
+#include "SkyDome.h"
 #include "ToonPreset.h"
 #include "input.h"
 
@@ -25,6 +27,33 @@ namespace
         object.SetRotation(radians(transform.rotation));
         object.SetScale(transform.scale);
     }
+
+    // 車窓は本編の空と照明を共有し、タイトル用の夕方の色へ整える。
+    void configureEveningSky(SkyDome& sky)
+    {
+        auto& clock = sky.clock();
+        clock.labSunDirection = false;
+        auto& light = clock.lighting;
+        light.shadows = light.groveRays = light.ambientOcclusion = false;
+        light.exposure = 0.45f;
+        light.ambient[0] = 0.95f;
+        light.ambient[1] = 0.65f;
+        light.ambient[2] = 0.38f;
+        light.ambientPower = 1.5f;
+        light.sun[0] = 1.0f;
+        light.sun[1] = 0.57f;
+        light.sun[2] = 0.23f;
+        light.fog[0] = 0.92f;
+        light.fog[1] = 0.36f;
+        light.fog[2] = 0.12f;
+        // 田畑の強い緑を黄みへ寄せ、画面全体をオレンジの夕暮れにする。
+        light.olive = 0.80f;
+        light.colorBalance[0] = 1.10f;
+        light.colorBalance[1] = 0.86f;
+        light.colorBalance[2] = 0.64f;
+        light.fogStart = 80;
+        light.fogDensity = 0.0015f;
+    }
 }
 
 // =========================================================
@@ -34,6 +63,9 @@ void Title::Init()
 {
     settings.load();
     camera = Manager::AddGameObj<Camera>();
+    landscape = Manager::AddGameObj<TitleLandscape>();
+    sky = Manager::AddGameObj<SkyDome>();
+    configureEveningSky(*sky);
     train = Manager::AddGameObj<TitleTrain>();
     heroine = Manager::AddGameObj<Heroine>();
     ToonPreset::loadAppearance(heroine->toonSettings());
@@ -52,10 +84,14 @@ void Title::Init()
 
 void Title::Uninit()
 {
+    atmosphere.shutdown();
+    shadow.shutdown();
     // 実体の破棄はManagerが担当する。ゲーム開始時は通常の入力へ戻す。
     camera = nullptr;
     train = nullptr;
     heroine = nullptr;
+    landscape = nullptr;
+    sky = nullptr;
     Input::SetMouseCapture(GetFocus() == GetWindow());
 }
 
@@ -64,7 +100,14 @@ void Title::applySettings()
     if (!settings.valid() || !camera || !heroine || !train) return;
     applyTransform(*train, settings.train);
     applyTransform(*heroine, settings.heroine);
-    camera->setFixedView(settings.cameraPosition, radians(settings.cameraRotation),
+    const auto& motion = trainMotion.pose();
+    const auto cameraRotation = radians(settings.cameraRotation);
+    const auto cameraBasis = XMMatrixRotationRollPitchYaw(cameraRotation.x, cameraRotation.y, cameraRotation.z);
+    XMFLOAT3 eyeOffset;
+    XMStoreFloat3(&eyeOffset, XMVector3TransformNormal(
+        XMVectorSet(motion.eyePosition.x, motion.eyePosition.y, motion.eyePosition.z, 0), cameraBasis));
+    camera->setFixedView(settings.cameraPosition + Vector3{ eyeOffset.x,eyeOffset.y,eyeOffset.z },
+        cameraRotation + radians(motion.eyeRotation),
         XMConvertToRadians(settings.fieldOfView));
     heroine->lookAt().settings.enabled = settings.cursorLook;
     heroine->lookAt().settings.eyeResponse = settings.eyeResponse;
@@ -75,6 +118,27 @@ void Title::applySettings()
     look.headPitchDegrees = settings.headPitchDegrees;
     look.headResponse = settings.headResponse;
     look.neckWeight = settings.neckWeight;
+    if (landscape) landscape->setScroll(settings.landscapeSpeed, settings.landscapePaused, settings.landscapeHorizonPitch);
+    if (landscape) landscape->setMountains(settings.mountains);
+    if (landscape)
+    {
+        // 車内を基準座標にして車外へ逆変換を適用。車体の影キャッシュも再利用できる。
+        const auto rotation = radians(settings.train.rotation);
+        const auto basis = XMMatrixRotationRollPitchYaw(rotation.x, rotation.y, rotation.z);
+        const auto body = radians(motion.bodyRotation);
+        const auto& pivot = settings.train.position;
+        const auto bodyWorld = XMMatrixTranslation(-pivot.x, -pivot.y, -pivot.z)
+            * XMMatrixTranspose(basis) * XMMatrixRotationRollPitchYaw(body.x, body.y, body.z)
+            * XMMatrixTranslation(motion.bodyPosition.x, motion.bodyPosition.y, motion.bodyPosition.z)
+            * basis * XMMatrixTranslation(pivot.x, pivot.y, pivot.z);
+        landscape->setRideMotion(XMMatrixInverse(nullptr, bodyWorld));
+    }
+    // 時刻は夕方に固定し、雲と車窓だけを動かす。
+    if (sky)
+    {
+        sky->clock().hour = settings.eveningHour;
+        sky->clock().orientationYaw = XMConvertToRadians(settings.train.rotation.y + 180);
+    }
 }
 
 // =========================================================
@@ -97,12 +161,15 @@ void Title::updateCursorLook()
     XMFLOAT3 point;
     XMStoreFloat3(&point, offset);
     const auto& origin = heroine->lookOrigin();
-    const float distance = std::max(0.5f, (settings.cameraPosition - origin).lenght());
+    const float distance = std::max(0.5f, (camera->renderPosition() - origin).lenght());
     heroine->setLookTarget(origin + heroine->lookForward() * distance + Vector3{ point.x, point.y, point.z });
 }
 
 void Title::Update()
 {
+    trainMotion.update(Manager::animationDeltaSeconds(),
+        settings.landscapePaused ? 0 : settings.landscapeSpeed, settings.trainMotion);
+    atmosphere.update(Manager::animationDeltaSeconds(), settings.atmosphere);
     applySettings();
     updateCursorLook();
 }
@@ -110,4 +177,16 @@ void Title::Update()
 void Title::Draw()
 {
     // 3D描画はManagerの共通レイヤー、調整UIはdrawEditorで処理する。
+}
+
+void Title::drawShadows(const XMFLOAT4& sun, LabLightingFrame* frame)
+{
+    if (train && heroine && camera) shadow.draw(*train, *heroine, *camera, sun, frame, settings.shadows);
+    if (frame) atmosphere.setLighting(*frame);
+}
+
+// 車内の空気は半透明物まで描き終えてから合成する。
+void Title::drawAtmosphere()
+{
+    if (camera && train) atmosphere.draw(*camera, *train, shadow, settings.atmosphere);
 }

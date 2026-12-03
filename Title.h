@@ -5,11 +5,16 @@
 #pragma once
 #include "Scene.h"
 #include "TitleSettings.h"
+#include "TitleShadow.h"
+#include "TitleAtmosphere.h"
+#include "TitleTrainMotion.h"
 #include <string>
 
 class Camera;
 class Heroine;
 class TitleTrain;
+class TitleLandscape;
+class SkyDome;
 
 class Title : public Scene
 {
@@ -19,6 +24,8 @@ public:
 	void Update() override;
 	void Draw() override;
     void drawEditor();
+    void drawShadows(const DirectX::XMFLOAT4& sun, LabLightingFrame* frame);
+    void drawAtmosphere();
     void toggleEditor() { editorOpen = !editorOpen; }
     void closeEditor() { editorOpen = false; }
 
@@ -26,9 +33,14 @@ private:
     void applySettings();
     void updateCursorLook();
     TitleSettings settings;
+    TitleShadow shadow;
+    TitleAtmosphere atmosphere;
+    TitleTrainMotion trainMotion;
     Camera* camera = nullptr;
     Heroine* heroine = nullptr;
     TitleTrain* train = nullptr;
+    TitleLandscape* landscape = nullptr;
+    SkyDome* sky = nullptr;
     bool editorOpen = true;
     bool sittingReady = false;
     bool changingScene = false;

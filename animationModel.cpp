@@ -202,6 +202,14 @@ void AnimationModel::drawOutline()
     drawParts(m_opaqueParts, false);
 }
 
+// Shadow pass shares the current deformed buffers and excludes transparent parts.
+void AnimationModel::drawShadow(FXMMATRIX world)
+{
+    Renderer::SetWorldMatrix(world);
+    Renderer::GetDeviceContext()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    drawParts(m_opaqueParts, false);
+}
+
 void AnimationModel::drawInstances(UINT count)
 {
     Renderer::GetDeviceContext()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);

@@ -28,6 +28,7 @@ cbuffer LabLighting : register(b12)
     float4 BloomSettings; // x: 強度, y: しきい値, z: ひざ幅, w: 有効
     float4 GradeSettings; // x: 明暗の色分け, y: 周辺減光, z: 緑のくすみ, w: 有効
     float4 HazeSettings;  // x: 高さによる薄まり(1/m), y: 太陽側の明るさ, z: 霞の明るさ, w: 有効
+    float4 ColorBalance;  // rgb: 最終画面の色温度調整。標準は(1,1,1)。
 };
 
 Texture2D<float> LabShadow : register(t10);

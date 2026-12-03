@@ -180,6 +180,7 @@ public:
 	void Uninit() override;
 	void Draw() override;
     void drawOutline();
+    void drawShadow(DirectX::FXMMATRIX world);
     void drawAt(FXMMATRIX world);
     bool hasTransparentParts() const { return !m_transparentParts.empty(); }
     void drawInstances(UINT count);

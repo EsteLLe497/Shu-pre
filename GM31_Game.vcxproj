@@ -147,6 +147,16 @@
     <ClCompile Include="TitleEditor.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="TitleSettings.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="TitleTrain.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="TitleLandscape.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="TitleLandscapeGround.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="TitleLandscapeLayout.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="TitleLandscape.h" />
+    <ClInclude Include="TitleMountainSettings.h" />
+    <ClInclude Include="TitleShadowSettings.h" />
+    <ClInclude Include="TitleShadow.h" />
+    <ClCompile Include="TitleShadow.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="TitleLandscapeGround.h" />
+    <ClInclude Include="TitleLandscapeLayout.h" />
     <ClInclude Include="TitleSettings.h" />
     <ClInclude Include="TitleTrain.h" />
     <ClCompile Include="ToonPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
@@ -375,6 +385,11 @@
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
     </FxCompile>
+    <FxCompile Include="shader\TitleShadowVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
     <FxCompile Include="shader\WaveVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
@@ -464,4 +479,20 @@
   <Target Name="CopyAssimpRuntime" AfterTargets="Build">
     <Copy SourceFiles="$(ProjectDir)assimp-vc143-mt.dll" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
   </Target>
+  <ItemGroup>
+    <ClCompile Include="TitleAtmosphere.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="TitleAtmosphereResources.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="TitleAtmosphere.h"></ClInclude>
+    <ClInclude Include="TitleAtmosphereSettings.h"></ClInclude>
+    <ClInclude Include="TitleAtmosphereFrame.h"></ClInclude>
+    <ClInclude Include="TitleAtmosphereState.h"></ClInclude>
+    <None Include="shader\TitleAtmosphereCommon.hlsli" />
+    <None Include="shader\TitleShafts.hlsl" />
+    <None Include="shader\TitleDust.hlsl" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="TitleTrainMotion.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="TitleTrainMotion.h"></ClInclude>
+    <ClInclude Include="TitleTrainMotionSettings.h"></ClInclude>
+  </ItemGroup>
 </Project>

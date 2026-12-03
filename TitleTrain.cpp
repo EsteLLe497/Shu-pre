@@ -31,3 +31,18 @@ unsigned int TitleTrain::missingTextures() const
 {
     return trainModel ? trainModel->mesh.missingTextures() : 0;
 }
+
+void TitleTrain::drawShadow()
+{
+    if (trainModel) trainModel->mesh.drawShadow(GetMatrx());
+}
+
+BoundingBox TitleTrain::shadowBounds()
+{
+    return trainModel ? Scenery::bounds(*trainModel, GetMatrx()) : BoundingBox{};
+}
+
+XMFLOAT3 TitleTrain::modelHalfExtents() const
+{
+    return trainModel ? trainModel->halfExtents() : XMFLOAT3{};
+}

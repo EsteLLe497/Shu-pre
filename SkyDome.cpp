@@ -50,6 +50,13 @@ namespace
         return { east, up, north, 0.0f };
     }
 
+    XMFLOAT4 orientDirection(const XMFLOAT4& direction, float yaw)
+    {
+        XMFLOAT4 oriented;
+        XMStoreFloat4(&oriented, XMVector4Transform(XMLoadFloat4(&direction), XMMatrixRotationY(yaw)));
+        return oriented;
+    }
+
     bool loadSkyTexture(ID3D11Device* device, const wchar_t* path, ID3D11ShaderResourceView** view)
     {
         DirectX::ScratchImage image;
@@ -138,14 +145,14 @@ void SkyDome::advance(float seconds, bool editing)
 DirectX::XMFLOAT4 SkyDome::sunDirection() const
 {
     auto solar = celestialDirection(m_clock.hour, 22.5f * XM_PI / 180.0f);
-    if (!m_clock.labSunDirection) return solar;
+    if (!m_clock.labSunDirection) return orientDirection(solar, m_clock.orientationYaw);
     // 日中は照明パネルで指定した方位と仰角を使う。朝夕は時刻の軌道へ滑らかに戻す。
     const float yaw = XMConvertToRadians(m_clock.lighting.yaw);
     const float pitch = XMConvertToRadians(m_clock.lighting.pitch);
     const XMVECTOR lab = XMVectorSet(std::sin(yaw) * std::cos(pitch), std::sin(pitch),
         std::cos(yaw) * std::cos(pitch), 0.0f);
     XMStoreFloat4(&solar, XMVector3Normalize(XMVectorLerp(XMLoadFloat4(&solar), lab, smooth(0.10f, 0.39f, solar.y))));
-    return solar;
+    return orientDirection(solar, m_clock.orientationYaw);
 }
 
 DirectX::XMFLOAT4 SkyDome::bindFrame() const
@@ -153,7 +160,7 @@ DirectX::XMFLOAT4 SkyDome::bindFrame() const
     if (!m_frame) return {};
     SkyFrame frame{};
     frame.sun = sunDirection();
-    frame.moon = celestialDirection(m_clock.hour + 12.8f, 6.0f * XM_PI / 180.0f);
+    frame.moon = orientDirection(celestialDirection(m_clock.hour + 12.8f, 6.0f * XM_PI / 180.0f), m_clock.orientationYaw);
     const float sunHeight = celestialDirection(m_clock.hour, 22.5f * XM_PI / 180.0f).y;
     const float daylight = smooth(-0.19f, 0.28f, sunHeight);
     const float twilight = smooth(-0.22f, -0.035f, sunHeight) * (1.0f - smooth(-0.02f, 0.24f, sunHeight));

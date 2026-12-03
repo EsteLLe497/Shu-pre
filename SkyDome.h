@@ -16,6 +16,7 @@ public:
         float cloudSeconds = 0.0f;
         bool runInEditor = false;
         bool labSunDirection = true;
+        float orientationYaw = 0.0f; // Optional scene orientation; the rural map keeps zero.
         float summerSun = 1.0f;
         float townAtmosphere = 1.0f;
         float clearSummerSky = 1.0f;
