@@ -16,14 +16,17 @@ F2 の「環境音」で青い円を確認し、地面をクリックしてゾ�
 
 木橋や川沿いの浅場では小魚の群れが泳ぎます。水田のあぜにはカエルがいて、ときどき跳ねます。水田や川岸にはトンボ、参道や駅前にはチョウが飛んでいます。
 
-空には風で流れる雲があり、時刻に合わせて太陽や月が動きます。散策は 09:30 に始まり、ゲーム内の一日は既定で現実の 12 分です。エディターの「空と時間」で時刻や一日の長さを変更できます。F2 の試遊は選んだ時刻から始まり、編集に戻ると試遊前の時刻に戻ります。
+空には風で流れる雲があり、時刻に合わせて太陽や月が動きます。ゲーム内の一日は既定で現実の 60 分です。エディターの「空と時間」で時刻や一日の長さを変更できます。F2 の試遊は選んだ時刻から始まり、編集に戻ると試遊前の時刻に戻ります。
 
-「空と時間」の「夜」は21時です。8月中旬の北緯35度の空を基準に、夏の大三角やさそり座、いて座の星が時刻に合わせて動きます。駅から踏切を渡った先で南南西を見上げると、さそり座と天の川の濃い部分を見つけやすくなります。
+「空と時間」の「夜」は21時です。2026年8月15日21時（日本時間）の北緯35度・東経139.7度の空を基準に、夏の大三角やさそり座、いて座の星が時刻に合わせて動きます。駅から踏切を渡った先で南南西を見上げると、さそり座と天の川の濃い部分を見つけやすくなります。暗くなると、たまに流れ星が現れます。
+
+夜に F4 を押すと、25の星座の形を薄青い線と星の位置を示す光の輪で確認できます。こと座やさそり座のほか、北斗七星、カシオペヤ座、ヘルクレス座、いるか座などがあり、夜が更けるとペガスス座やアンドロメダ座も東の空で見つけやすくなります。もう一度 F4 を押すと線と輪が消えます。エディターでは「空と時間」の「星座線（F4）」からも切り替えられます。[8月の星図](https://www.nao.ac.jp/contents/astro/chart-list/mono/ja/chart08.pdf)
 
 ## 素材の出典
 
 - 星空の星の位置と等級は Yale Bright Star Catalog 第5版を使用。等級5.6以下の星の位置・等級・推定色温度を記録し、ゲームの画面上で光の芯とにじみを描きます。[星表](https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=V/50) ・ [星図](https://www.nao.ac.jp/contents/astro/chart-list/mono/ja/chart08.pdf) ・ [天の川の参考写真](https://www.eso.org/public/images/santerne-3_6-milkyway/) ・ [変換元のライセンス](../../texture/SummerStars-LICENSE.txt)
 - `SummerMilkyWay.dds` は天の川の全天写真（ESO/S. Brunier、CC BY 4.0）から、点状の星の光を抑え、天の川の明暗と色を抽出した素材です。[元の全天写真](https://www.eso.org/public/images/eso0932a/) ・ [ライセンス](../../texture/SummerMilkyWay-LICENSE.txt)
+- `LunarAlbedo.dds` は NASA Scientific Visualization Studio の月面画像を縮小し、ミップマップ付き DDS に変換したものです。素材のクレジットは NASA SVS、Ernie Wright（USRA）、Noah Petro（NASA/GSFC）。[CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/)
 
 
 - `station.glb` は Grab3D の Train Station（CC0 1.0）。駅舎と屋根の色を調整しました。[配布ページ](https://grab3d.com/models/buildings/train-station/)

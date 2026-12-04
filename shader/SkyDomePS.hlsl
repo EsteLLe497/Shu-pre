@@ -3,6 +3,7 @@
 #include "LabLighting.hlsli"
 
 Texture2D<uint4> SummerStars : register(t19);
+Texture2D<float4> LunarAlbedo : register(t21);
 
 uint4 starRecord(uint index)
 {
@@ -37,18 +38,21 @@ uint2 pointsInTile(float3 direction)
 float3 starLight(float2 offset, float3 direction, float intensity, float temperature, float altitude)
 {
     float radiusSquared = dot(offset, offset);
-    float sigma = lerp(0.55, 0.97, smoothstep(0.12, 0.80, intensity));
+    // Second-magnitude stars start around 0.45 in the packed catalog.
+    const float prominence = smoothstep(0.40, 0.56, intensity);
+    float sigma = lerp(0.63, 0.99, smoothstep(0.12, 0.80, intensity)) * (1.0 + 0.16 * prominence);
     float core = exp2(-0.72135 * radiusSquared / (sigma * sigma));
     float bright = smoothstep(0.34, 0.90, intensity);
-    float halo = bright * (0.22 * exp2(-0.19 * radiusSquared) + 0.044 * exp2(-0.033 * radiusSquared));
+    float halo = bright * (0.15 * exp2(-0.19 * radiusSquared) + 0.030 * exp2(-0.033 * radiusSquared));
     // The soft flare is reserved for the very brightest stars.
     float2 distanceInPixels = abs(offset);
-    float diffraction = 0.090 * smoothstep(0.80, 0.98, intensity)
+    float diffraction = 0.055 * smoothstep(0.80, 0.98, intensity)
         * exp2(-6.9 * min(distanceInPixels.x, distanceInPixels.y) - 0.57 * max(distanceInPixels.x, distanceInPixels.y));
     float falloff = 1.0 - smoothstep(64.0, 110.0, radiusSquared);
 
-    float3 color = lerp(float3(1.0, 0.52, 0.25), float3(1.0, 0.98, 0.97), smoothstep(0.0, 0.52, temperature));
-    color = lerp(color, float3(0.49, 0.70, 1.0), smoothstep(0.46, 0.93, temperature));
+    // The packed catalog temperature runs from cool red-orange to hot blue-white.
+    float3 color = lerp(float3(1.0, 0.61, 0.40), float3(1.0, 0.98, 0.95), smoothstep(0.02, 0.51, temperature));
+    color = lerp(color, float3(0.70, 0.84, 1.0), smoothstep(0.49, 0.72, temperature));
     float shimmer = 1.0;
     [branch]
     if (intensity > 0.20)
@@ -58,9 +62,10 @@ float3 starLight(float2 offset, float3 direction, float intensity, float tempera
         float waveB = sin(SkyCycle.z * 6.1 + dot(direction, float3(-134.2, 68.5, 211.3)));
         shimmer += strength * (0.67 * waveA + 0.33 * waveB);
     }
-    float coreGain = lerp(1.48, 1.12, bright);
-    return (lerp(color, 1.0, 0.34 * bright) * core * coreGain + color * (halo + diffraction))
-        * intensity * shimmer * falloff;
+    // Bring faint points above the background while keeping the brightest cores below clipping.
+    const float peak = 0.82 * intensity / (0.30 + 0.70 * intensity);
+    const float coreGain = 1.0 + prominence * lerp(0.08, 0.02, bright);
+    return color * (core * peak * coreGain + (halo + diffraction) * intensity) * shimmer * falloff;
 }
 
 float3 catalogStars(float3 equatorial, float3 dx, float3 dy, float altitude)
@@ -89,16 +94,50 @@ float3 catalogStars(float3 equatorial, float3 dx, float3 dy, float altitude)
     return light * lerp(1.0, float3(1.0, 0.88, 0.71), exp2(-max(0.0, altitude) * 8.5));
 }
 
-float3 moonSurface(float3 ray, float radius)
+float3 moonSurface(float3 ray, float radius, float footprint)
 {
-    float3 right = normalize(float3(SkyMoon.z, 0.0, -SkyMoon.x));
-    float3 up = cross(SkyMoon.xyz, right);
-    float2 disk = float2(dot(ray, right), dot(ray, up)) / radius;
-    float sea = 1.0 - smoothstep(0.67, 1.12, length((disk - float2(-0.29, 0.31)) / float2(0.42, 0.27)));
-    sea = max(sea, 0.85 * (1.0 - smoothstep(0.58, 1.12, length((disk - float2(0.32, 0.15)) / float2(0.29, 0.38)))));
-    sea = max(sea, 0.57 * (1.0 - smoothstep(0.49, 1.14, length((disk - float2(-0.48, -0.19)) / float2(0.30, 0.43)))));
-    float rock = skyNoise(disk * 7.0 + 2.8);
-    return float3(0.82, 0.85, 0.88) * (0.91 + 0.09 * rock - 0.26 * sea);
+    const float3 celestialNorth = float3(SkyOrientation.y * SkySidereal.w, SkySidereal.z, SkyOrientation.x * SkySidereal.w);
+    const float3 right = normalize(cross(celestialNorth, SkyMoon.xyz));
+    const float3 up = cross(SkyMoon.xyz, right);
+    const float2 disk = float2(dot(ray, right), dot(ray, up)) / radius;
+    const float3 normal = normalize(float3(disk, sqrt(saturate(1.0 - dot(disk, disk)))));
+
+    float3 albedo = 0.63;
+    [branch]
+    if (SkyOrientation.z > 0.5)
+    {
+        const float2 uv = float2(0.5 + atan2(normal.x, max(normal.z, 1e-5)) / (2.0 * 3.14159265),
+            0.5 - asin(clamp(normal.y, -1.0, 1.0)) / 3.14159265);
+        // Filter the near-side map at the apparent size of the lunar disc.
+        const float mip = max(0.0, log2(footprint * (1024.0 / (2.0 * 3.14159265)) / radius));
+        albedo = LunarAlbedo.SampleLevel(SummerStarSampler, uv, mip).rgb;
+    }
+    const float limb = lerp(0.86, 1.0, smoothstep(0.0, 0.75, normal.z));
+    const float lighting = 0.92 + 0.08 * saturate(dot(normal, float3(-0.14, 0.12, 0.98)));
+    const float3 atmosphere = lerp(float3(1.0, 0.82, 0.65), float3(1.0, 0.985, 0.965),
+        smoothstep(0.015, 0.36, SkyMoon.y));
+    return lerp(0.16, 1.05, albedo) * atmosphere * limb * lighting;
+}
+
+float3 shootingStar(float3 ray, float footprint)
+{
+    const float3 start = SkyMeteorStart.xyz;
+    const float3 forward = SkyMeteorPath.xyz;
+    const float head = SkyMeteorPath.w;
+    const float behind = head - atan2(dot(ray, forward), dot(ray, start));
+    const float trailLength = min(head, 0.090);
+    float intensity = 0.0;
+    [branch]
+    if (behind >= -3.0 * footprint && behind <= trailLength + footprint)
+    {
+        const float width = max(0.00038, 0.50 * footprint);
+        const float offset = dot(ray, cross(start, forward)) / width;
+        const float profile = exp2(-1.9 * offset * offset);
+        const float tail = smoothstep(-footprint, footprint, behind) * (1.0 - smoothstep(0.0, trailLength, behind));
+        const float spark = exp2(-1.25 * (behind / width) * (behind / width));
+        intensity = profile * SkyMeteorStart.w * (0.72 * spark + 0.45 * tail * tail);
+    }
+    return float3(1.0, 0.93, 0.84) * intensity;
 }
 
 void compositeDaytimeAircraft(inout float3 sky, float3 ray, float rayFootprint)
@@ -223,17 +262,20 @@ float4 main(float4 position : SV_POSITION, float3 viewRay : TEXCOORD0,
         float darkness = (1.0 - smoothstep(0.0, 0.28, SkyCycle.x)) * smoothstep(0.015, 0.22, ray.y);
         float transmission = 1.0 - 0.65 * exp2(-ray.y * 6.1);
         float moonGlare = pow(saturate(dot(ray, SkyMoon.xyz)), 70.0) * SkyMoon.w;
-        color += (catalogStars(equatorial, equatorialDirection(rayDx), equatorialDirection(rayDy), ray.y)
-            + milkyWay(equatorial) * transmission)
-            * darkness * transmission * (1.0 - 0.48 * moonGlare);
+        const float visibility = darkness * transmission * (1.0 - 0.48 * moonGlare);
+        color += catalogStars(equatorial, equatorialDirection(rayDx), equatorialDirection(rayDy), ray.y) * visibility;
+        color += milkyWay(equatorial) * transmission * visibility;
+        [branch]
+        if (SkyMeteorStart.w > 0.0 && dot(SkyMeteorStart.xyz, ray) >= 0.94)
+            color += shootingStar(ray, aa) * visibility;
     }
 
-    const float moonRadius = 0.011;
+    const float moonRadius = 0.0075;
     float moonAngle = length(ray - SkyMoon.xyz);
     float moonDisc = 1.0 - smoothstep(moonRadius - aa, moonRadius + aa, moonAngle);
     [branch]
     if (moonDisc > 0.0 && SkyMoon.w > 0.0)
-        color = lerp(color, moonSurface(ray, moonRadius), moonDisc * horizon * SkyMoon.w);
+        color = lerp(color, moonSurface(ray, moonRadius, aa), moonDisc * horizon * SkyMoon.w);
 
     compositeDaytimeAircraft(color, ray, aa);
     color = coverWithClouds(color, ray, CameraPosition.xyz, false);

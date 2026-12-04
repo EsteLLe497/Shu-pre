@@ -320,7 +320,7 @@ void Manager::Draw()
     auto* sky = GetGameObj<SkyDome>();
     const auto sun = sky ? sky->bindFrame() : XMFLOAT4{};
     auto* postFrame = sky ? RuralPost::begin(sky->clock().lighting, sun,
-        sky->clock().summerSun, sky->clock().townAtmosphere, sky->clock().clearSummerSky) : nullptr;
+        sky->clock().summerSun, sky->clock().townAtmosphere, sky->clock().clearSummerSky, !title) : nullptr;
     const auto* lightPlayer = GetGameObj<Player>();
     planetarium::bindLighting(lightPlayer ? lightPlayer->GetPosition() : Vector3(0.0f, 0.0f, 0.0f));
 	Camera* camera = GetGameObj<Camera>();

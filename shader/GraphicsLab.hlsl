@@ -689,6 +689,11 @@ float3 gradeColor(float3 rgb, float2 uv)
     return saturate(rgb);
 }
 
+float3 filmicToneMap(float3 rgb)
+{
+    return saturate(rgb * (2.51 * rgb + 0.03) / (rgb * (2.43 * rgb + 0.59) + 0.14));
+}
+
 float4 postPS(ScreenVertex input) : SV_TARGET
 {
     const int2 pixel = int2(input.position.xy);
@@ -703,15 +708,31 @@ float4 postPS(ScreenVertex input) : SV_TARGET
     {
         rgb *= exp2(PostSettings.x);
         if (BloomSettings.w > 0.5) rgb += sampleBloom(input.uv)*BloomSettings.x;
-        rgb = saturate(rgb * (2.51 * rgb + 0.03) / (rgb * (2.43 * rgb + 0.59) + 0.14));
+        const float3 exposed = rgb;
+        rgb = filmicToneMap(exposed);
         rgb = lerp(dot(rgb, LumaWeights).xxx, rgb, PostSettings.y);
         const float3 contrast = saturate((rgb - 0.18) * PostSettings.z + 0.18);
         // 晴天の画面でも軒下や樹皮が黒一色に潰れないよう、最も暗い階調を残す。
         const float shadowDetail = (1.0 - smoothstep(0.012, 0.095, dot(rgb, LumaWeights))) * FogColor.w;
         rgb = lerp(contrast, rgb, shadowDetail);
+
+        // Map the luminance of the night sky so bright star cores keep their channel ratios.
+        [branch]
+        if (NightSkyEnabled > 0.5 && SunDirection.y < -0.035 && GroveSceneDepth.Load(int3(pixel, 0)) >= 1.0)
+        {
+            const float darkness = 1.0 - smoothstep(-0.19, -0.035, SunDirection.y);
+            const float sourceLuma = dot(exposed, LumaWeights);
+            const float mappedLuma = filmicToneMap(sourceLuma.xxx).x;
+            const float contrastLuma = saturate((mappedLuma - 0.18) * PostSettings.z + 0.18);
+            const float shadowLuma = sourceLuma / (1.0 + 2.0 * sourceLuma);
+            const float nightLuma = max(contrastLuma, shadowLuma);
+            const float3 nightColor = lerp(sourceLuma.xxx, exposed, PostSettings.y) * (nightLuma / max(sourceLuma, 1e-6));
+            const float peak = max(nightColor.r, max(nightColor.g, nightColor.b));
+            rgb = lerp(rgb, nightColor / max(1.0, peak), darkness);
+        }
     }
     if (GradeSettings.w > 0.5) rgb = gradeColor(rgb,input.uv);
     // 空・風景・人物に同じ夕暮れの色を乗せ、素材間の色温度をそろえる。
-    rgb *= ColorBalance.rgb;
+    rgb *= ColorBalance;
     return float4(linearToSrgb(rgb), 1);
 }

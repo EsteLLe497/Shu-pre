@@ -225,6 +225,7 @@
     <ClInclude Include="source\framework\Scene.h" />
     <ClInclude Include="source\graphics\effects\Shadow.h" />
     <ClInclude Include="source\world\SkyDome.h" />
+    <ClInclude Include="source\world\SummerConstellations.h" />
     <ClInclude Include="source\title\Title.h" />
     <ClInclude Include="source\editor\ToonPanel.h" />
     <ClInclude Include="source\graphics\toon\ToonPreset.h" />
@@ -336,6 +337,16 @@
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\SkyConstellationVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\SkyConstellationPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>shader\%(Filename).cso</ObjectFileOutput>
     </FxCompile>
     <FxCompile Include="shader\SkyDomePS.hlsl">
       <ShaderType>Pixel</ShaderType>

@@ -134,7 +134,7 @@ namespace
 }
 
 LabLightingFrame* RuralPost::begin(const LabLightSettings& settings, const XMFLOAT4& sun,
-    float summerSun, float townAtmosphere, float clearSummerSky)
+    float summerSun, float townAtmosphere, float clearSummerSky, bool nightSkyEnabled)
 {
     if (!initialize()) return nullptr;
     frame = makeLabLightingFrame(settings);
@@ -142,6 +142,7 @@ LabLightingFrame* RuralPost::begin(const LabLightSettings& settings, const XMFLO
     frame.fog.z = -1.0f;
     frame.fogColor.w = clearSummerSky * sun.w;
     frame.sunDirection = sun;
+    frame.nightSkyEnabled = nightSkyEnabled ? 1.0f : 0.0f;
     frame.sunColor.w *= sun.w * summerSun;
     frame.groveLight.x = settings.groveRays ? settings.groveStrength * sun.w : 0.0f;
     frame.grade.x *= townAtmosphere;
