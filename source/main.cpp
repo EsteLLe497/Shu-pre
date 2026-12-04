@@ -232,6 +232,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     if (const LRESULT handled = ToonPanel::handleMessage(hWnd, uMsg, wParam, lParam))
         return handled;
 
+    if (Manager::isLoading() && uMsg != WM_DESTROY)
+        return DefWindowProc(hWnd, uMsg, wParam, lParam);
+
     switch (uMsg)
     {
     case WM_SETFOCUS:

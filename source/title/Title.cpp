@@ -92,7 +92,6 @@ void Title::Uninit()
     heroine = nullptr;
     landscape = nullptr;
     sky = nullptr;
-    Input::SetMouseCapture(GetFocus() == GetWindow());
 }
 
 void Title::applySettings()

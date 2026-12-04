@@ -177,6 +177,8 @@ void ToonPanel::init(HWND window, bool previewMode)
     ImGui::StyleColorsDark();
     auto& io = ImGui::GetIO();
     io.IniFilename = nullptr;
+    io.ConfigWindowsResizeFromEdges = true;
+    ImGui::GetStyle().WindowBorderHoverPadding = 6.0f;
     // ImGuiの表示文字列はUTF-8。日本語の字形はWindows標準フォントから読み込む。
     std::string subtitleFallbackPath;
     char windowsDirectory[MAX_PATH]{};
@@ -249,6 +251,8 @@ LRESULT ToonPanel::handleMessage(HWND window, UINT message, WPARAM wParam, LPARA
 {
     if (!ImGui::GetCurrentContext())
         return 0;
+    if (Manager::isLoading())
+        return ImGui_ImplWin32_WndProcHandler(window, message, wParam, lParam);
 
     if (previewWorkspace && message == WM_SYSCOMMAND && (wParam & 0xfff0) == SC_KEYMENU)
         return 1;
@@ -330,7 +334,7 @@ LRESULT ToonPanel::handleMessage(HWND window, UINT message, WPARAM wParam, LPARA
 // =========================================================
 // 描画前に調整値を更新し、そのフレームのモデルに反映
 // =========================================================
-void ToonPanel::beginFrame()
+void ToonPanel::beginImGuiFrame()
 {
     ImGui_ImplDX11_NewFrame();
     ImGui_ImplWin32_NewFrame();
@@ -342,6 +346,11 @@ void ToonPanel::beginFrame()
         io.DisplayFramebufferScale = ImVec2(renderWidth() / io.DisplaySize.x, renderHeight() / io.DisplaySize.y);
 
     ImGui::NewFrame();
+}
+
+void ToonPanel::beginFrame()
+{
+    beginImGuiFrame();
     if (auto* c = Manager::GetGameObj<HeroineConversation>()) c->pauseVoice(pauseMenuOpen || SceneEditor::isOpen());
     static bool previousUiOpen = false;
     const bool currentUiOpen = isOpen();
@@ -397,6 +406,11 @@ void ToonPanel::draw()
             Dialogue::EventPanel::drawPlayback(*c);
         }
     drawPauseMenu();
+    renderImGuiFrame();
+}
+
+void ToonPanel::renderImGuiFrame()
+{
     ImGui::Render();
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
 }

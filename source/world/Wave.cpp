@@ -795,16 +795,21 @@ bool Wave::captureSceneColor(ID3D11RenderTargetView& target)
     return true;
 }
 
-void Wave::draw(const Layout& settings, const MeshField& terrain, const Vector3& eye, FXMMATRIX viewProjection, float dt,
-    ID3D11DepthStencilView* readOnlyDepth, ID3D11ShaderResourceView* depthImage)
+bool Wave::prepare(const Layout& settings, const MeshField& terrain)
 {
     if ((!settings.pond.any() && settings.basins.empty() && settings.rivers.empty())
         || (settings.alphaBlend && settings.opacity <= 0.0f))
-        return;
-    if (!initialize()) return;
+        return false;
+    if (!initialize()) return false;
     if ((m_dirty || m_terrain != &terrain || m_terrainRevision != terrain.revision()) && !rebuild(settings, terrain))
-        return;
-    if (!m_vertices) return;
+        return false;
+    return m_vertices != nullptr;
+}
+
+void Wave::draw(const Layout& settings, const MeshField& terrain, const Vector3& eye, FXMMATRIX viewProjection, float dt,
+    ID3D11DepthStencilView* readOnlyDepth, ID3D11ShaderResourceView* depthImage)
+{
+    if (!prepare(settings, terrain)) return;
     m_time += dt;
 
     auto* context = Renderer::GetDeviceContext();

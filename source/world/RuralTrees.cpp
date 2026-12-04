@@ -52,9 +52,9 @@ std::shared_ptr<RuralTrees::Species> RuralTrees::load(const std::string& path)
     species->type = keyaki ? TreeSpecies::keyaki : TreeSpecies::konara;
     auto* device = Renderer::GetDevice();
     const std::wstring prefix = keyaki ? L"asset/graphics-lab/keyaki" : L"asset/graphics-lab/konara";
-    if (!LabSurfaceTexture::load(device, (prefix + L"-bark-color.png").c_str(), true, species->barkColor.GetAddressOf())
-        || !LabSurfaceTexture::load(device, (prefix + L"-bark-relief.png").c_str(), false, species->barkRelief.GetAddressOf())
-        || !LabSurfaceTexture::load(device, (prefix + L"-leaves.png").c_str(), true, species->leafColor.GetAddressOf(), true))
+    if (!LabSurfaceTexture::load(device, Renderer::GetDeviceContext(), (prefix + L"-bark-color.png").c_str(), true, species->barkColor.GetAddressOf())
+        || !LabSurfaceTexture::load(device, Renderer::GetDeviceContext(), (prefix + L"-bark-relief.png").c_str(), false, species->barkRelief.GetAddressOf())
+        || !LabSurfaceTexture::load(device, Renderer::GetDeviceContext(), (prefix + L"-leaves.png").c_str(), true, species->leafColor.GetAddressOf(), true))
         return {};
 
     D3D11_RASTERIZER_DESC rasterizer{};

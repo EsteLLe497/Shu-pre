@@ -11,7 +11,9 @@
 #include "scenes/Game.h"
 #include "framework/manager.h"
 #include "editor/ToonPanel.h"
+#include "editor/ResizablePanel.h"
 #include "imgui/imgui.h"
+#include <cfloat>
 
 namespace
 {
@@ -51,8 +53,9 @@ void Title::drawEditor()
     }
     if (!editorOpen) return;
     ImGui::SetNextWindowPos({ 16, 16 }, ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize({ 410, 690 }, ImGuiCond_FirstUseEver);
-    if (ImGui::Begin("Title Inspector", &editorOpen))
+    static ResizablePanel panel({ 410, 690 });
+    ImGui::SetNextWindowSizeConstraints({ 300, 180 }, { FLT_MAX, FLT_MAX });
+    if (panel.begin("Title Inspector", &editorOpen))
     {
         ImGui::TextWrapped("Drag values / Ctrl+click to type. Units: meters, degrees.");
         if (ImGui::CollapsingHeader("Window landscape", ImGuiTreeNodeFlags_DefaultOpen))
@@ -162,6 +165,6 @@ void Title::drawEditor()
         if (!sittingReady) ImGui::TextUnformatted("ERROR: heroine Sitting is unavailable.");
         if (changingScene) ImGui::TextUnformatted("Starting game...");
     }
-    ImGui::End();
+    panel.end();
     applySettings();
 }

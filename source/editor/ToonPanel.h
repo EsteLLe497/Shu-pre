@@ -17,6 +17,8 @@ namespace ToonPanel
     bool isOpen();
     bool isPauseMenuOpen();
     LRESULT handleMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
+    void beginImGuiFrame();
+    void renderImGuiFrame();
     void beginFrame();
     void beginFrame(ToonSettings* settings, CameraOrbit* orbit);
     void editAppearance(ToonSettings& settings);

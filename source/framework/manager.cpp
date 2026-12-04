@@ -5,6 +5,7 @@
 #include "world/SkyDome.h"
 #include "framework/input.h"
 #include "scenes/Game.h"
+#include "scenes/LoadingScreen.h"
 #include "title/Title.h"
 #include "audio/audio.h"
 
@@ -21,6 +22,10 @@
 #include "planetarium/planetarium.h"
 
 #include <algorithm>
+#include <chrono>
+#include <future>
+#include <optional>
+#include <stdexcept>
 #include <vector>
 #include <wrl/client.h>
 
@@ -34,6 +39,32 @@ float Manager::m_animationDeltaSeconds = 1.0f / 60.0f;
 namespace
 {
     bool previewWorkspace = false;
+
+    struct GameLoading
+    {
+        float travelSeconds = 0.0f;
+        std::optional<float> arrivalSeconds;
+        std::future<Microsoft::WRL::ComPtr<ID3D11CommandList>> uploads;
+        bool failed = false;
+    };
+
+    std::optional<GameLoading> gameLoading;
+
+    Microsoft::WRL::ComPtr<ID3D11CommandList> loadGameResources(Scene& scene)
+    {
+        if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)))
+            throw std::runtime_error("Could not initialize COM for game loading");
+
+        struct ComApartment
+        {
+            ~ComApartment() { CoUninitialize(); }
+        } apartment;
+
+        Microsoft::WRL::ComPtr<ID3D11CommandList> commands;
+        if (FAILED(Renderer::recordResourceUploads([&scene] { scene.Init(); }, commands.GetAddressOf())))
+            throw std::runtime_error("Could not record the game's graphics uploads");
+        return commands;
+    }
 
     void drawAlphaObjects(std::vector<GameObject*>& objects, Camera* camera)
     {
@@ -95,6 +126,8 @@ void Manager::Init(bool previewMode, bool graphicsLab)
         planetarium::init();
 	Input::Init();
 	ToonPanel::init(GetWindow(), previewWorkspace);
+    if (!previewWorkspace)
+        LoadingScreen::init();
 	Audio::InitMaster();
 
     if (graphicsLab)
@@ -108,6 +141,9 @@ void Manager::Init(bool previewMode, bool graphicsLab)
 
 void Manager::Uninit()
 {
+    // The loader still owns the new scene until its initialization returns.
+    if (gameLoading && gameLoading->uploads.valid()) gameLoading->uploads.wait();
+    gameLoading.reset();
 	if (m_Scene != nullptr)
 		m_Scene->Uninit();
 
@@ -123,6 +159,7 @@ void Manager::Uninit()
     planetarium::uninit();
     RuralShadow::reset();
     RuralPost::reset();
+    LoadingScreen::shutdown();
 	Renderer::Uninit();
 	Input::Uninit();
 }
@@ -145,12 +182,79 @@ void Manager::endEditorPlay()
 
 
 
+bool Manager::isLoading()
+{
+    return gameLoading.has_value();
+}
+
+void Manager::activateNextScene()
+{
+    if (m_Scene)
+    {
+        m_Scene->Uninit();
+        delete m_Scene;
+    }
+    clearObjects(m_GameObjects);
+    planetarium::reset();
+    m_Scene = m_NextScene;
+    m_NextScene = nullptr;
+}
+
 void Manager::Update(float frameSeconds)
 {
 	// 描画負荷による再生の遅れを防ぎ、長い中断からの復帰では急に飛ばさない。
 	m_animationDeltaSeconds = fminf(frameSeconds, 0.1f);
 	// 各更新でフレーム時間の上限を共通にする。 担当:ozawa souma  日付:2026/12/01
 	const float dt = m_animationDeltaSeconds;
+    if (gameLoading)
+    {
+        Input::Update(false);
+        auto& load = *gameLoading;
+        if (load.failed) return;
+
+        if (load.arrivalSeconds)
+        {
+            *load.arrivalSeconds += dt;
+            if (*load.arrivalSeconds < LoadingScreen::arrivalDuration()) return;
+        }
+        else
+        {
+            load.travelSeconds += dt;
+            try
+            {
+                if (!load.uploads.valid())
+                {
+                    // Present the loading screen once before tearing down the title and starting the worker.
+                    activateNextScene();
+                    load.uploads = std::async(std::launch::async, [scene = m_Scene] {
+                        return loadGameResources(*scene);
+                    });
+                    return;
+                }
+                if (load.uploads.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+                const auto commands = load.uploads.get();
+                Renderer::GetDeviceContext()->ExecuteCommandList(commands.Get(), TRUE);
+            }
+            catch (...)
+            {
+                load.failed = true;
+                MessageBoxW(GetWindow(), L"\u30B2\u30FC\u30E0\u306E\u8AAD\u307F\u8FBC\u307F\u306B\u5931\u6557\u3057\u307E\u3057\u305F\u3002",
+                    L"Shu-pre", MB_OK | MB_ICONERROR);
+                PostMessageW(GetWindow(), WM_CLOSE, 0, 0);
+                return;
+            }
+
+            if (LoadingScreen::arrivalDuration() > 0.0f)
+            {
+                load.arrivalSeconds = 0.0f;
+                return;
+            }
+        }
+
+        gameLoading.reset();
+        Input::SetMouseCapture(GetFocus() == GetWindow());
+    }
+
 	SceneEditor::processPlayMode();
 	Input::Update(!ToonPanel::isOpen());
     if (ToonPanel::isPauseMenuOpen()) return;
@@ -180,20 +284,14 @@ void Manager::Update(float frameSeconds)
 		m_ChangeTime -= dt;
 		if (m_ChangeTime < 0.0f)
 		{
-			if (m_Scene != nullptr)
-			{
-				m_Scene->Uninit();
-				delete m_Scene;
-			}
-
-			clearObjects(m_GameObjects);
-            planetarium::reset();
-
-			m_Scene = m_NextScene;
-			m_Scene->Init();
-
-
-			m_NextScene = nullptr;
+            if (currentScene<Title>() && dynamic_cast<Game*>(m_NextScene))
+            {
+                gameLoading.emplace();
+                Input::SetMouseCapture(false);
+                return;
+            }
+            activateNextScene();
+            m_Scene->Init();
 		}
 	}
 
@@ -201,6 +299,12 @@ void Manager::Update(float frameSeconds)
 
 void Manager::Draw()
 {
+    if (gameLoading)
+    {
+        LoadingScreen::draw(gameLoading->travelSeconds, gameLoading->arrivalSeconds.value_or(-1.0f));
+        return;
+    }
+
     if (previewWorkspace && m_Scene)
     {
         constexpr float studioColor[] = { 0.055f, 0.071f, 0.106f, 1.0f };

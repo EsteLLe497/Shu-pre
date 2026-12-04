@@ -11,10 +11,12 @@
 #include "graphics/animation/ActionSequence.h"
 #include "editor/preview/PreviewCamera.h"
 #include "editor/ToonPanel.h"
+#include "editor/ResizablePanel.h"
 #include "graphics/toon/ToonPreset.h"
 #include "editor/preview/PreviewTimeline.h"
 #include "heroine/HeroineAnimationAssets.h"
 #include "imgui/imgui.h"
+#include <cfloat>
 
 namespace
 {
@@ -204,11 +206,14 @@ namespace
     {
         const ImVec2 size = ImGui::GetIO().DisplaySize;
         const float height = timelineHeight(controls);
-        ImGui::SetNextWindowPos(ImVec2(16.0f, fmaxf(16.0f, size.y - height - 16.0f)), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(fmaxf(1.0f, size.x - 32.0f), height), ImGuiCond_Always);
-        if (ImGui::Begin("Timeline", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize))
+        ImGui::SetNextWindowPos({ 16.0f, fmaxf(16.0f, size.y - height - 16.0f) }, ImGuiCond_FirstUseEver);
+        static ResizablePanel panel({ fmaxf(320.0f, size.x - 32.0f), height });
+        ImGui::SetNextWindowSizeConstraints({ 320, 140 }, { FLT_MAX, FLT_MAX });
+        if (panel.begin("Timeline"))
         {
-            if (ImGui::Button(timeline.playing ? "Pause" : "Play", ImVec2(65.0f, 0.0f)))
+            const float playbackButtonWidth = std::max(65.0f,
+                ImGui::CalcTextSize("Pause").x + ImGui::GetStyle().FramePadding.x * 2.0f);
+            if (ImGui::Button(timeline.playing ? "Pause" : "Play", { playbackButtonWidth, 0 }))
             {
                 if (!timeline.playing && timeline.time >= timeline.playbackEnd())
                     timeline.seek(0.0f);
@@ -324,7 +329,7 @@ namespace
                 ImGui::TextUnformatted(controls.actionStatus.c_str());
             }
         }
-        ImGui::End();
+        panel.end();
     }
 
     // -1 はモーフを加えないニュートラル姿勢として扱う。
@@ -429,9 +434,10 @@ namespace
         const std::function<double()>& clipDuration)
     {
         const ImVec2 size = ImGui::GetIO().DisplaySize;
-        ImGui::SetNextWindowPos(ImVec2(fmaxf(16.0f, size.x - 336.0f), 16.0f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(320.0f, fmaxf(160.0f, size.y - timelineHeight(controls) - 48.0f)), ImGuiCond_Always);
-        if (ImGui::Begin("Inspector", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize))
+        ImGui::SetNextWindowPos({ fmaxf(16.0f, size.x - 336.0f), 16.0f }, ImGuiCond_FirstUseEver);
+        static ResizablePanel panel({ 320.0f, fmaxf(160.0f, size.y - timelineHeight(controls) - 48.0f) });
+        ImGui::SetNextWindowSizeConstraints({ 260, 160 }, { FLT_MAX, FLT_MAX });
+        if (panel.begin("Inspector"))
         {
             ImGui::PushItemWidth(-102.0f);
             if (ImGui::CollapsingHeader("Motion", ImGuiTreeNodeFlags_DefaultOpen))
@@ -524,7 +530,7 @@ namespace
             }
             ImGui::PopItemWidth();
         }
-        ImGui::End();
+        panel.end();
     }
 }
 
@@ -537,9 +543,10 @@ bool PreviewPanel::draw(PreviewTimeline& timeline, PreviewControls& controls, Pr
     const std::function<double()>& clipDuration)
 {
     bool reload = false;
-    ImGui::SetNextWindowPos({ 16, 16 }, ImGuiCond_Always);
-    ImGui::SetNextWindowSize({ 340, 350 }, ImGuiCond_FirstUseEver);
-    if (ImGui::Begin("Heroine preview"))
+    ImGui::SetNextWindowPos({ 16, 16 }, ImGuiCond_FirstUseEver);
+    static ResizablePanel panel({ 340, 350 });
+    ImGui::SetNextWindowSizeConstraints({ 280, 160 }, { FLT_MAX, FLT_MAX });
+    if (panel.begin("Heroine preview"))
     {
         ImGui::Checkbox("Show XYZ axes", &controls.showWorldAxes);
         const auto fileName = [](const std::string& path) {
@@ -575,7 +582,7 @@ bool PreviewPanel::draw(PreviewTimeline& timeline, PreviewControls& controls, Pr
         ImGui::TextDisabled("RMB: orbit | MMB: pan");
         ImGui::TextDisabled("Wheel / Alt + RMB: zoom | F: frame");
     }
-    ImGui::End();
+    panel.end();
     drawInspector(timeline, controls, camera, shader, morphs, selectMotion, clipDuration);
     drawTimeline(timeline, controls, morphs, selectMotion);
     return reload;

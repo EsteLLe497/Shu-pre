@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 struct VERTEX_3D
 {
 	XMFLOAT3 Position;
@@ -43,6 +45,7 @@ private:
 
 	static ID3D11Device*           m_Device;
 	static ID3D11DeviceContext*    m_DeviceContext;
+    static thread_local ID3D11DeviceContext* m_UploadContext;
 	static IDXGISwapChain*         m_SwapChain;
 	static ID3D11RenderTargetView* m_RenderTargetView;
 	static ID3D11DepthStencilView* m_DepthStencilView;
@@ -90,7 +93,12 @@ public:
     static ID3D11DepthStencilView* depthTarget() { return m_DepthStencilView; }
 	static ID3D11ShaderResourceView* sceneDepth() { return m_sceneDepth; }
 	static ID3D11Device* GetDevice( void ){ return m_Device; }
-	static ID3D11DeviceContext* GetDeviceContext( void ){ return m_DeviceContext; }
+    static ID3D11DeviceContext* GetDeviceContext()
+    {
+        return m_UploadContext ? m_UploadContext : m_DeviceContext;
+    }
+    static HRESULT recordResourceUploads(const std::function<void()>& load,
+        ID3D11CommandList** commands);
 
 
 
