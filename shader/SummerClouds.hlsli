@@ -42,7 +42,9 @@ float cloudDensity(float3 uv, int shape)
 float4 summerClouds(float3 direction, float3 observer, bool reflection)
 {
     float4 cloud = 0.0;
-    const int volumeCount = direction.y > 0.03 && SkyCloudWind.z > 0.0 ? 9 : 0;
+    // On a fair-weather day, the convective clouds thin out around sunset.
+    const float convection = smoothstep(-0.15, 0.11, SkySun.y);
+    const int volumeCount = direction.y > 0.03 && SkyCloudWind.z > 0.0 && convection > 0.0 ? 9 : 0;
 
     float3 ray = inCloudSpace(direction);
     float3 origin = inCloudSpace(observer * 0.0075) * (1.0 - smoothstep(0.0, 0.45, SkyCycle.x));
@@ -55,7 +57,7 @@ float4 summerClouds(float3 direction, float3 observer, bool reflection)
     shade = lerp(shade, float3(0.55, 0.65, 0.78), SkySummerLighting.w);
     lit = lerp(lit, float3(1.00, 0.58, 0.34), SkyCycle.y * 0.72);
     const int steps = reflection ? 7 : 18;
-    const float cloudOpacityScale = lerp(0.48, 1.0, SkyCycle.x);
+    const float cloudOpacityScale = lerp(0.48, 1.0, SkyCycle.x) * convection * convection;
 
     [loop]
     for (int i = 0; i < volumeCount; ++i)

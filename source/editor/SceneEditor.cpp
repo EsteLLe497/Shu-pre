@@ -2006,9 +2006,10 @@ namespace
                 if (ImGui::Button(u8"夕方##sky")) clock.hour = 18.7f;
                 ImGui::SameLine();
                 if (ImGui::Button(u8"夜##sky")) clock.hour = 21.0f;
-                ImGui::SliderFloat(u8"一日の長さ（現実の分）", &clock.dayMinutes, 1.0f, 60.0f, "%.0f",
+                ImGui::SliderFloat(u8"一日の長さ（現実の分）", &clock.dayMinutes, 1.0f, SkyDome::Clock::maxDayMinutes, "%.0f",
                     ImGuiSliderFlags_AlwaysClamp);
                 ImGui::Checkbox(u8"編集中も時間を進める", &clock.runInEditor);
+                ImGui::Checkbox(u8"星座線（F4）", &clock.showConstellations);
                 ImGui::Checkbox(u8"昼は設定した太陽方向を使う", &clock.labSunDirection);
                 ImGui::SliderFloat(u8"夏の日差し", &clock.summerSun, 0.0f, 1.5f, "%.2f",
                     ImGuiSliderFlags_AlwaysClamp);

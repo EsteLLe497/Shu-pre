@@ -75,7 +75,8 @@ struct LabLightingFrame
     DirectX::XMFLOAT4 characterDetail, groveLight;
     DirectX::XMFLOAT4X4 viewProjection;
     DirectX::XMFLOAT4 ao, bloom, grade, haze;
-    DirectX::XMFLOAT4 colorBalance;
+    DirectX::XMFLOAT3 colorBalance;
+    float nightSkyEnabled;
 };
 static_assert(sizeof(LabLightingFrame) == 416);
 
@@ -95,6 +96,6 @@ inline LabLightingFrame makeLabLightingFrame(const LabLightSettings& settings)
         settings.bloom && settings.hdr ? 1.0f : 0.0f};
     frame.grade = {settings.splitTone, settings.vignette, settings.olive, settings.grading ? 1.0f : 0.0f};
     frame.haze = {settings.hazeFalloff, settings.hazeSun, settings.hazeBrightness, settings.aerialHaze ? 1.0f : 0.0f};
-    frame.colorBalance = { settings.colorBalance[0], settings.colorBalance[1], settings.colorBalance[2], 0 };
+    frame.colorBalance = { settings.colorBalance[0], settings.colorBalance[1], settings.colorBalance[2] };
     return frame;
 }

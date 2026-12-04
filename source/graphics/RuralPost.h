@@ -10,7 +10,7 @@
 namespace RuralPost
 {
     LabLightingFrame* begin(const LabLightSettings& settings, const DirectX::XMFLOAT4& sun,
-        float summerSun, float townAtmosphere, float clearSummerSky);
+        float summerSun, float townAtmosphere, float clearSummerSky, bool nightSkyEnabled);
     void bindCamera(DirectX::FXMMATRIX view, DirectX::CXMMATRIX projection, bool fixedShafts = false);
     void compose();
     void reset();

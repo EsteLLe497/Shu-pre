@@ -9,6 +9,8 @@ SamplerState SummerStarSampler : register(s6);
 
 float3 equatorialDirection(float3 ray)
 {
+    ray.xz = float2(SkyOrientation.x * ray.x - SkyOrientation.y * ray.z,
+        SkyOrientation.y * ray.x + SkyOrientation.x * ray.z);
     float meridian = ray.y * SkySidereal.w - ray.z * SkySidereal.z;
     float polar = ray.y * SkySidereal.z + ray.z * SkySidereal.w;
     return float3(meridian * SkySidereal.x - ray.x * SkySidereal.y,
@@ -26,8 +28,9 @@ float3 milkyWay(float3 equatorial)
     float2 uv = float2(0.5 - longitude * 0.15915494, 0.5 - latitude * 0.31830989);
     float2 dust = SummerMilkyWay.SampleLevel(SummerStarSampler, uv, 0);
     float warmth = smoothstep(0.28, 0.66, dust.y / max(0.002, dust.x));
-    float3 tint = lerp(float3(0.64, 0.73, 1.0), float3(1.0, 0.83, 0.68), warmth);
-    return dust.x * tint * 0.54;
+    const float3 tint = lerp(float3(0.86, 0.91, 1.0), float3(1.0, 0.96, 0.88), warmth);
+    const float glow = 0.24 * dust.x / (1.0 + 1.25 * dust.x);
+    return glow * tint * (1.0 - 0.30 * SkyMoon.w);
 }
 
 float skyHash(float2 coordinate)
@@ -55,7 +58,7 @@ float3 clearSky(float3 direction)
     day = lerp(day, summerDay, saturate(SkySummerLighting.x));
     const float3 townDay = lerp(float3(0.39, 0.48, 0.60), summerHorizonTint(), exp2(-height * 4.2));
     day = lerp(day, townDay, SkySummerLighting.y);
-    float3 night = lerp(float3(0.058, 0.080, 0.167), float3(0.21, 0.29, 0.45), exp2(-height * 4.8));
+    float3 night = lerp(float3(0.045, 0.059, 0.091), float3(0.14, 0.19, 0.27), exp2(-height * 4.8));
     float sunFacing = saturate(0.48 + 0.52 * dot(direction, SkySun.xyz));
     float glow = pow(sunFacing, 4.0);
     float3 color = lerp(night, day, SkyCycle.x);
@@ -71,8 +74,9 @@ float3 clearSky(float3 direction)
     const float3 sunScatter = float3(0.10, 0.092, 0.074) * pow(saturate(dot(direction, SkySun.xyz)), 18.0)
         * SkySummerLighting.z;
     color = lerp(color, linearToSrgb(clearSummer + sunScatter), SkySummerLighting.w);
-    float moonHalo = pow(saturate(dot(direction, SkyMoon.xyz)), 128.0);
-    color += float3(0.057, 0.075, 0.12) * moonHalo * SkyMoon.w;
+    const float moonFacing = saturate(dot(direction, SkyMoon.xyz));
+    const float moonHalo = 0.032 * pow(moonFacing, 180.0) + 0.045 * pow(moonFacing, 1800.0);
+    color += float3(0.92, 0.96, 1.0) * moonHalo * SkyMoon.w;
     float below = smoothstep(-0.48, 0.0, direction.y);
     return lerp(lerp(float3(0.016, 0.024, 0.033), float3(0.31, 0.40, 0.45), SkyCycle.x), color, below);
 }

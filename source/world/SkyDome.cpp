@@ -1,10 +1,13 @@
 ﻿#include "framework/main.h"
 #include "graphics/renderer.h"
 #include "world/SkyDome.h"
+#include "world/SummerConstellations.h"
 
 #include <algorithm>
 #include <cmath>
 #include <d3dcompiler.h>
+#include <random>
+#include <vector>
 
 using Microsoft::WRL::ComPtr;
 
@@ -15,10 +18,12 @@ namespace
     constexpr UINT cloudSamplerSlot = 4;
     constexpr UINT starAtlasSlot = 19;
     constexpr UINT milkyWayAtlasSlot = 20;
+    constexpr UINT lunarAlbedoSlot = 21;
     constexpr UINT starSamplerSlot = 6;
     constexpr float latitude = 35.0f * XM_PI / 180.0f;
-    // Local sidereal angle for 21:00 JST on August 15 near 139.7 degrees east.
+    // Local mean sidereal angle at 21:00 JST on 2026-08-15, at 139.7 degrees east.
     constexpr float summerSiderealAngle = 283.61f * XM_PI / 180.0f;
+    constexpr float siderealRadiansPerHour = 1.0027379f * XM_PI / 12.0f;
 
     struct SkyFrame
     {
@@ -31,7 +36,25 @@ namespace
         XMFLOAT4 aircraftFlight;
         XMFLOAT4 aircraftShape;
         XMFLOAT4 summerLighting;
+        XMFLOAT4 orientation;
+        XMFLOAT4 meteorStart;
+        XMFLOAT4 meteorPath;
+        XMFLOAT4 viewport;
     };
+
+    struct ConstellationInstance
+    {
+        XMFLOAT4 from; // w selects a star marker instead of a line
+        XMFLOAT3 to;
+    };
+
+    XMFLOAT3 equatorialDirection(XMFLOAT2 degrees)
+    {
+        const float rightAscension = XMConvertToRadians(degrees.x);
+        const float declination = XMConvertToRadians(degrees.y);
+        const float parallel = std::cos(declination);
+        return { parallel * std::cos(rightAscension), std::sin(declination), parallel * std::sin(rightAscension) };
+    }
 
     float smooth(float low, float high, float value)
     {
@@ -63,6 +86,34 @@ namespace
         DirectX::TexMetadata metadata{};
         return SUCCEEDED(DirectX::LoadFromDDSFile(path, DirectX::DDS_FLAGS_NONE, &metadata, image))
             && SUCCEEDED(DirectX::CreateShaderResourceView(device, image.GetImages(), image.GetImageCount(), metadata, view));
+    }
+
+    void setMeteor(float seconds, float daylight, SkyFrame& frame)
+    {
+        constexpr float interval = 20.0f;
+        constexpr float twilightLimit = 0.085f;
+        if (daylight >= twilightLimit) return;
+
+        const float window = std::floor(seconds / interval);
+        std::minstd_rand random((static_cast<unsigned int>(window) + 1u) * 0x5bf03635u);
+        const auto range = [&](float low, float high) { return std::uniform_real_distribution<float>(low, high)(random); };
+        const float age = seconds - window * interval - range(1.0f, 17.5f);
+        const float lifetime = range(0.66f, 1.08f);
+        if (age <= 0.0f || age >= lifetime) return;
+
+        const float azimuth = range(0.0f, XM_2PI);
+        const float height = range(0.33f, 0.78f);
+        const float horizontal = std::sqrt(1.0f - height * height);
+        const XMVECTOR start = XMVectorSet(std::sin(azimuth) * horizontal, height, std::cos(azimuth) * horizontal, 0.0f);
+        const XMVECTOR right = XMVectorSet(std::cos(azimuth), 0.0f, -std::sin(azimuth), 0.0f);
+        const XMVECTOR up = XMVector3Cross(start, right);
+        const float side = range(0.0f, 1.0f) < 0.5f ? -1.0f : 1.0f;
+        const XMVECTOR forward = XMVector3Normalize(XMVectorSubtract(XMVectorScale(right, side),
+            XMVectorScale(up, range(0.35f, 0.85f))));
+        const float brightness = smooth(0.0f, 0.10f, age) * (1.0f - smooth(0.65f * lifetime, lifetime, age))
+            * (1.0f - smooth(0.0f, twilightLimit, daylight));
+        XMStoreFloat4(&frame.meteorStart, XMVectorSetW(start, brightness));
+        XMStoreFloat4(&frame.meteorPath, XMVectorSetW(forward, age * range(0.16f, 0.29f)));
     }
 }
 
@@ -97,8 +148,62 @@ void SkyDome::Init()
     sampler.AddressV = sampler.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
     loadSkyTexture(gpu, L"asset/texture/SummerStars.dds", m_stars.GetAddressOf());
     loadSkyTexture(gpu, L"asset/texture/SummerMilkyWay.dds", m_milkyWay.GetAddressOf());
-    if (m_stars || m_milkyWay)
+    loadSkyTexture(gpu, L"asset/texture/LunarAlbedo.dds", m_lunarAlbedo.GetAddressOf());
+    sampler.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+    if (m_stars || m_milkyWay || m_lunarAlbedo)
         gpu->CreateSamplerState(&sampler, m_starSampler.GetAddressOf());
+
+    initConstellations(gpu);
+}
+
+void SkyDome::initConstellations(ID3D11Device* device)
+{
+    ComPtr<ID3DBlob> vertex, pixel;
+    if (FAILED(D3DReadFileToBlob(L"shader/SkyConstellationVS.cso", vertex.GetAddressOf()))
+        || FAILED(D3DReadFileToBlob(L"shader/SkyConstellationPS.cso", pixel.GetAddressOf()))) return;
+    if (FAILED(device->CreateVertexShader(vertex->GetBufferPointer(), vertex->GetBufferSize(), nullptr, m_constellationVertex.GetAddressOf()))
+        || FAILED(device->CreatePixelShader(pixel->GetBufferPointer(), pixel->GetBufferSize(), nullptr, m_constellationPixel.GetAddressOf()))) return;
+
+    const D3D11_INPUT_ELEMENT_DESC input[] = {
+        { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(ConstellationInstance, from), D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+        { "POSITION", 1, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(ConstellationInstance, to), D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+    };
+    if (FAILED(device->CreateInputLayout(input, _countof(input), vertex->GetBufferPointer(), vertex->GetBufferSize(),
+        m_constellationLayout.GetAddressOf()))) return;
+
+    constexpr size_t linkCount = _countof(SummerConstellations::links);
+    std::vector<ConstellationInstance> instances;
+    std::vector<XMFLOAT2> stars;
+    instances.reserve(linkCount * 2);
+    stars.reserve(linkCount * 2);
+    for (const auto& link : SummerConstellations::links)
+    {
+        const auto direction = equatorialDirection(link.from);
+        instances.push_back({ { direction.x, direction.y, direction.z, 0.0f }, equatorialDirection(link.to) });
+        stars.push_back(link.from);
+        stars.push_back(link.to);
+    }
+
+    // Place one marker per star, including stars shared by two figures.
+    std::sort(stars.begin(), stars.end(), [](const XMFLOAT2& a, const XMFLOAT2& b) {
+        return a.x == b.x ? a.y < b.y : a.x < b.x;
+    });
+    stars.erase(std::unique(stars.begin(), stars.end(), [](const XMFLOAT2& a, const XMFLOAT2& b) {
+        return a.x == b.x && a.y == b.y;
+    }), stars.end());
+    for (const auto& star : stars)
+    {
+        const auto direction = equatorialDirection(star);
+        instances.push_back({ { direction.x, direction.y, direction.z, 1.0f }, {} });
+    }
+
+    D3D11_BUFFER_DESC buffer{};
+    buffer.ByteWidth = static_cast<UINT>(instances.size() * sizeof(ConstellationInstance));
+    buffer.Usage = D3D11_USAGE_IMMUTABLE;
+    buffer.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+    const D3D11_SUBRESOURCE_DATA data{ instances.data() };
+    if (SUCCEEDED(device->CreateBuffer(&buffer, &data, m_constellationGeometry.GetAddressOf())))
+        m_constellationInstanceCount = static_cast<UINT>(instances.size());
 }
 
 void SkyDome::Uninit()
@@ -112,12 +217,19 @@ void SkyDome::Uninit()
     context->PSSetSamplers(cloudSamplerSlot, 1, &noSampler);
     context->PSSetShaderResources(starAtlasSlot, 1, &noDensity);
     context->PSSetShaderResources(milkyWayAtlasSlot, 1, &noDensity);
+    context->PSSetShaderResources(lunarAlbedoSlot, 1, &noDensity);
     context->PSSetSamplers(starSamplerSlot, 1, &noSampler);
     m_cloudDensity.Reset();
     m_cloudSampler.Reset();
     m_stars.Reset();
     m_milkyWay.Reset();
+    m_lunarAlbedo.Reset();
     m_starSampler.Reset();
+    m_constellationGeometry.Reset();
+    m_constellationInstanceCount = 0;
+    m_constellationLayout.Reset();
+    m_constellationVertex.Reset();
+    m_constellationPixel.Reset();
     m_flights.reset();
     m_frame.Reset();
     m_vertex.Reset();
@@ -178,8 +290,14 @@ DirectX::XMFLOAT4 SkyDome::bindFrame() const
     const float windAngle = 0.40f + m_clock.cloudSeconds * 0.0034f;
     frame.cloudWind = { std::cos(windAngle), std::sin(windAngle),
         m_cloudDensity && m_cloudSampler ? 1.0f : 0.0f, 0.0f };
-    const float sidereal = summerSiderealAngle + (m_clock.hour - 21.0f) * XM_PI / 12.0f;
+    // Repeat the same summer night. Wrap the reference during daylight to keep midnight continuous.
+    const float hoursFromReference = std::remainder(m_clock.hour - 21.0f, 24.0f);
+    const float sidereal = summerSiderealAngle + hoursFromReference * siderealRadiansPerHour;
     frame.sidereal = { std::cos(sidereal), std::sin(sidereal), std::sin(latitude), std::cos(latitude) };
+    frame.orientation = { std::cos(m_clock.orientationYaw), std::sin(m_clock.orientationYaw),
+        m_lunarAlbedo && m_starSampler ? 1.0f : 0.0f, 0.0f };
+    setMeteor(m_clock.cloudSeconds, daylight, frame);
+    frame.viewport = { 1.0f / renderWidth(), 1.0f / renderHeight(), 0.0f, 0.0f };
     if (m_flights) m_flights->aircraftFrame(frame.aircraftRoute, frame.aircraftFlight, frame.aircraftShape);
 
     LIGHT light{};
@@ -214,16 +332,38 @@ void SkyDome::Draw()
     context->VSSetShader(m_vertex.Get(), nullptr, 0);
     context->PSSetShader(m_pixel.Get(), nullptr, 0);
     context->PSSetShaderResources(starAtlasSlot, 1, m_stars.GetAddressOf());
+    context->PSSetShaderResources(lunarAlbedoSlot, 1, m_lunarAlbedo.GetAddressOf());
     context->VSSetConstantBuffers(skySlot, 1, m_frame.GetAddressOf());
     context->VSSetShaderResources(cloudDensitySlot, 1, m_cloudDensity.GetAddressOf());
     context->VSSetSamplers(cloudSamplerSlot, 1, m_cloudSampler.GetAddressOf());
     context->Draw(3, 0);
+    if (m_clock.showConstellations && m_constellationGeometry)
+        drawConstellations(context);
     ID3D11Buffer* noFrame = nullptr;
     ID3D11ShaderResourceView* noClouds = nullptr;
     ID3D11SamplerState* noSampler = nullptr;
     context->VSSetConstantBuffers(skySlot, 1, &noFrame);
     context->VSSetShaderResources(cloudDensitySlot, 1, &noClouds);
     context->VSSetSamplers(cloudSamplerSlot, 1, &noSampler);
+}
+
+void SkyDome::drawConstellations(ID3D11DeviceContext* context) const
+{
+    ComPtr<ID3D11BlendState> previousBlend;
+    float blendFactor[4]{};
+    UINT sampleMask = 0;
+    context->OMGetBlendState(previousBlend.GetAddressOf(), blendFactor, &sampleMask);
+    Renderer::SetAddBlendEnable(false);
+    context->IASetInputLayout(m_constellationLayout.Get());
+    const UINT stride = sizeof(ConstellationInstance), offset = 0;
+    context->IASetVertexBuffers(0, 1, m_constellationGeometry.GetAddressOf(), &stride, &offset);
+    context->VSSetShader(m_constellationVertex.Get(), nullptr, 0);
+    context->PSSetShader(m_constellationPixel.Get(), nullptr, 0);
+    context->DrawInstanced(6, m_constellationInstanceCount, 0, 0);
+    ID3D11Buffer* noBuffer = nullptr;
+    context->IASetVertexBuffers(0, 1, &noBuffer, &stride, &offset);
+    context->IASetInputLayout(nullptr);
+    context->OMSetBlendState(previousBlend.Get(), blendFactor, sampleMask);
 }
 
 void SkyDome::drawBirds(FXMMATRIX view, CXMMATRIX projection) const

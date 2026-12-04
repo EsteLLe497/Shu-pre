@@ -208,6 +208,7 @@
     <ClInclude Include="source\framework\Scene.h"><Filter>source\framework</Filter></ClInclude>
     <ClInclude Include="source\graphics\effects\Shadow.h"><Filter>source\graphics\effects</Filter></ClInclude>
     <ClInclude Include="source\world\SkyDome.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\world\SummerConstellations.h"><Filter>source\world</Filter></ClInclude>
     <ClInclude Include="source\title\Title.h"><Filter>source\title</Filter></ClInclude>
     <ClInclude Include="source\editor\ToonPanel.h"><Filter>source\editor</Filter></ClInclude>
     <ClInclude Include="source\graphics\toon\ToonPreset.h"><Filter>source\graphics\toon</Filter></ClInclude>
@@ -249,6 +250,8 @@
     <FxCompile Include="shader\litInstancedVS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\unlitTexturePS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\SkyDomePS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\SkyConstellationVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\SkyConstellationPS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\SkyDomeVS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\unlitTextureVS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\toonVS.hlsl"><Filter>shader</Filter></FxCompile>

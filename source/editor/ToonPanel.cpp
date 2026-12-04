@@ -11,6 +11,7 @@
 #include "editor/ToonPanel.h"
 #include "gameplay/Camera.h"
 #include "title/Title.h"
+#include "world/SkyDome.h"
 #include "graphics/toon/ToonPreset.h"
 #include "editor/DebugPanel.h"
 #include "framework/manager.h"
@@ -293,6 +294,16 @@ LRESULT ToonPanel::handleMessage(HWND window, UINT message, WPARAM wParam, LPARA
                 pauseMenuOpen = !pauseMenuOpen;
 
             updateUiInput(window);
+        }
+        return 1;
+    }
+    if (!previewWorkspace && message == WM_KEYDOWN && wParam == VK_F4)
+    {
+        if ((lParam & previousKeyState) == 0 && !pauseMenuOpen && !Dialogue::EventPanel::isOpen()
+            && !ImGui::GetIO().WantTextInput)
+        {
+            if (auto* sky = Manager::GetGameObj<SkyDome>())
+                sky->clock().showConstellations = !sky->clock().showConstellations;
         }
         return 1;
     }
