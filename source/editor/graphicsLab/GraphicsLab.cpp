@@ -13,11 +13,13 @@
 #include "world/MeshField.h"
 #include "heroine/HeroineAnimationAssets.h"
 #include "editor/ToonPanel.h"
+#include "editor/ResizablePanel.h"
 #include "graphics/toon/ToonShader.h"
 #include "world/Wave.h"
 #include "graphics/animation/animationModel.h"
 #include "framework/manager.h"
 #include "imgui/imgui.h"
+#include <cfloat>
 #include <d3dcompiler.h>
 #include <shlobj.h>
 #include <wrl/client.h>
@@ -211,7 +213,7 @@ namespace
 
         bool loadMap(const std::wstring& path, unsigned int index, bool alphaCutout = false)
         {
-            return LabSurfaceTexture::load(Renderer::GetDevice(), path.c_str(), index == 0,
+            return LabSurfaceTexture::load(Renderer::GetDevice(), Renderer::GetDeviceContext(), path.c_str(), index == 0,
                 maps[index].GetAddressOf(), alphaCutout);
         }
 
@@ -475,9 +477,10 @@ namespace
     bool drawControls(Settings& settings, ToonSettings& toon, const std::string& error,
         bool ready, bool& capture, const char* captureStatus)
     {
-        ImGui::SetNextWindowPos({12, 12}, ImGuiCond_Always);
-        ImGui::SetNextWindowSize({308, renderHeight() - 24.0f}, ImGuiCond_Always);
-        ImGui::Begin(u8"描画検証", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+        ImGui::SetNextWindowPos({12, 12}, ImGuiCond_FirstUseEver);
+        static ResizablePanel panel({308, std::max(180.0f, ImGui::GetIO().DisplaySize.y - 24.0f)});
+        ImGui::SetNextWindowSizeConstraints({260, 180}, {FLT_MAX, FLT_MAX});
+        panel.begin(u8"描画検証", nullptr, ImGuiWindowFlags_NoSavedSettings);
         if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
         const char* shots[] = {u8"踏切と駅舎", u8"水たまり", u8"人物と庇", u8"作業用の固定画面", u8"顔と髪の近景",
             u8"駅舎と線路", u8"林と山並み", u8"ケヤキ（駅のそば）", u8"コナラ（雑木林）", u8"スギ（植林帯）",
@@ -537,7 +540,7 @@ namespace
             LabLightPanel::drawAtmosphere(settings);
         if (ImGui::CollapsingHeader(u8"画面効果", ImGuiTreeNodeFlags_DefaultOpen))
             LabLightPanel::drawPost(settings);
-        ImGui::End();
+        panel.end();
         return resetCamera;
     }
 }

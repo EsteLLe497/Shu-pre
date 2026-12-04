@@ -62,7 +62,7 @@ bool TitleLandscapeGround::init()
     Renderer::CreateVertexShader(vertexShader.GetAddressOf(), layout.GetAddressOf(), "shader/litTextureVS.cso");
     Renderer::CreatePixelShader(pixelShader.GetAddressOf(), "shader/litTexturePS.cso");
     // 本編の地形と同様、背景シェーダーへ元の色値を渡す。
-    LabSurfaceTexture::load(device, L"asset/texture/terrain/grass.jpg", false, grassTexture.GetAddressOf());
+    LabSurfaceTexture::load(device, Renderer::GetDeviceContext(), L"asset/texture/terrain/grass.jpg", false, grassTexture.GetAddressOf());
     return vertexShader && pixelShader && layout;
 }
 

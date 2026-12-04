@@ -11,7 +11,8 @@ namespace LabSurfaceTexture
 {
     constexpr float leafAlphaCutoff = 0.43f;
 
-    inline bool load(ID3D11Device* device, const wchar_t* path, bool color,
+    inline bool load(ID3D11Device* device, ID3D11DeviceContext* context,
+        const wchar_t* path, bool color,
         ID3D11ShaderResourceView** view, bool alphaCutout = false)
     {
         using namespace DirectX;
@@ -19,11 +20,9 @@ namespace LabSurfaceTexture
         if (FAILED(LoadFromWICFile(path, WIC_FLAGS_IGNORE_SRGB, nullptr, source))) return false;
         if (!alphaCutout)
         {
-            Microsoft::WRL::ComPtr<ID3D11DeviceContext> context;
-            device->GetImmediateContext(context.GetAddressOf());
             const auto format = source.GetMetadata().format;
             const auto sampleFormat = color ? MakeSRGB(format) : MakeLinear(format);
-            if (TextureMipmaps::generateOnGpu(device, context.Get(), source,
+            if (TextureMipmaps::generateOnGpu(device, context, source,
                 sampleFormat, color, false, view)) return true;
         }
         const auto filter = color ? TEX_FILTER_BOX | TEX_FILTER_SRGB : TEX_FILTER_BOX;

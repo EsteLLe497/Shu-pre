@@ -5,6 +5,7 @@
 #include "scenes/Game.h"
 #include "framework/input.h"
 #include "editor/SceneEditor.h"
+#include "editor/ResizablePanel.h"
 #include "world/Scenery.h"
 #include "world/Vegetation.h"
 #include "world/RuralWildlife.h"
@@ -1390,8 +1391,8 @@ namespace
     {
         if (!motionPanel) return;
         ImGui::SetNextWindowPos({ 390, 360 }, ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize({ 650, 350 }, ImGuiCond_FirstUseEver);
-        if (ImGui::Begin(u8"モーションとSE", &motionPanel))
+        static ResizablePanel panel({ 650, 350 });
+        if (panel.begin(u8"モーションとSE", &motionPanel))
         {
             if (selected < 0 || !motionCount(entries[selected].placement.kind))
                 ImGui::TextUnformatted(u8"シーン内のヒロインか配置キャラクターを選択してください。");
@@ -1564,7 +1565,7 @@ namespace
                 if (!motionStatus.empty()) ImGui::TextWrapped("%s", motionStatus.c_str());
             }
         }
-        ImGui::End();
+        panel.end();
         if (!motionPanel) stopMotionPreview();
     }
 
@@ -1572,8 +1573,8 @@ namespace
     {
         if (!ambientPanel) return;
         ImGui::SetNextWindowPos({ 382, 14 }, ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize({ 390, 380 }, ImGuiCond_FirstUseEver);
-        if (ImGui::Begin(u8"環境音ゾーン", &ambientPanel))
+        static ResizablePanel panel({ 390, 380 });
+        if (panel.begin(u8"環境音ゾーン", &ambientPanel))
         {
             ImGui::BeginDisabled(ambientZones.size() >= maxAmbientZones || placingAmbient);
             if (ImGui::Button(u8"地面をクリックして追加")) placingAmbient = true;
@@ -1655,7 +1656,7 @@ namespace
             if (!ambientStatus.empty()) ImGui::TextWrapped("%s", ambientStatus.c_str());
             ImGui::TextWrapped(u8"「配置を保存」でシーンに保存します。");
         }
-        ImGui::End();
+        panel.end();
         if (!ambientPanel)
         {
             placingAmbient = false;
@@ -1668,8 +1669,8 @@ namespace
     {
         if (!audioPanel) return;
         ImGui::SetNextWindowPos({ 382, 14 }, ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize({ 390, 320 }, ImGuiCond_FirstUseEver);
-        if (ImGui::Begin(u8"シーン音声", &audioPanel))
+        static ResizablePanel panel({ 390, 320 });
+        if (panel.begin(u8"シーン音声", &audioPanel))
         {
             constexpr const char* names[] = { "BGM", u8"プレイヤーのジャンプ", u8"プレイヤーの着地", u8"敵のパンチ",
                 u8"中ボスの叩きつけ", u8"中ボスの突進" };
@@ -1721,7 +1722,7 @@ namespace
             if (!audioStatus.empty()) ImGui::TextWrapped("%s", audioStatus.c_str());
             ImGui::TextWrapped(u8"WAVを追加するには asset/Audio/ に入れ、「WAVを再検索」を押してください。");
         }
-        ImGui::End();
+        panel.end();
         if (!audioPanel) SceneAudio::stopPreview();
     }
 
@@ -1729,8 +1730,8 @@ namespace
     {
         if (!prefabPanel) return;
         ImGui::SetNextWindowPos({ 390, 25 }, ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize({ 370, 265 }, ImGuiCond_FirstUseEver);
-        if (ImGui::Begin(u8"敵プレハブ", &prefabPanel))
+        static ResizablePanel panel({ 370, 265 });
+        if (panel.begin(u8"敵プレハブ", &prefabPanel))
         {
             ImGui::SetNextItemWidth(190);
             if (ImGui::BeginCombo("##prefab", prefabChoice.empty() ? u8"プレハブを選択" : prefabChoice.c_str()))
@@ -1777,7 +1778,7 @@ namespace
             if (ImGui::Button(u8"配置を保存"))
                 status = saveLayout() ? u8"配置と敵プレハブを保存しました。" : u8"シーンの配置を保存できませんでした。";
         }
-        ImGui::End();
+        panel.end();
         if (!prefabPanel) prefabToPlace.clear();
     }
 
@@ -1931,8 +1932,10 @@ namespace
     void inspector()
     {
         ImGui::SetNextWindowPos({ 14, 14 }, ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize({ 350, 620 }, ImGuiCond_FirstUseEver);
-        if (ImGui::Begin(u8"シーンエディター"))
+        static ResizablePanel panel({ 350, 620 });
+        constexpr float maxSize = std::numeric_limits<float>::max();
+        ImGui::SetNextWindowSizeConstraints({ 320, 180 }, { maxSize, maxSize });
+        if (panel.begin(u8"シーンエディター"))
         {
             ImGui::TextWrapped(u8"Escで編集を終了  Deleteで選択を削除\nF2で試遊  WASDで移動  Shiftで加速");
             ImGui::TextWrapped(u8"左クリックで選択  右ドラッグで回転\n中ドラッグで平行移動  ホイールでズーム");
@@ -2275,7 +2278,7 @@ namespace
                 }
             }
         }
-        ImGui::End();
+        panel.end();
     }
 
     bool project(const Vector3& point, FXMMATRIX vp, const ImVec2& size, ImVec2& pixel)
@@ -3107,6 +3110,9 @@ void SceneEditor::init(Player& scenePlayer, MeshField& sceneTerrain)
             for (size_t i = 0; i < heroineMotionCount; ++i) placement.motions[i] = previous->placement.motions[i];
         spawn(placement);
     }
+    // Prepare the caches during scene loading, before the first gameplay frame.
+    plantRenderer.prepare(plants, sceneTerrain);
+    waterRenderer.prepare(water, sceneTerrain);
     focus = player->GetPosition() + Vector3{ 0, 1, 6 };
 }
 

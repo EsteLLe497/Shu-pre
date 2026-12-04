@@ -11,6 +11,7 @@ private:
 	static Scene* m_NextScene;
 	static float m_ChangeTime;
 	static float m_animationDeltaSeconds;
+    static void activateNextScene();
 
 public:
 	// Graphics Lab の起動モードを追加 担当:ozawa souma        日付:2026/11/28
@@ -19,6 +20,7 @@ public:
 	static void Update(float frameSeconds);
 	static float animationDeltaSeconds() { return m_animationDeltaSeconds; }
 	static void Draw();
+    static bool isLoading();
     template<typename T>
     static T* currentScene() { return dynamic_cast<T*>(m_Scene); }
     static bool beginEditorPlay();

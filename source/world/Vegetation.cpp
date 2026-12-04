@@ -152,9 +152,14 @@ void Vegetation::Renderer::rebuild(const std::vector<Plant>& plants, const MeshF
     m_dirty = false;
 }
 
-void Vegetation::Renderer::draw(const std::vector<Plant>& plants, const MeshField& terrain, const Vector3& eye)
+void Vegetation::Renderer::prepare(const std::vector<Plant>& plants, const MeshField& terrain)
 {
     if (m_dirty || m_terrain != &terrain || m_revision != terrain.revision()) rebuild(plants, terrain);
+}
+
+void Vegetation::Renderer::draw(const std::vector<Plant>& plants, const MeshField& terrain, const Vector3& eye)
+{
+    prepare(plants, terrain);
     for (auto& patch : m_patches)
     {
         const auto& bounds = patch.bounds;

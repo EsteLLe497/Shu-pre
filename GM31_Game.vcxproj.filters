@@ -104,6 +104,7 @@
     <ClCompile Include="source\graphics\effects\Explosion.cpp"><Filter>source\graphics\effects</Filter></ClCompile>
     <ClCompile Include="source\world\field.cpp"><Filter>source\world</Filter></ClCompile>
     <ClCompile Include="source\scenes\Game.cpp"><Filter>source\scenes</Filter></ClCompile>
+    <ClCompile Include="source\scenes\LoadingScreen.cpp"><Filter>source\scenes</Filter></ClCompile>
     <ClCompile Include="source\world\Grass.cpp"><Filter>source\world</Filter></ClCompile>
     <ClCompile Include="source\editor\graphicsLab\GraphicsLab.cpp"><Filter>source\editor\graphicsLab</Filter></ClCompile>
     <ClCompile Include="source\graphics\RuralShadow.cpp"><Filter>source\graphics</Filter></ClCompile>
@@ -156,6 +157,7 @@
     <ClCompile Include="imgui\imgui_impl_win32.cpp"><Filter>external\imgui</Filter></ClCompile>
     <ClCompile Include="source\world\Wave.cpp"><Filter>source\world</Filter></ClCompile>
     <ClInclude Include="source\audio\SceneAudio.h"><Filter>source\audio</Filter></ClInclude>
+    <ClInclude Include="source\editor\ResizablePanel.h"><Filter>source\editor</Filter></ClInclude>
     <ClInclude Include="source\editor\SceneEditor.h"><Filter>source\editor</Filter></ClInclude>
     <ClInclude Include="source\world\Scenery.h"><Filter>source\world</Filter></ClInclude>
     <ClInclude Include="source\world\Vegetation.h"><Filter>source\world</Filter></ClInclude>
@@ -177,6 +179,7 @@
     <ClInclude Include="source\graphics\effects\Explosion.h"><Filter>source\graphics\effects</Filter></ClInclude>
     <ClInclude Include="source\world\field.h"><Filter>source\world</Filter></ClInclude>
     <ClInclude Include="source\scenes\Game.h"><Filter>source\scenes</Filter></ClInclude>
+    <ClInclude Include="source\scenes\LoadingScreen.h"><Filter>source\scenes</Filter></ClInclude>
     <ClInclude Include="source\framework\GameObject.h"><Filter>source\framework</Filter></ClInclude>
     <ClInclude Include="source\world\Grass.h"><Filter>source\world</Filter></ClInclude>
     <ClInclude Include="source\editor\graphicsLab\GraphicsLab.h"><Filter>source\editor\graphicsLab</Filter></ClInclude>

@@ -29,6 +29,7 @@ namespace Vegetation
     {
     public:
         void invalidate() { m_dirty = true; }
+        void prepare(const std::vector<Plant>& plants, const MeshField& terrain);
         void draw(const std::vector<Plant>& plants, const MeshField& terrain, const Vector3& eye);
 
     private:

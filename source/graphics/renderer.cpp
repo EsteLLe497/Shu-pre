@@ -12,6 +12,7 @@ D3D_FEATURE_LEVEL       Renderer::m_FeatureLevel = D3D_FEATURE_LEVEL_11_0;
 
 ID3D11Device*           Renderer::m_Device{};
 ID3D11DeviceContext*    Renderer::m_DeviceContext{};
+thread_local ID3D11DeviceContext* Renderer::m_UploadContext{};
 IDXGISwapChain*         Renderer::m_SwapChain{};
 ID3D11RenderTargetView* Renderer::m_RenderTargetView{};
 ID3D11DepthStencilView* Renderer::m_DepthStencilView{};
@@ -331,12 +332,32 @@ void Renderer::End()
 
 
 
+HRESULT Renderer::recordResourceUploads(const std::function<void()>& load, ID3D11CommandList** commands)
+{
+    Microsoft::WRL::ComPtr<ID3D11DeviceContext> deferred;
+    const auto result = m_Device->CreateDeferredContext(0, deferred.GetAddressOf());
+    if (FAILED(result)) return result;
+
+    m_UploadContext = deferred.Get();
+    try
+    {
+        load();
+    }
+    catch (...)
+    {
+        m_UploadContext = nullptr;
+        throw;
+    }
+    m_UploadContext = nullptr;
+    return deferred->FinishCommandList(FALSE, commands);
+}
+
 void Renderer::SetDepthEnable( bool Enable )
 {
 	if( Enable )
-		m_DeviceContext->OMSetDepthStencilState( m_DepthStateEnable, NULL );
+		GetDeviceContext()->OMSetDepthStencilState( m_DepthStateEnable, NULL );
 	else
-		m_DeviceContext->OMSetDepthStencilState( m_DepthStateDisable, NULL );
+		GetDeviceContext()->OMSetDepthStencilState( m_DepthStateDisable, NULL );
 
 }
 
@@ -345,9 +366,9 @@ void Renderer::SetAddBlendEnable(bool Enable)
 	float blendFactor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
 	if (Enable)
-		m_DeviceContext->OMSetBlendState(m_BlendStateAdd, blendFactor, 0xffffffff);
+		GetDeviceContext()->OMSetBlendState(m_BlendStateAdd, blendFactor, 0xffffffff);
 	else
-		m_DeviceContext->OMSetBlendState(m_BlendState, blendFactor, 0xffffffff);
+		GetDeviceContext()->OMSetBlendState(m_BlendState, blendFactor, 0xffffffff);
 
 }
 
@@ -356,9 +377,9 @@ void Renderer::SetATCEnable( bool Enable )
 	float blendFactor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
 	if (Enable)
-		m_DeviceContext->OMSetBlendState(m_BlendStateATC, blendFactor, 0xffffffff);
+		GetDeviceContext()->OMSetBlendState(m_BlendStateATC, blendFactor, 0xffffffff);
 	else
-		m_DeviceContext->OMSetBlendState(m_BlendState, blendFactor, 0xffffffff);
+		GetDeviceContext()->OMSetBlendState(m_BlendState, blendFactor, 0xffffffff);
 
 }
 
@@ -377,21 +398,21 @@ void Renderer::SetWorldMatrix(XMMATRIX WorldMatrix)
 {
 	XMFLOAT4X4 worldf;
 	XMStoreFloat4x4(&worldf, XMMatrixTranspose(WorldMatrix));
-	m_DeviceContext->UpdateSubresource(m_WorldBuffer, 0, NULL, &worldf, 0, 0);
+	GetDeviceContext()->UpdateSubresource(m_WorldBuffer, 0, NULL, &worldf, 0, 0);
 }
 
 void Renderer::SetViewMatrix(XMMATRIX ViewMatrix)
 {
 	XMFLOAT4X4 viewf;
 	XMStoreFloat4x4(&viewf, XMMatrixTranspose(ViewMatrix));
-	m_DeviceContext->UpdateSubresource(m_ViewBuffer, 0, NULL, &viewf, 0, 0);
+	GetDeviceContext()->UpdateSubresource(m_ViewBuffer, 0, NULL, &viewf, 0, 0);
 }
 
 void Renderer::SetProjectionMatrix(XMMATRIX ProjectionMatrix)
 {
 	XMFLOAT4X4 projectionf;
 	XMStoreFloat4x4(&projectionf, XMMatrixTranspose(ProjectionMatrix));
-	m_DeviceContext->UpdateSubresource(m_ProjectionBuffer, 0, NULL, &projectionf, 0, 0);
+	GetDeviceContext()->UpdateSubresource(m_ProjectionBuffer, 0, NULL, &projectionf, 0, 0);
 
 }
 
@@ -399,19 +420,19 @@ void Renderer::SetProjectionMatrix(XMMATRIX ProjectionMatrix)
 
 void Renderer::SetMaterial( MATERIAL Material )
 {
-	m_DeviceContext->UpdateSubresource( m_MaterialBuffer, 0, NULL, &Material, 0, 0 );
+	GetDeviceContext()->UpdateSubresource( m_MaterialBuffer, 0, NULL, &Material, 0, 0 );
 }
 
 void Renderer::SetObjectOpacity(float opacity)
 {
     if (!m_ObjectOpacityBuffer) return;
     const XMFLOAT4 fade{ 1.0f - opacity, 0, 0, 0 };
-    m_DeviceContext->UpdateSubresource(m_ObjectOpacityBuffer, 0, nullptr, &fade, 0, 0);
+    GetDeviceContext()->UpdateSubresource(m_ObjectOpacityBuffer, 0, nullptr, &fade, 0, 0);
 }
 
 void Renderer::SetLight( LIGHT Light )
 {
-	m_DeviceContext->UpdateSubresource(m_LightBuffer, 0, NULL, &Light, 0, 0);
+	GetDeviceContext()->UpdateSubresource(m_LightBuffer, 0, NULL, &Light, 0, 0);
 }
 
 void Renderer::SetCameraPosition(Vector3 CameraPosition)
@@ -422,7 +443,7 @@ void Renderer::SetCameraPosition(Vector3 CameraPosition)
 	cameraPos.z = CameraPosition.z;
 	cameraPos.w = 1.0f;
 
-	m_DeviceContext->UpdateSubresource(m_CameraBuffer, 0, NULL, &cameraPos, 0, 0);
+	GetDeviceContext()->UpdateSubresource(m_CameraBuffer, 0, NULL, &cameraPos, 0, 0);
 }
 
 

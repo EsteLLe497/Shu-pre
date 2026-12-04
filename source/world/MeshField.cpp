@@ -218,7 +218,7 @@ void MeshField::Init()
 void MeshField::setStationRoad(const XMFLOAT4& route, float width, float railroadZ)
 {
     m_roadTexture = terrainTexture(L"asset/graphics-lab/gravel-diff.jpg");
-    LabSurfaceTexture::load(Renderer::GetDevice(), L"asset/graphics-lab/concrete-nor_dx.jpg", false,
+    LabSurfaceTexture::load(Renderer::GetDevice(), Renderer::GetDeviceContext(), L"asset/graphics-lab/concrete-nor_dx.jpg", false,
         m_roadRelief.ReleaseAndGetAddressOf());
     m_roadRoute = route;
     m_roadMaterial = {m_roadTexture ? width * 0.5f : 0.0f, railroadZ, m_roadRelief ? 1.0f : 0.0f, 0.0f};

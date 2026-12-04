@@ -116,6 +116,7 @@
     <ClCompile Include="source\graphics\effects\Explosion.cpp" />
     <ClCompile Include="source\world\field.cpp" />
     <ClCompile Include="source\scenes\Game.cpp" />
+    <ClCompile Include="source\scenes\LoadingScreen.cpp" />
     <ClCompile Include="source\world\Grass.cpp" />
     <!-- Graphics Lab のソース・ヘッダー・シェーダー登録 担当:ozawa souma        日付:2026/11/28 -->
     <ClCompile Include="source\editor\graphicsLab\GraphicsLab.cpp" />
@@ -124,7 +125,7 @@
     <ClCompile Include="source\editor\graphicsLab\GraphicsLabGeometry.cpp" />
     <ClCompile Include="source\framework\input.cpp" />
     <ClCompile Include="source\main.cpp" />
-    <ClCompile Include="source\framework\manager.cpp" />
+    <ClCompile Include="source\framework\manager.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
     <ClCompile Include="source\world\MeshField.cpp" />
     <ClCompile Include="source\graphics\modelRenderer.cpp" />
     <ClCompile Include="source\graphics\effects\Particle.cpp" />
@@ -173,6 +174,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="source\audio\SceneAudio.h" />
+    <ClInclude Include="source\editor\ResizablePanel.h" />
     <ClInclude Include="source\editor\SceneEditor.h" />
     <ClInclude Include="source\world\Scenery.h" />
     <ClInclude Include="source\world\Vegetation.h" />
@@ -194,6 +196,7 @@
     <ClInclude Include="source\graphics\effects\Explosion.h" />
     <ClInclude Include="source\world\field.h" />
     <ClInclude Include="source\scenes\Game.h" />
+    <ClInclude Include="source\scenes\LoadingScreen.h" />
     <ClInclude Include="source\framework\GameObject.h" />
     <ClInclude Include="source\world\Grass.h" />
     <ClInclude Include="source\editor\graphicsLab\GraphicsLab.h" />
