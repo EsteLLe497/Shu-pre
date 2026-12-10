@@ -115,10 +115,10 @@ namespace
     }
 }
 
-std::shared_ptr<Scenery::Model> Scenery::load(const std::string& path)
+std::shared_ptr<Scenery::Model> Scenery::load(const std::string& path, AnimationModel::SurfaceMaterialClassifier classify)
 {
-    auto& cached = models[path];
-    if (auto shared = cached.lock()) return shared;
+    if (!classify)
+        if (auto shared = models[path].lock()) return shared;
     auto model = std::make_shared<Model>();
     if (!initialize()) return {};
     // 既存マップの保存名を使い、Graphics Lab の木に置き換える。担当:ozawa souma        日付:2026/11/29
@@ -127,9 +127,9 @@ std::shared_ptr<Scenery::Model> Scenery::load(const std::string& path)
     {
         // 駅舎や線路の細かい模様を、遠くからも安定して縮小する。
         model->mesh.enableTextureMipmaps();
-        if (!model->mesh.tryLoad(path.c_str(), true)) return {};
+        if (!model->mesh.tryLoad(path.c_str(), true, classify)) return {};
     }
-    cached = model;
+    if (!classify) models[path] = model;
     if (path == "asset/maps/rural-town/wild-meadow-grass.glb")
     {
         model->farModel = load("asset/maps/rural-town/wild-meadow-grass-far.glb");

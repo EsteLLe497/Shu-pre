@@ -12,7 +12,7 @@ struct TitleAtmosphereSettings
     bool dustEnabled = true;
     bool highQuality = false;
     bool paused = false;
-    float shaftStrength = 1.6f;
+    float shaftStrength = 0.28f;
     float airDensity = 0.07f;
     float forwardScattering = 0.45f;
     float maxDistance = 12.0f;

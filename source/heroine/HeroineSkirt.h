@@ -22,10 +22,12 @@ public:
     void changed() { ++m_revision; }
     unsigned int revision() const { return m_revision; }
     unsigned int available() const { return m_available; }
+    bool hasCorrectiveMorph() const { return m_correctiveMorph; }
     const std::string& status() const { return m_status; }
     const std::string& path() const { return m_path; }
 private:
     unsigned int m_revision = 0, m_available = 0;
+    bool m_correctiveMorph = false;
     std::string m_path, m_status;
 };
 namespace HeroineSkirtPanel { void draw(HeroineSkirt& skirt); }

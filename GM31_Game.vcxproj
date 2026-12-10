@@ -13,6 +13,8 @@
   <ItemGroup>
     <ClCompile Include="source\heroine\HeroineSkirt.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
     <ClInclude Include="source\heroine\HeroineSkirt.h" />
+    <ClCompile Include="source\heroine\HeroineHairWind.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="source\heroine\HeroineHairWind.h" />
     <ClCompile Include="source\ai\speech\SpeechSession.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="source\ai\speech\SpeechWave.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="source\ai\speech\SpeechPlayback.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
@@ -171,6 +173,7 @@
     <ClCompile Include="imgui\imgui_impl_dx11.cpp" />
     <ClCompile Include="imgui\imgui_impl_win32.cpp" />
     <ClCompile Include="source\world\Wave.cpp" />
+    <ClCompile Include="source\graphics\WaterDetailTexture.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="source\audio\SceneAudio.h" />
@@ -241,6 +244,7 @@
     <ClInclude Include="imgui\imgui_impl_win32.h" />
     <ClInclude Include="source\framework\Vector3.h" />
     <ClInclude Include="source\world\Wave.h" />
+    <ClInclude Include="source\graphics\WaterDetailTexture.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="shader\GraphicsLab.hlsl" />
@@ -308,6 +312,16 @@
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\TitleRoutePS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\TitleTrainPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>shader\%(Filename).cso</ObjectFileOutput>
     </FxCompile>
     <FxCompile Include="shader\RuralShadowPS.hlsl">
       <ShaderType>Pixel</ShaderType>
@@ -504,6 +518,7 @@
     <ClInclude Include="source\title\TitleAtmosphereState.h"></ClInclude>
     <None Include="shader\TitleAtmosphereCommon.hlsli" />
     <None Include="shader\TitleShafts.hlsl" />
+    <None Include="shader\TitleCoast.hlsl" />
     <None Include="shader\TitleDust.hlsl" />
   </ItemGroup>
   <ItemGroup>

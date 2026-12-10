@@ -14,6 +14,7 @@
 #include "editor/ResizablePanel.h"
 #include "imgui/imgui.h"
 #include <cfloat>
+#include <numeric>
 
 namespace
 {
@@ -28,9 +29,9 @@ namespace
     {
         if (!ImGui::CollapsingHeader(name, ImGuiTreeNodeFlags_DefaultOpen)) return;
         ImGui::PushID(name);
-        editVector("Position", transform.position, 0.005f, -10000, 10000);
-        editVector("Rotation (deg)", transform.rotation, 0.25f, -36000, 36000);
-        editVector("Scale", transform.scale, 0.005f, 0.001f, 1000);
+        editVector(u8"位置", transform.position, 0.005f, -10000, 10000);
+        editVector(u8"回転（度）", transform.rotation, 0.25f, -36000, 36000);
+        editVector(u8"拡大率", transform.scale, 0.005f, 0.001f, 1000);
         ImGui::PopID();
     }
 }
@@ -41,8 +42,14 @@ namespace
 void Title::drawEditor()
 {
     const auto& io = ImGui::GetIO();
+    if (landscape && measuringRoute)
+    {
+        auto& samples = routeFrameTimes[previousRouteSection];
+        if (samples.size() < 2400) samples.push_back(io.DeltaTime * 1000);
+        previousRouteSection = static_cast<size_t>(landscape->section());
+    }
     ImGui::GetForegroundDrawList()->AddText({ 16, io.DisplaySize.y - 28 },
-        IM_COL32(245, 245, 245, 255), "F1: Title Inspector   |   Enter: Start game");
+        IM_COL32(245, 245, 245, 255), u8"F1  タイトル設定   ｜   Enter  ゲーム開始");
 
     // テキスト入力の確定Enterで誤ってゲームへ遷移しない。
     if (!changingScene && !io.WantTextInput && !ImGui::IsAnyItemActive()
@@ -55,115 +62,179 @@ void Title::drawEditor()
     ImGui::SetNextWindowPos({ 16, 16 }, ImGuiCond_FirstUseEver);
     static ResizablePanel panel({ 410, 690 });
     ImGui::SetNextWindowSizeConstraints({ 300, 180 }, { FLT_MAX, FLT_MAX });
-    if (panel.begin("Title Inspector", &editorOpen))
+    if (panel.begin(u8"タイトル設定###Title Inspector", &editorOpen))
     {
-        ImGui::TextWrapped("Drag values / Ctrl+click to type. Units: meters, degrees.");
-        if (ImGui::CollapsingHeader("Window landscape", ImGuiTreeNodeFlags_DefaultOpen))
+        ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.48f);
+        ImGui::TextWrapped(u8"ドラッグで調整、Ctrl＋クリックで数値入力。単位はメートルと度。");
+        if (ImGui::CollapsingHeader(u8"ヒロインの髪揺れ"))
         {
-            ImGui::SliderFloat("Train speed", &settings.landscapeSpeed, -40, 40, "%.1f m/s");
-            ImGui::Checkbox("Pause scenery", &settings.landscapePaused);
-            ImGui::SliderFloat("Evening time", &settings.eveningHour, 16, 19.5f, "%.2f h");
-            ImGui::SliderFloat("Window horizon", &settings.landscapeHorizonPitch, -5, 25, "%.1f deg");
-            ImGui::Text("Speed: %.1f km/h", fabsf(settings.landscapeSpeed) * 3.6f);
-            if (landscape && landscape->missingModels())
-                ImGui::Text("Missing landscape resources: %u", landscape->missingModels());
+            ImGui::PushID("hairWind");
+            auto& wind = settings.hairWind;
+            const auto boneCount = heroine->hairWind().boneCount();
+            ImGui::Text(u8"対応する髪のボーン  %u 本", boneCount);
+            ImGui::BeginDisabled(boneCount == 0);
+            ImGui::Checkbox(u8"髪揺れを有効化", &wind.enabled);
+            ImGui::SameLine();
+            ImGui::Checkbox(u8"揺れを一時停止", &wind.paused);
+            constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
+            ImGui::SliderFloat(u8"揺れの強さ", &wind.strength, 0, 24, u8"%.1f°", clamp);
+            ImGui::SliderFloat(u8"風の向き", &wind.direction, -180, 180, u8"%.0f°", clamp);
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip(u8"画面から見て 0°は右、±180°は左です。");
+            if (ImGui::Button(u8"画面右へ")) wind.direction = 0.0f;
+            ImGui::SameLine();
+            if (ImGui::Button(u8"画面左へ")) wind.direction = 180.0f;
+            ImGui::SliderFloat(u8"揺れの速さ", &wind.frequency, 0.10f, 3, u8"%.2f Hz", clamp);
+            ImGui::SliderFloat(u8"風のムラ", &wind.gust, 0, 1, "%.2f", clamp);
+            ImGui::SliderFloat(u8"毛先の揺れ", &wind.tipMotion, 0, 1, "%.2f", clamp);
+            ImGui::SliderFloat(u8"毛先の遅れ", &wind.tipDelay, 0, 0.55f, u8"%.2f 周期", clamp);
+            if (ImGui::Button(u8"髪揺れを初期値に戻す")) wind = HeroineHairWindSettings{};
+            ImGui::EndDisabled();
+            ImGui::PopID();
         }
-        if (ImGui::CollapsingHeader("Train sway", ImGuiTreeNodeFlags_DefaultOpen))
+        if (heroine) HeroineSkirtPanel::draw(heroine->skirt());
+        if (ImGui::CollapsingHeader(u8"車窓の風景", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            ImGui::SliderFloat(u8"走行速度", &settings.landscapeSpeed, -40, 40, "%.1f m/s");
+            ImGui::Checkbox(u8"車窓のスクロールを停止", &settings.landscapePaused);
+            ImGui::SliderFloat(u8"夕景の時刻", &settings.eveningHour, 16, 19.5f, u8"%.2f 時");
+            ImGui::SliderFloat(u8"地平線の傾き", &settings.landscapeHorizonPitch, -5, 25, u8"%.1f°");
+            ImGui::Text(u8"速度  %.1f km/h", fabsf(settings.landscapeSpeed) * 3.6f);
+            if (landscape)
+            {
+                const char* sections[] = { u8"田園", u8"トンネル", u8"出口の光フェード", u8"海岸" };
+                ImGui::Text(u8"現在の区間  %s", sections[static_cast<size_t>(landscape->section())]);
+                for (size_t i = 0; i < 4; ++i)
+                {
+                    if (i) ImGui::SameLine();
+                    if (ImGui::Button(sections[i]))
+                    {
+                        landscape->jumpTo(static_cast<TitleLandscape::Section>(i));
+                        previousRouteSection = i;
+                    }
+                }
+                if (ImGui::Button(measuringRoute ? u8"計測を終了" : u8"区間ごとのFPSを計測"))
+                {
+                    measuringRoute = !measuringRoute;
+                    if (measuringRoute)
+                    {
+                        for (auto& samples : routeFrameTimes) { samples.clear(); samples.reserve(2400); }
+                        previousRouteSection = 0;
+                        landscape->jumpTo(TitleLandscape::Section::fields);
+                    }
+                    else
+                        for (auto& samples : routeFrameTimes) std::sort(samples.begin(), samples.end());
+                }
+                if (!measuringRoute)
+                    for (size_t i = 0; i < routeFrameTimes.size(); ++i)
+                    {
+                        const auto& samples = routeFrameTimes[i];
+                        if (samples.empty()) continue;
+                        const auto p99 = (samples.size() * 99 + 99) / 100 - 1;
+                        const float total = std::accumulate(samples.begin(), samples.end(), 0.0f);
+                        ImGui::Text(u8"%s  平均 %.1f FPS ｜ P99 %.2f ms ｜ %zu フレーム", sections[i], 1000 * samples.size() / total, samples[p99], samples.size());
+                    }
+            }
+            if (landscape && landscape->missingModels())
+                ImGui::Text(u8"未読込の車窓素材  %u 件", landscape->missingModels());
+        }
+        if (ImGui::CollapsingHeader(u8"列車の揺れ", ImGuiTreeNodeFlags_DefaultOpen))
         {
             auto& motion = settings.trainMotion;
-            ImGui::Checkbox("Enable train sway", &motion.enabled);
+            ImGui::Checkbox(u8"揺れを有効化", &motion.enabled);
             ImGui::SameLine();
-            ImGui::Checkbox("Freeze sway", &motion.paused);
-            ImGui::SliderFloat("Sway strength", &motion.strength, 0, 3, "%.2f");
-            ImGui::SliderFloat("Carriage roll", &motion.bodyRoll, 0, 1.5f, "%.2f deg");
-            ImGui::SliderFloat("Carriage heave", &motion.bodyHeave, 0, 0.06f, "%.3f m");
-            ImGui::SliderFloat("Passenger head sway", &motion.eyeSway, 0, 1.5f, "%.2f deg");
-            ImGui::SliderFloat("Fine eye vibration", &motion.eyeJitter, 0, 0.3f, "%.3f deg");
-            ImGui::SliderFloat("Sway frequency", &motion.frequency, 0.25f, 2, "%.2f x");
-            ImGui::SliderFloat("Rail joint impact", &motion.railImpact, 0, 2, "%.2f");
-            ImGui::TextWrapped("Speed-linked sway. Layout values stay at their authored positions.");
+            ImGui::Checkbox(u8"揺れを固定", &motion.paused);
+            ImGui::SliderFloat(u8"揺れの強さ", &motion.strength, 0, 3, "%.2f");
+            ImGui::SliderFloat(u8"車体の傾き", &motion.bodyRoll, 0, 1.5f, u8"%.2f°");
+            ImGui::SliderFloat(u8"車体の上下動", &motion.bodyHeave, 0, 0.06f, "%.3f m");
+            ImGui::SliderFloat(u8"視点の揺れ", &motion.eyeSway, 0, 1.5f, u8"%.2f°");
+            ImGui::SliderFloat(u8"視点の微振動", &motion.eyeJitter, 0, 0.3f, u8"%.3f°");
+            ImGui::SliderFloat(u8"揺れの頻度", &motion.frequency, 0.25f, 2, u8"%.2f 倍");
+            ImGui::SliderFloat(u8"レール継ぎ目の衝撃", &motion.railImpact, 0, 2, "%.2f");
+            ImGui::TextWrapped(u8"走行速度に応じて揺れます。配置の設定値はそのままです。");
         }
-        if (ImGui::CollapsingHeader("Sun shafts & dust", ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::CollapsingHeader(u8"光の筋と浮遊粒子", ImGuiTreeNodeFlags_DefaultOpen))
         {
             auto& air = settings.atmosphere;
-            ImGui::Checkbox("Sun shafts", &air.shaftsEnabled);
+            ImGui::Checkbox(u8"光の筋", &air.shaftsEnabled);
             ImGui::SameLine();
-            ImGui::Checkbox("Floating dust", &air.dustEnabled);
-            ImGui::Checkbox("High quality (half resolution)", &air.highQuality);
-            ImGui::Checkbox("Freeze air", &air.paused);
-            ImGui::SliderFloat("Shaft strength", &air.shaftStrength, 0, 4, "%.2f");
-            ImGui::SliderFloat("Air density", &air.airDensity, 0.01f, 0.3f, "%.3f");
-            ImGui::SliderFloat("Forward scattering", &air.forwardScattering, 0, 0.8f, "%.2f");
-            ImGui::SliderFloat("Light range", &air.maxDistance, 2, 20, "%.1f m");
-            ImGui::SliderInt("Dust count", &air.dustCount, 0, 1600);
-            ImGui::SliderFloat("Dust size", &air.dustSize, 0.002f, 0.03f, "%.3f m");
-            ImGui::SliderFloat("Dust brightness", &air.dustBrightness, 0, 5, "%.2f");
-            ImGui::SliderFloat("Dust drift speed", &air.dustSpeed, 0, 3, "%.2f");
-            ImGui::SliderFloat("Dust soft intersection", &air.dustSoftness, 0.02f, 0.3f, "%.2f m");
-            ImGui::SliderFloat("Near dust blur", &air.nearBlur, 0, 1, "%.2f");
-            ImGui::Text("Air renderer: %s", atmosphere.ready() ? "ready" : "inactive");
-            if (!shadow.ready()) ImGui::TextWrapped("Enable realtime shadows to shape sunlight through windows.");
+            ImGui::Checkbox(u8"浮遊粒子", &air.dustEnabled);
+            ImGui::Checkbox(u8"高画質（解像度1/2）", &air.highQuality);
+            ImGui::Checkbox(u8"効果を一時停止", &air.paused);
+            ImGui::SliderFloat(u8"光の筋の強さ", &air.shaftStrength, 0, 4, "%.2f");
+            ImGui::SliderFloat(u8"空気の密度", &air.airDensity, 0.01f, 0.3f, "%.3f");
+            ImGui::SliderFloat(u8"前方散乱", &air.forwardScattering, 0, 0.8f, "%.2f");
+            ImGui::SliderFloat(u8"光の届く距離", &air.maxDistance, 2, 20, "%.1f m");
+            ImGui::SliderInt(u8"粒子の数", &air.dustCount, 0, 1600);
+            ImGui::SliderFloat(u8"粒子の大きさ", &air.dustSize, 0.002f, 0.03f, "%.3f m");
+            ImGui::SliderFloat(u8"粒子の明るさ", &air.dustBrightness, 0, 5, "%.2f");
+            ImGui::SliderFloat(u8"粒子の漂う速さ", &air.dustSpeed, 0, 3, "%.2f");
+            ImGui::SliderFloat(u8"粒子と物体の境界", &air.dustSoftness, 0.02f, 0.3f, "%.2f m");
+            ImGui::SliderFloat(u8"手前の粒子のぼけ", &air.nearBlur, 0, 1, "%.2f");
+            ImGui::Text(u8"空気の描画  %s", atmosphere.ready() ? u8"有効" : u8"無効");
+            if (!shadow.ready()) ImGui::TextWrapped(u8"窓枠に沿った光の筋を出すには、リアルタイムシャドウを有効にしてください。");
         }
-        if (ImGui::CollapsingHeader("Realtime shadows", ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::CollapsingHeader(u8"リアルタイムシャドウ", ImGuiTreeNodeFlags_DefaultOpen))
         {
             auto& shadows = settings.shadows;
-            ImGui::Checkbox("Enable shadows", &shadows.enabled);
+            ImGui::Checkbox(u8"影を有効化", &shadows.enabled);
             int quality = shadows.resolution == 2048 ? 1 : 0;
-            if (ImGui::Combo("Shadow resolution", &quality, "1024 (lightweight)\0 2048 (fine)\0"))
+            if (ImGui::Combo(u8"影の解像度", &quality, u8"1024（軽量）\0" "2048（高精細）\0"))
                 shadows.resolution = quality == 0 ? 1024 : 2048;
-            ImGui::SliderFloat("Shadow strength", &shadows.strength, 0, 1, "%.2f");
-            ImGui::SliderFloat("Shadow softness", &shadows.softness, 0.5f, 3, "%.2f");
-            ImGui::DragFloat("Shadow bias", &shadows.bias, 0.00001f, 0.00001f, 0.002f, "%.5f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::Text("Shadow map: %s | train cache updates: %u", shadow.ready() ? "ready" : "inactive", shadow.cacheUpdates());
+            ImGui::SliderFloat(u8"影の濃さ", &shadows.strength, 0, 1, "%.2f");
+            ImGui::SliderFloat(u8"影の柔らかさ", &shadows.softness, 0.5f, 3, "%.2f");
+            ImGui::DragFloat(u8"影のバイアス", &shadows.bias, 0.00001f, 0.00001f, 0.002f, "%.5f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::Text(u8"シャドウマップ  %s ｜ 車内の更新 %u 回", shadow.ready() ? u8"有効" : u8"無効", shadow.cacheUpdates());
         }
-        editTransform("Train interior", settings.train);
-        if (ImGui::CollapsingHeader("Mountains", ImGuiTreeNodeFlags_DefaultOpen))
+        editTransform(u8"車内の配置", settings.train);
+        if (ImGui::CollapsingHeader(u8"遠景の山", ImGuiTreeNodeFlags_DefaultOpen))
         {
             auto& mountains = settings.mountains;
-            ImGui::SliderFloat("Mountain distance", &mountains.distance, 100, 600, "%.0f m");
-            ImGui::SliderFloat("Mountain height", &mountains.height, 0.5f, 4, "%.2f x");
-            ImGui::SliderInt("Mountain layers", &mountains.layers, 1, 6);
-            ImGui::SliderFloat("Layer spacing", &mountains.spacing, 30, 200, "%.0f m");
-            ImGui::SliderFloat("Mountain elevation", &mountains.verticalOffset, -80, 80, "%.1f m");
-            ImGui::SliderFloat("Mountain rotation", &mountains.rotation, -180, 180, "%.1f deg");
+            ImGui::SliderFloat(u8"山までの距離", &mountains.distance, 100, 600, "%.0f m");
+            ImGui::SliderFloat(u8"山の高さ倍率", &mountains.height, 0.5f, 4, u8"%.2f 倍");
+            ImGui::SliderInt(u8"山並みの層数", &mountains.layers, 1, 6);
+            ImGui::SliderFloat(u8"層の間隔", &mountains.spacing, 30, 200, "%.0f m");
+            ImGui::SliderFloat(u8"山の上下位置", &mountains.verticalOffset, -80, 80, "%.1f m");
+            ImGui::SliderFloat(u8"山の向き", &mountains.rotation, -180, 180, u8"%.1f°");
         }
-        editTransform("Heroine", settings.heroine);
-        if (ImGui::CollapsingHeader("Player viewpoint", ImGuiTreeNodeFlags_DefaultOpen))
+        editTransform(u8"ヒロインの配置", settings.heroine);
+        if (ImGui::CollapsingHeader(u8"プレイヤー視点", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            editVector("Eye position", settings.cameraPosition, 0.005f, -10000, 10000);
-            ImGui::DragFloat("Pitch (deg)", &settings.cameraRotation.x, 0.1f, -89, 89, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::DragFloat("Yaw (deg)", &settings.cameraRotation.y, 0.1f, -36000, 36000, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::DragFloat("Roll (deg)", &settings.cameraRotation.z, 0.1f, -89, 89, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SliderFloat("Field of view", &settings.fieldOfView, 15, 100, "%.1f deg");
+            editVector(u8"視点の位置", settings.cameraPosition, 0.005f, -10000, 10000);
+            ImGui::DragFloat(u8"上下の角度（度）", &settings.cameraRotation.x, 0.1f, -89, 89, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::DragFloat(u8"左右の角度（度）", &settings.cameraRotation.y, 0.1f, -36000, 36000, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::DragFloat(u8"傾き（度）", &settings.cameraRotation.z, 0.1f, -89, 89, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderFloat(u8"画角", &settings.fieldOfView, 15, 100, u8"%.1f°");
         }
-        if (ImGui::CollapsingHeader("Cursor gaze", ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::CollapsingHeader(u8"カーソルへの視線追従", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            ImGui::Checkbox("Follow cursor (eyes / head)", &settings.cursorLook);
-            ImGui::SliderFloat("Gaze spread", &settings.gazeSpread, 0, 2, "%.2f m");
-            ImGui::SliderFloat("Eye response", &settings.eyeResponse, 2, 30, "%.1f");
-            ImGui::TextUnformatted(heroine->eyesReady() ? "Eye bones: ready" : "Eye bones: unavailable");
-            ImGui::Text("Gaze: %s | yaw %.2f / pitch %.2f deg", heroine->lookAt().tracking() ? "tracking" : "idle",
+            ImGui::Checkbox(u8"視線追従を有効化", &settings.cursorLook);
+            ImGui::SliderFloat(u8"視線の広がり", &settings.gazeSpread, 0, 2, "%.2f m");
+            ImGui::SliderFloat(u8"瞳の追従速度", &settings.eyeResponse, 2, 30, "%.1f");
+            ImGui::TextUnformatted(heroine->eyesReady() ? u8"瞳のボーン  利用可" : u8"瞳のボーン  利用不可");
+            ImGui::Text(u8"視線  %s ｜ 左右 %.2f° ／ 上下 %.2f°", heroine->lookAt().tracking() ? u8"追従中" : u8"待機中",
                 XMConvertToDegrees(heroine->lookAt().eyeYaw()), XMConvertToDegrees(heroine->lookAt().eyePitch()));
-            ImGui::Checkbox("Head follows cursor", &settings.headFollow);
-            ImGui::SliderFloat("Head yaw limit", &settings.headYawDegrees, 0, 35, "%.1f deg");
-            ImGui::SliderFloat("Head pitch limit", &settings.headPitchDegrees, 0, 20, "%.1f deg");
-            ImGui::SliderFloat("Head response", &settings.headResponse, 1, 12, "%.1f");
-            ImGui::SliderFloat("Neck share", &settings.neckWeight, 0, 0.5f, "%.2f");
-            ImGui::Text("Head: yaw %.2f / pitch %.2f deg",
+            ImGui::Checkbox(u8"頭も追従させる", &settings.headFollow);
+            ImGui::SliderFloat(u8"頭の左右の上限", &settings.headYawDegrees, 0, 35, u8"%.1f°");
+            ImGui::SliderFloat(u8"頭の上下の上限", &settings.headPitchDegrees, 0, 20, u8"%.1f°");
+            ImGui::SliderFloat(u8"頭の追従速度", &settings.headResponse, 1, 12, "%.1f");
+            ImGui::SliderFloat(u8"首への回転配分", &settings.neckWeight, 0, 0.5f, "%.2f");
+            ImGui::Text(u8"頭  左右 %.2f° ／ 上下 %.2f°",
                 XMConvertToDegrees(heroine->lookAt().headYaw()), XMConvertToDegrees(heroine->lookAt().headPitch()));
         }
-        if (ImGui::CollapsingHeader("Character appearance (session only)"))
-            ToonPanel::editAppearance(heroine->toonSettings());
-        if (ImGui::Button("Save layout")) status = settings.save() ? "Layout saved." : "Save failed.";
+        if (ImGui::CollapsingHeader(u8"ヒロインの見た目（保存対象外）"))
+            ToonPanel::editAppearance(heroine->toonSettings(), true);
+        if (ImGui::Button(u8"配置を保存")) status = settings.save() ? u8"配置を保存しました。" : u8"配置を保存できませんでした。";
         ImGui::SameLine();
-        if (ImGui::Button("Load layout")) status = settings.load() ? "Layout loaded." : "No valid layout file.";
+        if (ImGui::Button(u8"配置を読込")) status = settings.load() ? u8"配置を読み込みました。" : u8"有効な配置ファイルがありません。";
         ImGui::SameLine();
-        if (ImGui::Button("Reset layout")) { settings = TitleSettings{}; status = "Default layout restored."; }
+        if (ImGui::Button(u8"初期配置に戻す")) { settings = TitleSettings{}; status = u8"初期配置に戻しました。"; }
         ImGui::TextWrapped("%s", status.c_str());
-        if (!train->ready()) ImGui::TextUnformatted("ERROR: train_inside.fbx could not be loaded.");
-        else if (train->missingTextures()) ImGui::Text("Missing train textures: %u", train->missingTextures());
-        if (!sittingReady) ImGui::TextUnformatted("ERROR: heroine Sitting is unavailable.");
-        if (changingScene) ImGui::TextUnformatted("Starting game...");
+        if (!train->ready()) ImGui::TextUnformatted(u8"車内モデル（train_inside.fbx）を読み込めませんでした。");
+        else if (train->missingTextures()) ImGui::Text(u8"未読込の車内テクスチャ  %u 件", train->missingTextures());
+        if (!sittingReady) ImGui::TextUnformatted(u8"ヒロインの座りモーションを利用できません。");
+        if (changingScene) ImGui::TextUnformatted(u8"ゲームを開始しています…");
+        ImGui::PopItemWidth();
     }
     panel.end();
     applySettings();

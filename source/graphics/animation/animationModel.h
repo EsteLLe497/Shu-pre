@@ -6,6 +6,7 @@
 
 #include <unordered_map>
 #include <functional>
+#include <iosfwd>
 #include <utility>
 #include "graphics/animation/MorphTarget.h"
 
@@ -53,6 +54,7 @@ struct BoneCapsule
 class AnimationModel : public Component
 {
 public:
+    using SurfaceMaterialClassifier = unsigned int (*)(const char* material, const char* mesh);
     enum class RootTravel { authored, removeHorizontalCycle, anchorLandingFeet, lockTranslation };
 
 private:
@@ -74,6 +76,9 @@ private:
 
     std::vector<MorphLayer> m_morphLayers;
     MorphLayer m_overlayMorph;
+    unsigned int m_correctiveMesh = 0;
+    std::vector<aiVector3D> m_correctiveOffsets;
+    float m_correctiveWeight = 0;
     std::vector<MorphLayer> m_expressionLayers;
     float m_expressionBlend = 0;
     std::size_t m_activeMorphLayerCount = 0;
@@ -101,6 +106,7 @@ private:
         float metallic = 0.0f;
         float normalScale = 0.0f;
         bool pbr = false;
+        unsigned int surfaceMaterialId = 0;
     };
 
     std::unordered_map<const aiTexture*, ID3D11ShaderResourceView*> m_textures;
@@ -144,7 +150,7 @@ private:
     void anchorLandingFeet();
     void sampleBones(const aiAnimation& animation, double tick, RootTravel rootTravel);
     void applyPose(const aiAnimation& animation, double tick, RootTravel rootTravel, float weight);
-    void loadDrawParts(bool staticMesh);
+    void loadDrawParts(bool staticMesh, SurfaceMaterialClassifier classify);
     void setMorphLayer(MorphLayer& layer, const std::string& name, float weight);
     ID3D11ShaderResourceView* loadTexture(const aiTexture* embedded, bool linearData = false, bool alphaCutout = false);
     void createTextureView(const DirectX::ScratchImage& image, ID3D11ShaderResourceView** view,
@@ -158,7 +164,7 @@ public:
 	void setModelYawOffset(float yaw) { m_modelYawOffset = yaw; }
 	void Load( const char *FileName );
     bool LoadAnimation(const char* fileName, const char* name);
-    bool tryLoad(const char* fileName, bool staticMesh = false);
+    bool tryLoad(const char* fileName, bool staticMesh = false, SurfaceMaterialClassifier classify = nullptr);
     bool loadStaticCollider(MeshCollider& collider, bool includeFoliage = false) const;
     // Graphics Lab の人物材質とミップマップの切り替え 担当:ozawa souma        日付:2026/11/28
     void enableTextureMipmaps() { m_generateTextureMipmaps = true; }
@@ -172,6 +178,8 @@ public:
     void unloadAnimation(const char* name);
     void setMorph(const std::string& name, float weight);
     void setOverlayMorph(const std::string& name, float weight);
+    bool loadCorrectiveMorph(std::istream& input);
+    void setCorrectiveMorphWeight(float weight) { m_correctiveWeight = weight; }
     void setExpressionMorphs(const std::vector<std::pair<std::string, float>>& morphs, float blend);
     void setMorphBlend(const std::string& base, const std::string& target, float blend,
         const std::vector<MorphTarget>& extraMorphs = {}, float time = 0.0f);
@@ -182,6 +190,7 @@ public:
     void drawOutline();
     void drawShadow(DirectX::FXMMATRIX world);
     void drawAt(FXMMATRIX world);
+
     bool hasTransparentParts() const { return !m_transparentParts.empty(); }
     void drawInstances(UINT count);
     bool fitBoneCapsule(const char* name, BoneCapsule& capsule) const;

@@ -12,6 +12,7 @@
 #include "title/TitleLandscape.h"
 #include "world/SkyDome.h"
 #include "graphics/toon/ToonPreset.h"
+#include "editor/graphicsLab/LabLightSettings.h"
 #include "framework/input.h"
 
 namespace
@@ -34,7 +35,11 @@ namespace
         auto& clock = sky.clock();
         clock.labSunDirection = false;
         auto& light = clock.lighting;
-        light.shadows = light.groveRays = light.ambientOcclusion = false;
+        light.shadows = light.groveRays = false;
+        light.ambientOcclusion = true;
+        light.aoStrength = 0.58f;
+        light.aoRadius = 0.28f;
+        light.aoDistance = 15.0f;
         light.exposure = 0.45f;
         light.ambient[0] = 0.95f;
         light.ambient[1] = 0.65f;
@@ -72,7 +77,7 @@ void Title::Init()
     // Sitting専用モーションと目のボーンを持つヒロインを指定する。
     if (heroine->setModel("asset/model/Player_Movement/heroine.fbx"))
         sittingReady = heroine->sit(true);
-    status = sittingReady ? "Sitting loop ready." : heroine->modelStatus();
+    status = sittingReady ? u8"座りモーションをループ再生中。" : heroine->modelStatus();
     auto& look = heroine->lookAt().settings;
     look.enabled = true;
     look.eyesEnabled = true;
@@ -99,6 +104,7 @@ void Title::applySettings()
     if (!settings.valid() || !camera || !heroine || !train) return;
     applyTransform(*train, settings.train);
     applyTransform(*heroine, settings.heroine);
+    heroine->hairWind().settings = settings.hairWind;
     const auto& motion = trainMotion.pose();
     const auto cameraRotation = radians(settings.cameraRotation);
     const auto cameraBasis = XMMatrixRotationRollPitchYaw(cameraRotation.x, cameraRotation.y, cameraRotation.z);
@@ -108,6 +114,12 @@ void Title::applySettings()
     camera->setFixedView(settings.cameraPosition + Vector3{ eyeOffset.x,eyeOffset.y,eyeOffset.z },
         cameraRotation + radians(motion.eyeRotation),
         XMConvertToRadians(settings.fieldOfView));
+    // 描画時のモデル回転を含めて、カメラの右を髪のモデル空間へ移す。
+    const auto heroineWorld = XMMatrixRotationY(XM_PI + heroine->toonSettings().modelYaw) * heroine->GetMatrx();
+    const auto viewToHeroine = XMMatrixInverse(nullptr, heroineWorld * camera->GetViewMatrix());
+    XMFLOAT3 screenRight;
+    XMStoreFloat3(&screenRight, XMVector3TransformNormal(XMVectorSet(1, 0, 0, 0), viewToHeroine));
+    heroine->hairWind().setDirectionReference(XMConvertToDegrees(std::atan2(-screenRight.z, screenRight.x)));
     heroine->lookAt().settings.enabled = settings.cursorLook;
     heroine->lookAt().settings.eyeResponse = settings.eyeResponse;
     // 眼球より遅く首・頭を回し、先に目で追ってから顔が向くようにする。
@@ -135,8 +147,13 @@ void Title::applySettings()
     // 時刻は夕方に固定し、雲と車窓だけを動かす。
     if (sky)
     {
-        sky->clock().hour = settings.eveningHour;
-        sky->clock().orientationYaw = XMConvertToRadians(settings.train.rotation.y + 180);
+        // トンネル出口の光に合わせ、海岸では太陽を水平線に近づける。
+        const float coast = landscape ? landscape->coastalLightBlend() : 0.0f;
+        sky->clock().hour = settings.eveningHour + coast * 1.41f;
+        const float countrysideYaw = settings.train.rotation.y + 180;
+        const float coastalYaw = settings.cameraRotation.y + 72.6f;
+        sky->clock().orientationYaw = XMConvertToRadians(countrysideYaw
+            + coast * std::remainder(coastalYaw - countrysideYaw, 360.0f));
     }
 }
 
@@ -180,12 +197,27 @@ void Title::Draw()
 
 void Title::drawShadows(const XMFLOAT4& sun, LabLightingFrame* frame)
 {
-    if (train && heroine && camera) shadow.draw(*train, *heroine, *camera, sun, frame, settings.shadows);
-    if (frame) atmosphere.setLighting(*frame);
+    const float shade = landscape ? landscape->tunnelShade() : 0;
+    if (train)
+        train->setWindowLight(1 - shade, landscape ? landscape->coastalLightBlend() * (1 - shade) : 0.0f);
+    auto shadows = settings.shadows;
+    if (shade >= 0.999f) shadows.enabled = false;
+    if (train && heroine && camera) shadow.draw(*train, *heroine, *camera, sun, frame, shadows);
+    if (frame)
+    {
+        frame->sunColor.w *= 1 - shade * 0.92f;
+        frame->ambientColor.w *= 1 - shade * 0.32f;
+        atmosphere.setLighting(*frame);
+    }
 }
 
 // 車内の空気は半透明物まで描き終えてから合成する。
 void Title::drawAtmosphere()
 {
-    if (camera && train) atmosphere.draw(*camera, *train, shadow, settings.atmosphere);
+    if (!camera || !train) return;
+    auto air = settings.atmosphere;
+    const float shade = landscape ? landscape->tunnelShade() : 0;
+    air.shaftStrength *= 1 - shade;
+    air.dustBrightness *= 1 - shade;
+    atmosphere.draw(*camera, *train, shadow, air);
 }

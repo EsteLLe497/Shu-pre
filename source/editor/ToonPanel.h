@@ -21,6 +21,6 @@ namespace ToonPanel
     void renderImGuiFrame();
     void beginFrame();
     void beginFrame(ToonSettings* settings, CameraOrbit* orbit);
-    void editAppearance(ToonSettings& settings);
+    void editAppearance(ToonSettings& settings, bool japanese = false);
     void draw();
 }

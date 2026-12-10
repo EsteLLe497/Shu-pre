@@ -9,6 +9,7 @@
 #include "framework/manager.h"
 #include "gameplay/Camera.h"
 #include "world/SkyDome.h"
+#include <algorithm>
 
 using namespace TitleLandscapeLayout;
 
@@ -38,7 +39,40 @@ void TitleLandscape::Uninit()
 
 void TitleLandscape::Update()
 {
-    if (!scrollPaused) travel = advanceTravel(travel, scrollSpeed, Manager::animationDeltaSeconds());
+    if (scrollPaused) return;
+    const auto seconds = Manager::animationDeltaSeconds();
+    travel = advanceTravel(travel, scrollSpeed, seconds);
+    routeDistance = std::max(0.0, std::min(300.0, routeDistance + scrollSpeed * seconds));
+}
+
+TitleLandscape::Section TitleLandscape::section() const
+{
+    if (routeDistance < 150) return Section::fields;
+    if (routeDistance < 212) return Section::tunnel;
+    if (routeDistance < 250) return Section::exit;
+    return Section::lake;
+}
+
+void TitleLandscape::jumpTo(Section target)
+{
+    constexpr double starts[] = { 0, 166, 212, 260 };
+    routeDistance = travel = starts[static_cast<size_t>(target)];
+}
+
+float TitleLandscape::tunnelShade() const
+{
+    if (!ground.routeReady() || routeDistance < 150 || routeDistance >= 250) return 0;
+    const float ramp = routeDistance < 212 ? static_cast<float>(routeDistance - 150) / 14
+        : static_cast<float>(250 - routeDistance) / 38;
+    const float t = std::min(1.0f, ramp);
+    return t * t * (3 - 2 * t);
+}
+
+float TitleLandscape::coastalLightBlend() const
+{
+    if (!ground.coastReady()) return 0;
+    const float t = std::clamp(static_cast<float>((routeDistance - 212) / 14), 0.0f, 1.0f);
+    return t * t * (3 - 2 * t);
 }
 
 void TitleLandscape::drawPlacement(const Placement& placement, float zOffset)
@@ -86,16 +120,39 @@ void TitleLandscape::Draw()
         * XMMatrixRotationX(-XMConvertToRadians(horizonPitch));
     Renderer::SetViewMatrix(exteriorView);
     Scenery::begin(exteriorView, camera->projectionMatrix(), 0);
-    ground.draw(static_cast<float>(travel));
-    for (int repeat = -1; repeat <= 2; ++repeat)
+    const bool fields = !ground.routeReady() || routeDistance < 166;
+    const bool coast = ground.routeReady() && routeDistance >= 226;
+    if (fields)
     {
-        const float zOffset = repeat * loopLength - static_cast<float>(travel);
-        for (const auto& placement : placements) drawPlacement(placement, zOffset);
+        ground.draw(static_cast<float>(travel));
+        for (int repeat = -1; repeat <= 2; ++repeat)
+        {
+            const float zOffset = repeat * loopLength - static_cast<float>(travel);
+            for (const auto& placement : placements) drawPlacement(placement, zOffset);
+        }
     }
-    drawMountains();
+    bool coastDrawn = false;
+    if (coast)
+    {
+        const auto eye = XMMatrixInverse(nullptr, exteriorView).r[3];
+        Renderer::SetCameraPosition({ XMVectorGetX(eye), XMVectorGetY(eye), XMVectorGetZ(eye) });
+        coastDrawn = ground.drawCoast(static_cast<float>(travel));
+        if (!coastDrawn) ground.drawLake(static_cast<float>(routeDistance - 226));
+        Renderer::SetCameraPosition(camera->renderPosition());
+    }
+    if (!coastDrawn && (fields || coast)) drawMountains();
     // バッチを車窓用の行列のまま描き切り、空にも同じ見下ろし角を使う。
     Scenery::flush();
-    if (auto* sky = Manager::GetGameObj<SkyDome>()) sky->Draw();
+    if (!coastDrawn && (fields || coast))
+        if (auto* sky = Manager::GetGameObj<SkyDome>()) sky->Draw();
+    if (routeDistance >= 150 && !coast)
+        ground.drawTunnel(std::max(-80.0f, 14.0f - 2.2f * static_cast<float>(routeDistance - 150)), static_cast<float>(travel));
+    if (section() == Section::exit)
+    {
+        const float distance = static_cast<float>(routeDistance);
+        const float t = distance < 226 ? (distance - 212) / 14 : (250 - distance) / 24;
+        ground.drawExitLight(t * t * (3 - 2 * t));
+    }
     Renderer::SetViewMatrix(originalView);
     Scenery::begin(originalView, camera->projectionMatrix(), 0);
 }

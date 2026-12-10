@@ -31,6 +31,8 @@
   <ItemGroup>
     <ClCompile Include="source\heroine\HeroineSkirt.cpp"><Filter>source\heroine</Filter></ClCompile>
     <ClInclude Include="source\heroine\HeroineSkirt.h"><Filter>source\heroine</Filter></ClInclude>
+    <ClCompile Include="source\heroine\HeroineHairWind.cpp"><Filter>source\heroine</Filter></ClCompile>
+    <ClInclude Include="source\heroine\HeroineHairWind.h"><Filter>source\heroine</Filter></ClInclude>
     <ClCompile Include="source\ai\speech\SpeechSession.cpp"><Filter>source\ai\speech</Filter></ClCompile>
     <ClCompile Include="source\ai\speech\SpeechWave.cpp"><Filter>source\ai\speech</Filter></ClCompile>
     <ClCompile Include="source\ai\speech\SpeechPlayback.cpp"><Filter>source\ai\speech</Filter></ClCompile>
@@ -156,6 +158,7 @@
     <ClCompile Include="imgui\imgui_impl_dx11.cpp"><Filter>external\imgui</Filter></ClCompile>
     <ClCompile Include="imgui\imgui_impl_win32.cpp"><Filter>external\imgui</Filter></ClCompile>
     <ClCompile Include="source\world\Wave.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClCompile Include="source\graphics\WaterDetailTexture.cpp"><Filter>source\graphics</Filter></ClCompile>
     <ClInclude Include="source\audio\SceneAudio.h"><Filter>source\audio</Filter></ClInclude>
     <ClInclude Include="source\editor\ResizablePanel.h"><Filter>source\editor</Filter></ClInclude>
     <ClInclude Include="source\editor\SceneEditor.h"><Filter>source\editor</Filter></ClInclude>
@@ -224,6 +227,7 @@
     <ClInclude Include="imgui\imgui_impl_win32.h"><Filter>external\imgui</Filter></ClInclude>
     <ClInclude Include="source\framework\Vector3.h"><Filter>source\framework</Filter></ClInclude>
     <ClInclude Include="source\world\Wave.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\graphics\WaterDetailTexture.h"><Filter>source\graphics</Filter></ClInclude>
     <None Include="shader\GraphicsLab.hlsl"><Filter>shader</Filter></None>
     <None Include="shader\LabLighting.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\RuralLighting.hlsli"><Filter>shader</Filter></None>
@@ -245,6 +249,9 @@
     <FxCompile Include="shader\grassPS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\grassVS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\litTexturePS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\TitleRoutePS.hlsl"><Filter>shader</Filter></FxCompile>
+    <None Include="shader\TitleCoast.hlsl"><Filter>shader</Filter></None>
+    <FxCompile Include="shader\TitleTrainPS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\RuralShadowPS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\litTextureVS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\litInstancedVS.hlsl"><Filter>shader</Filter></FxCompile>

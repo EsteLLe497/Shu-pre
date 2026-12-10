@@ -107,6 +107,7 @@ bool Heroine::setModel(const std::string& path)
     if (previous) releaseModel(previous);
     m_expression.bind(m_AnimationModel->morphNames());
     m_skirt.bind(*m_AnimationModel,path);
+    m_hairWind.bind(*m_AnimationModel);
     m_skirtBlend = 0;
     m_gesture.reset();
     initLookAt();
@@ -215,6 +216,7 @@ void Heroine::Update()
     const float dt = Manager::animationDeltaSeconds();
     m_expression.update(dt);
     m_gesture.update(dt);
+    m_hairWind.update(dt);
     const float skirtTarget = m_action.motionEnabled && _stricmp(m_action.clip.c_str(),"Sitting") == 0 ? 1.0f : 0.0f;
     m_skirtBlend += (skirtTarget - m_skirtBlend) * std::min(1.0f,dt / 0.12f);
     updateMovement(dt);
@@ -373,7 +375,11 @@ void Heroine::initLookAt()
     for (const char* name : { "Fcl_EYE_Close", "Blink", "EyesClosed" })
         if (std::find(m_AnimationModel->morphNames().begin(), m_AnimationModel->morphNames().end(), name)
             != m_AnimationModel->morphNames().end()) { m_closeEyeMorph = name; break; }
-    m_AnimationModel->setPoseModifier([this](AnimationModel& model) { updateLookAt(model); });
+    m_AnimationModel->setPoseModifier([this](AnimationModel& model)
+    {
+        updateLookAt(model);
+        m_hairWind.apply(model);
+    });
 }
 
 bool Heroine::setLookTarget(const Vector3& target)
