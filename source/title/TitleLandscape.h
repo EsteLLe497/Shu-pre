@@ -25,6 +25,11 @@ public:
     { scrollSpeed = speed; scrollPaused = paused; horizonPitch = pitch; }
     unsigned int missingModels() const { return failedModels; }
     float travelDistance() const { return static_cast<float>(travel); }
+    enum class Section { fields, tunnel, exit, lake };
+    Section section() const;
+    void jumpTo(Section section);
+    float tunnelShade() const;
+    float coastalLightBlend() const;
     void setMountains(const TitleMountainSettings& settings) { if (settings.valid()) mountains = settings; }
     void setRideMotion(DirectX::FXMMATRIX inverseMotion) { DirectX::XMStoreFloat4x4(&rideInverse, inverseMotion); }
 
@@ -35,6 +40,7 @@ private:
     std::vector<TitleLandscapeLayout::Placement> placements;
     TitleLandscapeGround ground;
     double travel = 0;
+    double routeDistance = 0;
     float scrollSpeed = 12;
     bool scrollPaused = false;
     float horizonPitch = 12;

@@ -9,7 +9,7 @@ struct TitleShadowSettings
 {
     bool enabled = true;
     int resolution = 1024;
-    float strength = 0.85f;
+    float strength = 0.94f;
     float softness = 1.4f;
     float bias = 0.00018f; // 深度比較の誤差を吸収し、表面の縞を抑える。
 

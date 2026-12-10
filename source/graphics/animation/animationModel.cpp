@@ -21,6 +21,7 @@
 #include "graphics/TextureMipmaps.h"
 #include <memory>
 #include <cstring>
+#include <istream>
 #include <string>
 
 // =========================================================
@@ -230,6 +231,7 @@ void AnimationModel::drawParts(const std::vector<DrawPart>& parts, bool alphaBle
     {
         material.Diffuse = part.diffuse;
         material.Ambient = part.diffuse;
+        if (part.surfaceMaterialId) material.Ambient.w = static_cast<float>(part.surfaceMaterialId);
         material.TextureEnable = part.texture != nullptr;
         material.Emission.w = static_cast<float>(part.characterMaterial);
         material.Specular = m_useCharacterMaterials ? part.irisUvBounds : part.wind;
@@ -260,7 +262,7 @@ void AnimationModel::drawParts(const std::vector<DrawPart>& parts, bool alphaBle
 // =========================================================
 // FBX の透過指定で描画順を分け、各パーツのテクスチャを解決する
 // =========================================================
-void AnimationModel::loadDrawParts(bool staticMesh)
+void AnimationModel::loadDrawParts(bool staticMesh, SurfaceMaterialClassifier classify)
 {
     const auto file = m_ModelPath.substr(m_ModelPath.find_last_of("/\\") + 1);
     for (unsigned int meshIndex = 0; meshIndex < m_AiScene->mNumMeshes; ++meshIndex)
@@ -336,7 +338,7 @@ void AnimationModel::loadDrawParts(bool staticMesh)
         }
         auto& parts = transparent ? m_transparentParts : m_opaqueParts;
         aiString name;
-        if (staticMesh) material->Get(AI_MATKEY_NAME, name);
+        if (staticMesh || classify) material->Get(AI_MATKEY_NAME, name);
         const auto wind = staticMesh ? foliageWind(file, name.C_Str(), m_staticHalfExtents.y) : XMFLOAT4{};
         m_windReach = std::max(m_windReach, (wind.x + wind.y) * wind.w);
         DrawPart part{
@@ -362,6 +364,7 @@ void AnimationModel::loadDrawParts(bool staticMesh)
             }
             part.pbr = hasRoughness || hasMetallic || part.normal || part.metallicRoughness;
         }
+        if (classify) part.surfaceMaterialId = classify(name.C_Str(), mesh->mName.C_Str());
         parts.push_back(part);
     }
 }
@@ -472,7 +475,7 @@ bool AnimationModel::loadStaticCollider(MeshCollider& collider, bool includeFoli
     return !collider.triangles().empty();
 }
 
-bool AnimationModel::tryLoad(const char* fileName, bool staticMesh)
+bool AnimationModel::tryLoad(const char* fileName, bool staticMesh, SurfaceMaterialClassifier classify)
 {
     if (m_AiScene || !m_indexCounts.empty())
         return false;
@@ -623,7 +626,7 @@ bool AnimationModel::tryLoad(const char* fileName, bool staticMesh)
         }
     }
 
-    loadDrawParts(staticMesh);
+    loadDrawParts(staticMesh, classify);
     if (staticMesh)
     {
         aiReleaseImport(m_AiScene);
@@ -850,6 +853,39 @@ void AnimationModel::setMorphLayer(MorphLayer& layer, const std::string& name, f
     }
 }
 
+bool AnimationModel::loadCorrectiveMorph(std::istream& input)
+{
+    m_correctiveOffsets.clear();
+    m_correctiveWeight = 0;
+    if (!m_AiScene || !m_DeformVertex) return false;
+    std::string tag;
+    unsigned int version = 0, meshIndex = 0, vertexCount = 0, count = 0;
+    if (!(input >> tag >> version >> meshIndex >> vertexCount >> count) || tag != "correctiveMorph"
+        || version != 1 || meshIndex >= m_AiScene->mNumMeshes || count == 0 || count > vertexCount)
+        return false;
+    const auto* mesh = m_AiScene->mMeshes[meshIndex];
+    if (mesh->mNumVertices != vertexCount) return false;
+
+    std::vector<aiVector3D> offsets(vertexCount);
+    unsigned int previous = 0;
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        unsigned int index = 0;
+        aiVector3D base, offset;
+        if (!(input >> index >> base.x >> base.y >> base.z >> offset.x >> offset.y >> offset.z)
+            || index >= vertexCount || (i > 0 && index <= previous)
+            || !((mesh->mVertices[index] - base).SquareLength() <= 1e-10f)
+            || !(offset.SquareLength() <= 1.0f))
+            return false;
+        offsets[index] = offset;
+        previous = index;
+    }
+    if (input >> tag || !input.eof()) return false;
+    m_correctiveMesh = meshIndex;
+    m_correctiveOffsets = std::move(offsets);
+    return true;
+}
+
 // =========================================================
 // Read the authored stride once so gameplay speed matches foot motion.
 // =========================================================
@@ -927,6 +963,8 @@ void AnimationModel::CreateBone(aiNode* node)
         m_morphNames.clear();
         m_morphLayers.clear();
         m_overlayMorph = MorphLayer{};
+        m_correctiveOffsets.clear();
+        m_correctiveWeight = 0;
         m_expressionLayers.clear();
         m_expressionBlend = 0;
         m_activeMorphLayerCount = 0;
@@ -1069,6 +1107,7 @@ bool AnimationModel::rotateBoneModelSpace(const char* name, const aiMatrix4x4& r
 void AnimationModel::applyBindPose()
 {
     if (!m_AiScene) return;
+    m_correctiveWeight = 0;
     for (auto& entry : m_Bone) entry.second.AnimationMatrix = entry.second.BindMatrix;
     uploadPose();
 }
@@ -1107,6 +1146,8 @@ void AnimationModel::uploadPose()
                 morphs[morphCount++] = { layer.meshes[meshIndex], layer.weight };
         const auto* overlay = m_overlayMorph.weight > 0 && meshIndex < m_overlayMorph.meshes.size()
             ? m_overlayMorph.meshes[meshIndex] : nullptr;
+        const auto* corrective = m_correctiveWeight > 0 && meshIndex == m_correctiveMesh
+            && !m_correctiveOffsets.empty() ? m_correctiveOffsets.data() : nullptr;
         VERTEX_3D* vertex = static_cast<VERTEX_3D*>(mapped.pData);
         for (unsigned int v = 0; v < mesh->mNumVertices; v++)
         {
@@ -1131,6 +1172,9 @@ void AnimationModel::uploadPose()
                 if (overlay->mNormals)
                     deformVertex.Normal += (overlay->mNormals[v] - deformVertex.Normal) * m_overlayMorph.weight;
             }
+
+            if (corrective)
+                deformVertex.Position += corrective[v] * m_correctiveWeight;
 
             if (deformVertex.BoneNum > 0)
             {

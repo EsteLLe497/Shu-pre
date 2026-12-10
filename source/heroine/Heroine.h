@@ -10,6 +10,7 @@
 #include "heroine/HeroineExpression.h"
 #include "heroine/HeroineGesture.h"
 #include "heroine/HeroineSkirt.h"
+#include "heroine/HeroineHairWind.h"
 
 class Heroine : public GameObject
 {
@@ -32,6 +33,7 @@ private:
     HeroineExpression m_expression;
     HeroineGesture m_gesture;
     HeroineSkirt m_skirt;
+    HeroineHairWind m_hairWind;
     float m_skirtBlend = 0;
     bool m_sitting = false;
     float m_actionEyeClosure = 0;
@@ -65,6 +67,7 @@ public:
     bool sit(bool loop = false);
     bool sitting() const { return m_sitting; }
     HeroineSkirt& skirt() { return m_skirt; }
+    HeroineHairWind& hairWind() { return m_hairWind; }
     void setMotionSounds(HeroineActionKind kind, const SceneAudio::Timeline& markers);
     float motionDuration(HeroineActionKind kind) const;
     void previewMotion(HeroineActionKind kind, float time);

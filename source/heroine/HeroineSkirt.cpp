@@ -3,6 +3,7 @@
 #include "graphics/animation/animationModel.h"
 #include "heroine/HeroineSkirt.h"
 #include "imgui/imgui.h"
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -39,14 +40,23 @@ void HeroineSkirt::bind(AnimationModel& model, const std::string& modelPath)
     { aiMatrix4x4 matrix; if (model.boneModelTransform(name(group,left,segment).c_str(),matrix)) ++m_available; }
     auto path = std::filesystem::u8path(modelPath); path.replace_extension();
     m_path = (path / "skirt-sitting.cfg").u8string();
+    std::ifstream morph(path / "skirt-sitting.morph");
+    morph.imbue(std::locale::classic());
+    m_correctiveMorph = model.loadCorrectiveMorph(morph);
     load(); ++m_revision;
 }
 
 void HeroineSkirt::apply(AnimationModel& model, float seatedWeight) const
 {
-    if (!settings.enabled || !settings.valid() || !std::isfinite(seatedWeight) || seatedWeight <= 0 || !m_available) return;
+    const float seated = std::isfinite(seatedWeight) ? std::clamp(seatedWeight, 0.0f, 1.0f) : 0.0f;
+    if (m_correctiveMorph)
+    {
+        model.setCorrectiveMorphWeight(settings.enabled ? seated : 0.0f);
+        return;
+    }
+    if (!settings.enabled || !settings.valid() || seated <= 0 || !m_available) return;
     aiVector3D right; if (!basis(model,right)) return;
-    const float weight = std::min(1.0f,seatedWeight) * settings.strength;
+    const float weight = seated * settings.strength;
     for (size_t group=0;group<3;++group) for (bool left : {true,false}) for (int segment : {1,2})
     {
         const float degrees = (segment == 1 ? settings.upper[group] : settings.lower[group]) * weight;
@@ -92,20 +102,28 @@ bool HeroineSkirt::save()
 void HeroineSkirtPanel::draw(HeroineSkirt& skirt)
 {
     if (!ImGui::CollapsingHeader(u8"座り用スカート補正")) return;
-    ImGui::Text(u8"対応ボーン: %u / 12",skirt.available());
     auto& s = skirt.settings;
-    bool changed = ImGui::Checkbox(u8"スカート補正を使う",&s.enabled);
-    changed |= ImGui::SliderFloat(u8"補正の強さ",&s.strength,0,1,"%.2f");
-    const char* labels[] = { u8"前側",u8"横側",u8"後ろ側" };
-    for (size_t group=0;group<3;++group)
+    if (skirt.hasCorrectiveMorph())
     {
-        ImGui::PushID(static_cast<int>(group)); ImGui::TextUnformatted(labels[group]);
-        changed |= ImGui::SliderFloat(u8"根元の角度",&s.upper[group],-100,100,"%.1f deg");
-        changed |= ImGui::SliderFloat(u8"裾の折れ角",&s.lower[group],-100,100,"%.1f deg"); ImGui::PopID();
+        if (ImGui::Checkbox(u8"着座用の形状補正を使う",&s.enabled)) skirt.changed();
+        ImGui::TextWrapped(u8"Sitting中、座面に沿ってスカートの形を補正します。");
     }
-    if (changed) skirt.changed();
+    else
+    {
+        ImGui::Text(u8"対応ボーン: %u / 12",skirt.available());
+        bool changed = ImGui::Checkbox(u8"スカート補正を使う",&s.enabled);
+        changed |= ImGui::SliderFloat(u8"補正の強さ",&s.strength,0,1,"%.2f");
+        const char* labels[] = { u8"前側",u8"横側",u8"後ろ側" };
+        for (size_t group=0;group<3;++group)
+        {
+            ImGui::PushID(static_cast<int>(group)); ImGui::TextUnformatted(labels[group]);
+            changed |= ImGui::SliderFloat(u8"根元の角度",&s.upper[group],-100,100,"%.1f deg");
+            changed |= ImGui::SliderFloat(u8"裾の折れ角",&s.lower[group],-100,100,"%.1f deg"); ImGui::PopID();
+        }
+        if (changed) skirt.changed();
+        ImGui::TextWrapped(u8"Sittingのときだけ適用します。重力・布物理・身体や椅子との衝突は未実装です。");
+    }
     if (ImGui::Button(u8"補正を保存")) skirt.save();
     ImGui::SameLine(); if (ImGui::Button(u8"補正を読込")) skirt.load();
     ImGui::TextWrapped("%s",skirt.status().c_str()); ImGui::TextWrapped("%s",skirt.path().c_str());
-    ImGui::TextWrapped(u8"Sittingのときだけ適用します。重力・布物理・身体や椅子との衝突は未実装です。");
 }

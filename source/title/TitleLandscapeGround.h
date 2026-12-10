@@ -13,6 +13,12 @@ public:
     bool init();
     void shutdown();
     void draw(float travel);
+    void drawLake(float shoreTravel);
+    bool drawCoast(float travel);
+    bool coastReady() const { return coastVertex && coastPixel && coastDetail && coastSampler && twoSided; }
+    void drawTunnel(float front, float travel);
+    void drawExitLight(float opacity);
+    bool routeReady() const { return routeShader && twoSided && routeVertices; }
 
 private:
     Microsoft::WRL::ComPtr<ID3D11Buffer> vertices;
@@ -20,5 +26,16 @@ private:
     Microsoft::WRL::ComPtr<ID3D11VertexShader> vertexShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> pixelShader;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> grassTexture;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> routeVertices;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> routeShader;
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> coastVertex;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> coastPixel;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> coastDetail;
+    Microsoft::WRL::ComPtr<ID3D11SamplerState> coastSampler;
+    Microsoft::WRL::ComPtr<ID3D11RasterizerState> twoSided;
+    bool initRoute();
+    void initCoast();
+    void drawRoute(unsigned int first, unsigned int count, float effect, float travel, float opacity);
     unsigned int vertexCount = 0;
+    unsigned int lakeVertexCount = 0;
 };

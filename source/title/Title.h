@@ -9,6 +9,8 @@
 #include "title/TitleAtmosphere.h"
 #include "title/TitleTrainMotion.h"
 #include <string>
+#include <array>
+#include <vector>
 
 class Camera;
 class Heroine;
@@ -45,5 +47,8 @@ private:
     bool sittingReady = false;
     bool changingScene = false;
     std::string status;
+    std::array<std::vector<float>, 4> routeFrameTimes;
+    size_t previousRouteSection = 0;
+    bool measuringRoute = false;
 };
 

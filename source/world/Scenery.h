@@ -35,7 +35,7 @@ namespace Scenery
         std::unique_ptr<MeshCollider> m_selectionMesh;
     };
 
-    std::shared_ptr<Model> load(const std::string& path);
+    std::shared_ptr<Model> load(const std::string& path, AnimationModel::SurfaceMaterialClassifier classify = nullptr);
     void begin(FXMMATRIX view, CXMMATRIX projection, float dt);
     void beginShadow(const BoundingOrientedBox& region, ID3D11PixelShader* depthPixel);
     void endShadow();

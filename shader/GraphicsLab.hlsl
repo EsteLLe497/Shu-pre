@@ -530,6 +530,8 @@ float4 ssaoPS(ScreenVertex input) : SV_TARGET
     const int2 pixel = min(halfPixel*2,limit);
     const float depth = GroveSceneDepth.Load(int3(pixel,0));
     if (depth >= 1.0) return float4(1,GroveLight.w,0,1);
+    const float distance = viewDistance(depth);
+    if (distance >= AoSettings.z) return float4(1,distance,0,1);
 
     // 隣の画素のうち奥行きの近い側で法線を作り、枝や人物の輪郭で法線が乱れるのを防ぐ。
     const float3 p = worldAtPixel(pixel,size);
@@ -540,7 +542,6 @@ float4 ssaoPS(ScreenVertex input) : SV_TARGET
     float3 n = normalize(cross(dy,dx));
     const float3 toEye = CameraPosition.xyz-p;
     if (dot(n,toEye) < 0.0) n = -n;
-    const float distance = viewDistance(depth);
 
     // 4x4 の格子で回転を変え、後段の 4x4 ぼかしで模様が消えるようにする。
     static const float pattern[16] = {0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};

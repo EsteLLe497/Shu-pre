@@ -52,7 +52,7 @@ bool TitleSettings::valid() const
         && std::isfinite(landscapeSpeed) && fabsf(landscapeSpeed) <= 40
         && std::isfinite(eveningHour) && eveningHour >= 16 && eveningHour <= 19.5f
         && std::isfinite(landscapeHorizonPitch) && landscapeHorizonPitch >= -5 && landscapeHorizonPitch <= 25
-        && mountains.valid() && shadows.valid() && atmosphere.valid() && trainMotion.valid();
+        && mountains.valid() && shadows.valid() && atmosphere.valid() && trainMotion.valid() && hairWind.valid();
 }
 
 // =========================================================
@@ -65,7 +65,7 @@ bool TitleSettings::load()
     TitleSettings candidate;
     std::string signature;
     int version = 0, look = 0;
-    if (!(input >> signature >> version) || signature != "titleScene" || version < 1 || version > 8) return false;
+    if (!(input >> signature >> version) || signature != "titleScene" || version < 1 || version > 9) return false;
     for (auto* transform : { &candidate.train, &candidate.heroine })
     {
         readVector(input, transform->position);
@@ -129,6 +129,16 @@ bool TitleSettings::load()
         motion.enabled = enabled != 0;
         motion.paused = paused != 0;
     }
+    if (version >= 9)
+    {
+        auto& wind = candidate.hairWind;
+        int enabled = 0, paused = 0;
+        if (!(input >> enabled >> paused >> wind.strength >> wind.direction >> wind.frequency
+            >> wind.gust >> wind.tipMotion >> wind.tipDelay)
+            || (enabled != 0 && enabled != 1) || (paused != 0 && paused != 1)) return false;
+        wind.enabled = enabled != 0;
+        wind.paused = paused != 0;
+    }
     if (!candidate.valid() || !(input >> std::ws).eof()) return false;
     candidate.cursorLook = look != 0;
     *this = candidate;
@@ -144,7 +154,7 @@ bool TitleSettings::save() const
     const std::string temporaryPath = std::string(settingsPath) + ".tmp";
     std::ofstream output(temporaryPath);
     output.imbue(std::locale::classic());
-    output << std::setprecision(std::numeric_limits<float>::max_digits10) << "titleScene 8\n";
+    output << std::setprecision(std::numeric_limits<float>::max_digits10) << "titleScene 9\n";
     for (const auto* transform : { &train, &heroine })
     {
         writeVector(output, transform->position);
@@ -170,6 +180,9 @@ bool TitleSettings::save() const
     output << trainMotion.enabled << ' ' << trainMotion.paused << ' ' << trainMotion.strength << ' '
         << trainMotion.bodyRoll << ' ' << trainMotion.bodyHeave << ' ' << trainMotion.eyeSway << ' '
         << trainMotion.eyeJitter << ' ' << trainMotion.frequency << ' ' << trainMotion.railImpact << '\n';
+    output << hairWind.enabled << ' ' << hairWind.paused << ' ' << hairWind.strength << ' '
+        << hairWind.direction << ' ' << hairWind.frequency << ' ' << hairWind.gust << ' '
+        << hairWind.tipMotion << ' ' << hairWind.tipDelay << '\n';
     output.close();
     // 書き込み完了後に置き換え、途中失敗で保存済みの構図を壊さない。
     const bool saved = !output.fail() && MoveFileExA(temporaryPath.c_str(), settingsPath,

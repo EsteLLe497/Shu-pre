@@ -6,6 +6,8 @@
 #include "framework/GameObject.h"
 #include <memory>
 #include <DirectXCollision.h>
+#include <d3d11.h>
+#include <wrl/client.h>
 
 namespace Scenery { struct Model; }
 
@@ -18,10 +20,17 @@ public:
     void Draw() override;
     bool ready() const { return static_cast<bool>(trainModel); }
     unsigned int missingTextures() const;
+    void setWindowLight(float exterior, float coast) { windowLight = exterior; coastalLight = coast; }
     void drawShadow();
     DirectX::BoundingBox shadowBounds();
     DirectX::XMFLOAT3 modelHalfExtents() const;
 
 private:
     std::shared_ptr<Scenery::Model> trainModel;
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> surfaceVertex;
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> surfaceLayout;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> surfacePixel;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> surfaceConstants;
+    float coastalLight = 0.0f;
+    float windowLight = 1.0f;
 };

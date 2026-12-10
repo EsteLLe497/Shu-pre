@@ -86,46 +86,46 @@ namespace
         }
     }
 
-    void editShading(ToonSettings& settings)
+    void editShading(ToonSettings& settings, bool japanese = false)
     {
-        if (!ImGui::CollapsingHeader("Shading", ImGuiTreeNodeFlags_DefaultOpen))
+        if (!ImGui::CollapsingHeader(japanese ? u8"陰影" : "Shading", ImGuiTreeNodeFlags_DefaultOpen))
             return;
 
-        ImGui::Combo("Mode", &settings.shadingMode, "Toon\0Smooth\0Unlit\0");
+        ImGui::Combo(japanese ? u8"描画方式" : "Mode", &settings.shadingMode, japanese ? u8"トゥーン\0滑らか\0照明なし\0" : "Toon\0Smooth\0Unlit\0");
         if (settings.shadingMode == 0)
         {
-            ImGui::SliderInt("Bands", &settings.lightBands, 2, 8, "%d", sliderFlags);
-            ImGui::SliderFloat("Threshold", &settings.lightThreshold, 0.0f, 0.98f, "%.3f", sliderFlags);
-            ImGui::SliderFloat("Softness", &settings.edgeSoftness, 0.0f, 0.20f, "%.4f", sliderFlags);
+            ImGui::SliderInt(japanese ? u8"明暗の段数" : "Bands", &settings.lightBands, 2, 8, "%d", sliderFlags);
+            ImGui::SliderFloat(japanese ? u8"明暗のしきい値" : "Threshold", &settings.lightThreshold, 0.0f, 0.98f, "%.3f", sliderFlags);
+            ImGui::SliderFloat(japanese ? u8"明暗境界の柔らかさ" : "Softness", &settings.edgeSoftness, 0.0f, 0.20f, "%.4f", sliderFlags);
         }
 
         if (settings.shadingMode != 2)
         {
-            ImGui::SliderFloat("Shadow level", &settings.shadowBrightness, 0.0f, 1.0f, "%.3f", sliderFlags);
-            ImGui::ColorEdit3("Shadow tint", settings.shadowTint, ImGuiColorEditFlags_Float);
+            ImGui::SliderFloat(japanese ? u8"影の明るさ" : "Shadow level", &settings.shadowBrightness, 0.0f, 1.0f, "%.3f", sliderFlags);
+            ImGui::ColorEdit3(japanese ? u8"影の色" : "Shadow tint", settings.shadowTint, ImGuiColorEditFlags_Float);
         }
-        ImGui::Checkbox("Base textures", &settings.useBaseTextures);
-        ImGui::SliderFloat("Exposure", &settings.exposure, 0.0f, 3.0f, "%.3f", sliderFlags);
+        ImGui::Checkbox(japanese ? u8"元のテクスチャを使用" : "Base textures", &settings.useBaseTextures);
+        ImGui::SliderFloat(japanese ? u8"露出" : "Exposure", &settings.exposure, 0.0f, 3.0f, "%.3f", sliderFlags);
     }
 
-    void editOutline(ToonSettings& settings)
+    void editOutline(ToonSettings& settings, bool japanese = false)
     {
-        if (!ImGui::CollapsingHeader("Outline & rim", ImGuiTreeNodeFlags_DefaultOpen))
+        if (!ImGui::CollapsingHeader(japanese ? u8"輪郭線と縁の光" : "Outline & rim", ImGuiTreeNodeFlags_DefaultOpen))
             return;
 
-        ImGui::Checkbox("Outline", &settings.outlineEnabled);
-        ImGui::SliderFloat("Outline width", &settings.outlineWidth, 0.0f, 0.08f, "%.4f", sliderFlags);
-        ImGui::ColorEdit3("Outline color", settings.outlineColor, ImGuiColorEditFlags_Float);
-        ImGui::SliderFloat("Rim strength", &settings.rimStrength, 0.0f, 1.0f, "%.3f", sliderFlags);
-        ImGui::SliderFloat("Rim power", &settings.rimPower, 1.0f, 12.0f, "%.2f", sliderFlags);
-        ImGui::ColorEdit3("Rim color", settings.rimColor, ImGuiColorEditFlags_Float);
+        ImGui::Checkbox(japanese ? u8"輪郭線を表示" : "Outline", &settings.outlineEnabled);
+        ImGui::SliderFloat(japanese ? u8"輪郭線の太さ" : "Outline width", &settings.outlineWidth, 0.0f, 0.08f, "%.4f", sliderFlags);
+        ImGui::ColorEdit3(japanese ? u8"輪郭線の色" : "Outline color", settings.outlineColor, ImGuiColorEditFlags_Float);
+        ImGui::SliderFloat(japanese ? u8"縁の光の強さ" : "Rim strength", &settings.rimStrength, 0.0f, 1.0f, "%.3f", sliderFlags);
+        ImGui::SliderFloat(japanese ? u8"縁の光の絞り" : "Rim power", &settings.rimPower, 1.0f, 12.0f, "%.2f", sliderFlags);
+        ImGui::ColorEdit3(japanese ? u8"縁の光の色" : "Rim color", settings.rimColor, ImGuiColorEditFlags_Float);
     }
 
-    void editLighting(ToonSettings& settings)
+    void editLighting(ToonSettings& settings, bool japanese = false)
     {
-        editAngle("Light yaw", settings.lightYaw, -XM_PI, XM_PI);
-        editAngle("Light pitch", settings.lightPitch, -XM_PIDIV2, XM_PIDIV2);
-        editAngle("Model yaw", settings.modelYaw, -XM_PI, XM_PI);
+        editAngle(japanese ? u8"光の左右の角度" : "Light yaw", settings.lightYaw, -XM_PI, XM_PI);
+        editAngle(japanese ? u8"光の上下の角度" : "Light pitch", settings.lightPitch, -XM_PIDIV2, XM_PIDIV2);
+        editAngle(japanese ? u8"モデルの左右の向き" : "Model yaw", settings.modelYaw, -XM_PI, XM_PI);
     }
 
     void editCamera(ToonSettings& settings, CameraOrbit& orbit)
@@ -397,12 +397,12 @@ void ToonPanel::beginFrame(ToonSettings* settings, CameraOrbit* orbit)
 // =========================================================
 // 3D 描画が完了した後、Present の前にパネルを描画
 // =========================================================
-void ToonPanel::editAppearance(ToonSettings& settings)
+void ToonPanel::editAppearance(ToonSettings& settings, bool japanese)
 {
-    editShading(settings);
-    editOutline(settings);
-    if (ImGui::CollapsingHeader("Light & model", ImGuiTreeNodeFlags_DefaultOpen))
-        editLighting(settings);
+    editShading(settings, japanese);
+    editOutline(settings, japanese);
+    if (ImGui::CollapsingHeader(japanese ? u8"光とモデルの向き" : "Light & model", ImGuiTreeNodeFlags_DefaultOpen))
+        editLighting(settings, japanese);
 }
 
 void ToonPanel::draw()
