@@ -283,4 +283,20 @@
     <ClInclude Include="source\title\TitleTrainMotion.h"><Filter>source\title</Filter></ClInclude>
     <ClInclude Include="source\title\TitleTrainMotionSettings.h"><Filter>source\title</Filter></ClInclude>
   </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="source\title\TitleLightingSettings.h"><Filter>source\title</Filter></ClInclude>
+    <None Include="shader\FaceFillLighting.hlsli"><Filter>shader</Filter></None>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="source\title\TitleUi.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleUiAnimation.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleUiDraw.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleUiEditor.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleUiParticles.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleUiResources.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleUiSettings.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClInclude Include="source\title\TitleUi.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleUiAnimation.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleUiSettings.h"><Filter>source\title</Filter></ClInclude>
+  </ItemGroup>
 </Project>

@@ -8,6 +8,7 @@
 #include "planetariumLight.hlsli"
 // Graphics Lab の人物材質と共通ライティングを追加 担当:ozawa souma        日付:2026/11/28
 #include "LabLighting.hlsli"
+#include "FaceFillLighting.hlsli"
 #include "CharacterLighting.hlsli"
 #include "SkyFrame.hlsli"
 #include "RuralLighting.hlsli"
@@ -45,6 +46,7 @@ float4 main(PS_IN pixel) : SV_Target
 
     color.a *= objectOpacity();
 
+    const float3 surfaceColor = color.rgb;
     const bool rural = ruralLabLighting();
     if (outlineWidth > 0.0f)
     {
@@ -106,6 +108,10 @@ float4 main(PS_IN pixel) : SV_Target
         else if (!labLighting)
             color.rgb = lerp(color.rgb * skySceneTint(), albedo * planetariumIrradiance(normal), night);
     }
+
+    [branch] if (faceFillStrength > 0 && shadingMode != 2 && (FogSettings.z > 0.5 || rural))
+        color.rgb = applyFaceFill(color.rgb, srgbToLinear(surfaceColor),
+            normalize(pixel.Normal.xyz), pixel.WorldPosition.xyz);
 
     if (FogSettings.z > 0.5)
         return float4(labFog(shadingMode == 2 ? srgbToLinear(color.rgb) : color.rgb, pixel.WorldPosition.xyz), color.a);

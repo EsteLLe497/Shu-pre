@@ -29,6 +29,11 @@ struct ToonSettings
     float lightYaw = -2.677945f;
     float lightPitch = 0.729728f;
     float modelYaw = 0.0f;
+    // Optional local face fill. Zero preserves lighting in the game and preview.
+    float faceFillStrength = 0.0f;
+    float faceFillWarmth = 0.25f;
+    float faceFillCenter[3] = {};
+    float faceFillRadius = 0.30f;
 };
 
 class ToonShader

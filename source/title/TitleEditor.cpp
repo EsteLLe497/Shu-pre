@@ -7,6 +7,7 @@
 #include "title/Title.h"
 #include "title/TitleTrain.h"
 #include "title/TitleLandscape.h"
+#include "title/TitleUiAnimation.h"
 #include "heroine/Heroine.h"
 #include "scenes/Game.h"
 #include "framework/manager.h"
@@ -48,24 +49,49 @@ void Title::drawEditor()
         if (samples.size() < 2400) samples.push_back(io.DeltaTime * 1000);
         previousRouteSection = static_cast<size_t>(landscape->section());
     }
-    ImGui::GetForegroundDrawList()->AddText({ 16, io.DisplaySize.y - 28 },
-        IM_COL32(245, 245, 245, 255), u8"F1  タイトル設定   ｜   Enter  ゲーム開始");
-
-    // テキスト入力の確定Enterで誤ってゲームへ遷移しない。
-    if (!changingScene && !io.WantTextInput && !ImGui::IsAnyItemActive()
-        && GetFocus() == GetWindow() && ImGui::IsKeyPressed(ImGuiKey_Enter, false))
+    const auto action = ui.draw(editorOpen, !changingScene);
+    if (action == TitleUi::Action::start)
     {
         changingScene = true;
-        Manager::ChangeScene<Game>(0.0f);
+        startFadeSeconds = 0;
+        editorOpen = false;
+    }
+    else if (action == TitleUi::Action::quit)
+        PostMessage(GetWindow(), WM_CLOSE, 0, 0);
+    if (changingScene)
+    {
+        // UIも車内も残して黒く覆い、完全な黒を描いた次のフレームでロードへ移る。
+        constexpr float fadeDuration = 0.65f;
+        startFadeSeconds += std::clamp(io.DeltaTime, 0.0f, 0.1f);
+        const float opacity = TitleUiAnimation::smooth(startFadeSeconds / fadeDuration);
+        ImGui::GetForegroundDrawList()->AddRectFilled({ 0, 0 }, io.DisplaySize,
+            IM_COL32(0, 0, 0, static_cast<int>(opacity * 255)));
+        if (startFadeSeconds >= fadeDuration && !gameLoadRequested)
+        {
+            gameLoadRequested = true;
+            Manager::ChangeScene<Game>(0.0f);
+        }
+        return;
     }
     if (!editorOpen) return;
-    ImGui::SetNextWindowPos({ 16, 16 }, ImGuiCond_FirstUseEver);
+    ImGui::GetForegroundDrawList()->AddText({ 16, io.DisplaySize.y - 28 },
+        IM_COL32(245, 245, 245, 255), u8"F1  タイトル設定を閉じる");
+    ImGui::SetNextWindowPos({ std::max(16.0f, io.DisplaySize.x - 440), 16 }, ImGuiCond_FirstUseEver);
     static ResizablePanel panel({ 410, 690 });
     ImGui::SetNextWindowSizeConstraints({ 300, 180 }, { FLT_MAX, FLT_MAX });
     if (panel.begin(u8"タイトル設定###Title Inspector", &editorOpen))
     {
         ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.48f);
         ImGui::TextWrapped(u8"ドラッグで調整、Ctrl＋クリックで数値入力。単位はメートルと度。");
+        ui.drawEditor();
+        if (ImGui::CollapsingHeader(u8"顔のライティング", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            auto& light = settings.lighting;
+            ImGui::SliderFloat(u8"顔の補助光", &light.faceFill, 0, 1, "%.2f");
+            ImGui::SliderFloat(u8"補助光の暖かさ", &light.faceWarmth, 0, 1, "%.2f");
+            ImGui::SliderFloat(u8"顔に届く範囲", &light.faceRadius, 0.15f, 0.50f, "%.2f m");
+            ImGui::TextWrapped(u8"補助光を0にすると調整前の照明です。暖かさは0で淡い空の色、1で暖色になります。");
+        }
         if (ImGui::CollapsingHeader(u8"ヒロインの髪揺れ"))
         {
             ImGui::PushID("hairWind");

@@ -18,6 +18,7 @@
 #include "heroine/HeroineConversation.h"
 #include "ai/dialogue/DialoguePanel.h"
 #include "ai/subtitle/SubtitlePanel.h"
+#include "title/TitleUi.h"
 #include "ai/events/EventPanel.h"
 #include "imgui/imgui.h"
 #include "imgui/imgui_impl_dx11.h"
@@ -197,10 +198,12 @@ void ToonPanel::init(HWND window, bool previewMode)
     }
     if (!io.FontDefault) io.Fonts->AddFontDefault();
     AI::SubtitlePanel::initFont(subtitleFallbackPath);
+    TitleUi::initFonts();
 
     if (!ImGui_ImplWin32_Init(window))
     {
         AI::SubtitlePanel::reset();
+        TitleUi::resetFonts();
         ImGui::DestroyContext();
         return;
     }
@@ -209,6 +212,7 @@ void ToonPanel::init(HWND window, bool previewMode)
     {
         ImGui_ImplWin32_Shutdown();
         AI::SubtitlePanel::reset();
+        TitleUi::resetFonts();
         ImGui::DestroyContext();
     }
 }
@@ -221,6 +225,7 @@ void ToonPanel::uninit()
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     AI::SubtitlePanel::reset();
+    TitleUi::resetFonts();
     ImGui::DestroyContext();
     panelOpen = false;
     pauseMenuOpen = false;

@@ -152,5 +152,7 @@ float3 shadeCharacter(float3 albedo, float3 normal, float3 worldPosition, float2
         float eyeFill = skyLuma + skyFill * CharacterDetail.z;
         rgb = shadeEyes(base, normal, view, uv, sunlight, eyeFill, profile);
     }
+    [branch] if (faceFillStrength > 0)
+        rgb = applyFaceFill(rgb, base, normal, worldPosition);
     return rgb;
 }
