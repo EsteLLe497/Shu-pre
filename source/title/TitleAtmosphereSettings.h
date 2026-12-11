@@ -13,6 +13,7 @@ struct TitleAtmosphereSettings
     bool highQuality = false;
     bool paused = false;
     float shaftStrength = 0.28f;
+    float shaftSharpness = 0.5f;
     float airDensity = 0.07f;
     float forwardScattering = 0.45f;
     float maxDistance = 12.0f;
@@ -26,6 +27,7 @@ struct TitleAtmosphereSettings
     bool valid() const
     {
         return std::isfinite(shaftStrength) && shaftStrength >= 0 && shaftStrength <= 4
+            && std::isfinite(shaftSharpness) && shaftSharpness >= 0 && shaftSharpness <= 1
             && std::isfinite(airDensity) && airDensity >= 0.01f && airDensity <= 0.3f
             && std::isfinite(forwardScattering) && forwardScattering >= 0 && forwardScattering <= 0.8f
             && std::isfinite(maxDistance) && maxDistance >= 2 && maxDistance <= 20

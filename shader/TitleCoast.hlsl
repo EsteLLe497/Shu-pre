@@ -1,5 +1,6 @@
 #include "common.hlsl"
-#include "SkyFrame.hlsli"
+#include "SkyColor.hlsli"
+#include "TitleFieldSunset.hlsli"
 
 Texture2DArray<float4> CoastDetail : register(t7);
 SamplerState CoastDetailSampler : register(s3);
@@ -68,6 +69,8 @@ float3 coastSky(float3 ray, float angle, float sunward)
     const float3 litEdge = float3(0.77, 0.42, 0.30) + float3(0.78, 0.35, 0.13) * glow;
     color = lerp(color, lerp(litEdge, float3(0.27, 0.20, 0.23), smoothstep(0.58, 0.79, shape)),
         cloud * 0.68);
+    const float twilight = smoothstep(-0.035, 0.02, SkySun.y) * (1.0 - smoothstep(0.19, 0.42, SkySun.y));
+    color = lerp(color, fieldSunset(ray, 0.8), twilight * 0.48);
     const float3 diskLight = lerp(float3(1.0, 0.72, 0.31), float3(11.0, 7.0, 2.9), SkyViewport.z);
     return color + diskLight * disk * visibility * (1.0 - cloud * 0.44);
 }

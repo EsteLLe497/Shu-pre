@@ -26,8 +26,11 @@ public:
     unsigned int missingModels() const { return failedModels; }
     float travelDistance() const { return static_cast<float>(travel); }
     enum class Section { fields, tunnel, exit, lake };
+    enum class DebugRoute { automatic, fields, coast, tunnel };
     Section section() const;
     void jumpTo(Section section);
+    DebugRoute debugRoute() const { return debugRouteMode; }
+    void setDebugRoute(DebugRoute mode);
     float tunnelShade() const;
     float coastalLightBlend() const;
     void setMountains(const TitleMountainSettings& settings) { if (settings.valid()) mountains = settings; }
@@ -41,6 +44,7 @@ private:
     TitleLandscapeGround ground;
     double travel = 0;
     double routeDistance = 0;
+    DebugRoute debugRouteMode = DebugRoute::automatic;
     float scrollSpeed = 12;
     bool scrollPaused = false;
     float horizonPitch = 12;

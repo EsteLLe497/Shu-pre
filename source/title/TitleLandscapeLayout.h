@@ -10,7 +10,7 @@ namespace TitleLandscapeLayout
 {
     constexpr float loopLength = 512.0f;
     constexpr float groundHeight = -0.55f;
-    enum class ModelKind { rice, grass, tree, houseLight, houseDark, shed, pole, fence, mountain, count };
+    enum class ModelKind { rice, grass, tree, oak, bamboo, houseLight, houseDark, shed, crates, pole, fence, mountain, count };
 
     struct Placement
     {

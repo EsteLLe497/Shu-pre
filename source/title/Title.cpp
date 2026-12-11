@@ -227,9 +227,8 @@ void Title::drawAtmosphere()
     if (!camera || !train) return;
     auto air = settings.atmosphere;
     const float shade = landscape ? landscape->tunnelShade() : 0;
-    const float coast = landscape ? landscape->coastalLightBlend() : 0.0f;
-    // 低くした田園の夕日でも室内の筋を残し、海岸へ出ると元の光量へ戻す。
-    air.shaftStrength *= (1 - shade) * (1.0f + 1.35f * (1.0f - coast));
+    // 田園と海岸で同じ夕日の光量を使い、トンネルでは区間の遮光に従う。
+    air.shaftStrength *= (1 - shade) * 2.35f;
     air.shaftStrength = std::min(4.0f, air.shaftStrength);
     air.dustBrightness *= 1 - shade;
     atmosphere.draw(*camera, *train, shadow, air);

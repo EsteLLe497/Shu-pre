@@ -66,7 +66,7 @@ bool TitleSettings::load()
     TitleSettings candidate;
     std::string signature;
     int version = 0, look = 0;
-    if (!(input >> signature >> version) || signature != "titleScene" || version < 1 || version > 11) return false;
+    if (!(input >> signature >> version) || signature != "titleScene" || version < 1 || version > 12) return false;
     for (auto* transform : { &candidate.train, &candidate.heroine })
     {
         readVector(input, transform->position);
@@ -143,6 +143,7 @@ bool TitleSettings::load()
     if (version >= 10 && !(input >> candidate.lighting.faceFill >> candidate.lighting.faceWarmth
         >> candidate.lighting.faceRadius)) return false;
     if (version >= 11 && !(input >> candidate.lighting.sunsetBloom >> candidate.lighting.sunsetSpread)) return false;
+    if (version >= 12 && !(input >> candidate.atmosphere.shaftSharpness)) return false;
     if (!candidate.valid() || !(input >> std::ws).eof()) return false;
     candidate.cursorLook = look != 0;
     *this = candidate;
@@ -158,7 +159,7 @@ bool TitleSettings::save() const
     const std::string temporaryPath = std::string(settingsPath) + ".tmp";
     std::ofstream output(temporaryPath);
     output.imbue(std::locale::classic());
-    output << std::setprecision(std::numeric_limits<float>::max_digits10) << "titleScene 11\n";
+    output << std::setprecision(std::numeric_limits<float>::max_digits10) << "titleScene 12\n";
     for (const auto* transform : { &train, &heroine })
     {
         writeVector(output, transform->position);
@@ -189,6 +190,7 @@ bool TitleSettings::save() const
         << hairWind.tipMotion << ' ' << hairWind.tipDelay << '\n';
     output << lighting.faceFill << ' ' << lighting.faceWarmth << ' ' << lighting.faceRadius << '\n';
     output << lighting.sunsetBloom << ' ' << lighting.sunsetSpread << '\n';
+    output << atmosphere.shaftSharpness << '\n';
     output.close();
     // 書き込み完了後に置き換え、途中失敗で保存済みの構図を壊さない。
     const bool saved = !output.fail() && MoveFileExA(temporaryPath.c_str(), settingsPath,
