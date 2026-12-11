@@ -1,6 +1,7 @@
 #include "common.hlsl"
 #include "SkyColor.hlsli"
 #include "LabLighting.hlsli"
+#include "TitleFieldSunset.hlsli"
 
 Texture2D<uint4> SummerStars : register(t19);
 Texture2D<float4> LunarAlbedo : register(t21);
@@ -240,6 +241,19 @@ float4 main(float4 position : SV_POSITION, float3 viewRay : TEXCOORD0,
     float3 ray = normalize(viewRay);
     float3 rayDx = ddx(ray), rayDy = ddy(ray);
     float aa = max(length(abs(rayDx) + abs(rayDy)), 0.0005);
+    [branch]
+    if (SkyCloudWind.w >= 0.999)
+    {
+        const float angle = length(ray - SkySun.xyz);
+        const float disc = 1.0 - smoothstep(0.008 - aa, 0.008 + aa, angle);
+        // Feed the existing HDR bloom around the solar disc without raising the whole sky.
+        const float visibility = smoothstep(-0.02, 0.025, SkySun.y);
+        const float radius = angle / max(0.25, SkyViewport.w);
+        const float aureole = exp2(-2400.0 * radius * radius);
+        const float3 sun = (lerp(float3(1.0, 0.72, 0.31), float3(15.0, 9.6, 3.1), SkyViewport.z) * disc
+            + SkyViewport.z * float3(2.8, 1.42, 0.38) * aureole) * visibility;
+        return float4(fieldSunset(ray, 1.0) + sun, 1.0);
+    }
     const bool rural = ruralLabLighting();
     if (rural && FogSettings.w <= 0.5) return float4(0.16, 0.33, 0.58, 1.0);
     float3 color = clearSky(ray);

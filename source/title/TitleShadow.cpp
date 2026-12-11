@@ -12,6 +12,7 @@
 #include <DirectXCollision.h>
 #include <cstring>
 #include <cfloat>
+#include <cmath>
 
 using Microsoft::WRL::ComPtr;
 
@@ -54,30 +55,37 @@ namespace
         UINT viewportCount = 1, stencil = 0;
     };
 
-    XMMATRIX makeLightProjection(const BoundingBox& trainBounds, const Vector3& heroinePosition, FXMMATRIX view)
+    XMMATRIX makeLightProjection(const XMFLOAT3& trainExtents, const Vector3& heroinePosition,
+        FXMMATRIX trainWorld, CXMMATRIX view, int resolution)
     {
         XMFLOAT3 corners[BoundingBox::CORNER_COUNT];
-        trainBounds.GetCorners(corners);
         XMVECTOR low = XMVectorReplicate(FLT_MAX), high = XMVectorReplicate(-FLT_MAX);
-        const auto include = [&](FXMVECTOR point)
+        const auto include = [&](FXMVECTOR projected)
         {
-            const auto projected = XMVector3TransformCoord(point, view);
             low = XMVectorMin(low, projected);
             high = XMVectorMax(high, projected);
         };
-        for (const auto& corner : corners) include(XMLoadFloat3(&corner));
+        const BoundingBox localTrain({ 0,0,0 }, trainExtents);
+        localTrain.GetCorners(corners);
+        const auto trainToLight = trainWorld * view;
+        for (const auto& corner : corners) include(XMVector3TransformCoord(XMLoadFloat3(&corner), trainToLight));
         // 座席の外へヒロインを動かしても影の範囲から外れない余白。
         const BoundingBox character({ heroinePosition.x, heroinePosition.y + 1, heroinePosition.z }, { 2,2,2 });
         character.GetCorners(corners);
-        for (const auto& corner : corners) include(XMLoadFloat3(&corner));
-        return XMMatrixOrthographicOffCenterLH(XMVectorGetX(low) - 0.5f, XMVectorGetX(high) + 0.5f,
-            XMVectorGetY(low) - 0.5f, XMVectorGetY(high) + 0.5f,
+        for (const auto& corner : corners) include(XMVector3TransformCoord(XMLoadFloat3(&corner), view));
+        const float width = XMVectorGetX(high - low) + 0.65f;
+        const float height = XMVectorGetY(high - low) + 0.65f;
+        const float texelX = width / resolution, texelY = height / resolution;
+        const float centerX = std::round((XMVectorGetX(low) + XMVectorGetX(high)) * 0.5f / texelX) * texelX;
+        const float centerY = std::round((XMVectorGetY(low) + XMVectorGetY(high)) * 0.5f / texelY) * texelY;
+        return XMMatrixOrthographicOffCenterLH(centerX - width * 0.5f, centerX + width * 0.5f,
+            centerY - height * 0.5f, centerY + height * 0.5f,
             XMVectorGetZ(low) - 1, XMVectorGetZ(high) + 1);
     }
 }
 
 // =========================================================
-// 1024標準の深度マップ2枚。解像度変更時だけGPUリソースを作り直す
+// 静的車体と合成結果の深度マップを解像度変更時だけ作り直す
 // =========================================================
 bool TitleShadow::initialize(int resolution)
 {
@@ -116,9 +124,9 @@ bool TitleShadow::initialize(int resolution)
     raster.FillMode = D3D11_FILL_SOLID;
     raster.CullMode = D3D11_CULL_NONE;
     raster.DepthClipEnable = TRUE;
-    raster.DepthBias = 40;
-    raster.SlopeScaledDepthBias = 1.25f;
-    raster.DepthBiasClamp = 0.0005f;
+    raster.DepthBias = 28;
+    raster.SlopeScaledDepthBias = 0.80f;
+    raster.DepthBiasClamp = 0.00027f;
     if (FAILED(device->CreateRasterizerState(&raster, rasterizer.GetAddressOf()))) return false;
     Renderer::CreateVertexShader(vertexShader.GetAddressOf(), layout.GetAddressOf(), "shader/TitleShadowVS.cso");
     Renderer::CreatePixelShader(pixelShader.GetAddressOf(), "shader/RuralShadowPS.cso");
@@ -136,15 +144,16 @@ bool TitleShadow::draw(TitleTrain& train, Heroine& heroine, Camera& camera, cons
     if (frame) frame->shadow = {};
     if (!frame || !settings.enabled || !settings.valid() || !train.ready() || sun.y <= 0.005f
         || sun.w <= 0.01f || !initialize(settings.resolution)) return false;
-    const auto bounds = train.shadowBounds();
-    const auto center = XMVectorSet(bounds.Center.x, bounds.Center.y, bounds.Center.z, 1);
+    const auto trainWorld = train.GetMatrx();
+    const auto center = trainWorld.r[3];
     const auto direction = XMVector3Normalize(XMLoadFloat4(&sun));
     const auto up = fabsf(sun.y) > 0.98f ? XMVectorSet(0,0,1,0) : XMVectorSet(0,1,0,0);
     const auto lightView = XMMatrixLookAtLH(center + direction * 40, center, up);
-    const auto lightProjection = makeLightProjection(bounds, heroine.GetPosition(), lightView);
+    const auto lightProjection = makeLightProjection(train.modelHalfExtents(), heroine.GetPosition(), trainWorld,
+        lightView, mapResolution);
     const auto viewProjection = lightView * lightProjection;
     XMFLOAT4X4 trainMatrix, lightMatrix;
-    XMStoreFloat4x4(&trainMatrix, train.GetMatrx());
+    XMStoreFloat4x4(&trainMatrix, trainWorld);
     XMStoreFloat4x4(&lightMatrix, viewProjection);
     const bool rebuild = !cacheValid || std::memcmp(&trainMatrix, &cachedTrain, sizeof(trainMatrix)) != 0
         || std::memcmp(&lightMatrix, &cachedViewProjection, sizeof(lightMatrix)) != 0;

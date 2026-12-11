@@ -22,6 +22,9 @@ public:
         float summerSun = 1.0f;
         float townAtmosphere = 1.0f;
         float clearSummerSky = 1.0f;
+        float fieldSunset = 0.0f;
+        float sunsetBloom = 0.0f;
+        float sunsetSpread = 0.0f; // Positive for the title's solar halo and cabin shadows.
         LabLightSettings lighting = makeRuralSummerLighting();
     };
 

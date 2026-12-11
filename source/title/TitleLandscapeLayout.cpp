@@ -50,8 +50,10 @@ namespace TitleLandscapeLayout
                 placements.push_back({ ModelKind::pole, { side * 7.5f, groundHeight, z + 8 }, 7, 0 });
                 placements.push_back({ ModelKind::fence, { side * 9.5f, groundHeight, z }, 4.2f, 1.5707963f });
                 const float variation = static_cast<float>((row * 7) % 5);
-                placements.push_back({ row % 2 ? ModelKind::houseLight : ModelKind::houseDark,
-                    { side * (91 + variation * 4), groundHeight, z + 7 }, 11 + variation, side * 1.5707963f });
+                if (row % 4 != 2)
+                    placements.push_back({ row % 2 ? ModelKind::houseLight : ModelKind::houseDark,
+                        { side * (112 + variation * 9), groundHeight, z + 7 + variation },
+                        8 + variation * 0.56f, side * 1.5707963f + (variation - 2) * 0.17f });
                 if (row % 3 == 0)
                     placements.push_back({ ModelKind::shed, { side * 58, groundHeight, z - 7 }, 8, 0 });
                 for (int tree = 0; tree < 3; ++tree)

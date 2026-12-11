@@ -6,7 +6,7 @@ cbuffer SkyFrame : register(b13)
     float4 SkySun;    // xyz: toward the sun, w: direct sunlight strength
     float4 SkyMoon;   // xyz: toward the moon, w: visible moonlight
     float4 SkyCycle;  // daylight, twilight, cloud travel time, active
-    float4 SkyCloudWind; // inverse horizontal wind rotation, cosine and sine
+    float4 SkyCloudWind; // inverse wind rotation cos/sin, density available, title field sunset blend
     float4 SkySidereal;  // sidereal cosine and sine, latitude sine and cosine
     float4 SkyAircraftRoute;   // heading XZ, altitude, cross-track offset
     float4 SkyAircraftFlight;  // along-track position, speed, age, trail lifetime
@@ -15,7 +15,7 @@ cbuffer SkyFrame : register(b13)
     float4 SkyOrientation; // scene yaw cosine and sine, lunar albedo available, unused
     float4 SkyMeteorStart; // unit direction, brightness
     float4 SkyMeteorPath; // tangent direction, distance traveled in radians
-    float4 SkyViewport; // inverse render size for constellation lines
+    float4 SkyViewport; // inverse render size, title solar bloom intensity and spread
 };
 
 float3 skySceneTint()

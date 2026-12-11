@@ -5,7 +5,6 @@
 #pragma once
 #include "framework/GameObject.h"
 #include <memory>
-#include <DirectXCollision.h>
 #include <d3d11.h>
 #include <wrl/client.h>
 
@@ -22,7 +21,6 @@ public:
     unsigned int missingTextures() const;
     void setWindowLight(float exterior, float coast) { windowLight = exterior; coastalLight = coast; }
     void drawShadow();
-    DirectX::BoundingBox shadowBounds();
     DirectX::XMFLOAT3 modelHalfExtents() const;
 
 private:

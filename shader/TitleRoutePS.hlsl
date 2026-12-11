@@ -1,5 +1,6 @@
 #include "common.hlsl"
 #include "SkyColor.hlsli"
+#include "TitleFieldSunset.hlsli"
 
 float ripple(float phase)
 {
@@ -66,6 +67,36 @@ float3 shoreColor(float3 world, float fromWater, float distance, float shoreTrav
     return shoreHaze(ground * lerp(0.67, 1.0, smoothstep(0.0, 1.6, fromWater)), distance);
 }
 
+float3 paddyColor(PS_IN pixel, float3 toEye, float distance)
+{
+    const float2 field = pixel.TexCoord * 8.0;
+    const float broad = skyNoise(field * 0.27);
+    const float grain = lerp(skyNoise(field * 2.8), 0.5, smoothstep(12, 50, distance));
+    const float3 mud = pixel.Diffuse.rgb * (0.64 + 0.38 * broad + 0.26 * grain);
+    if (pixel.Diffuse.a < 0.5)
+        return lerp(mud * float3(0.61, 0.63, 0.52), float3(0.22, 0.12, 0.065), smoothstep(60, 360, distance));
+
+    const float time = SkyCycle.z;
+    const float one = ripple(dot(field, float2(1.3, 2.9)) + 1.1 * time);
+    const float two = ripple(dot(field, float2(-4.9, 1.6)) - 1.7 * time + 4.0 * broad);
+    const float3 normal = normalize(float3(0.008 * one + 0.006 * two, 1.0, 0.014 * one - 0.008 * two));
+    const float3 view = toEye / max(0.001, distance);
+    float3 reflected = reflect(-view, normal);
+    reflected.y = max(0.002, reflected.y);
+    const float grazing = 1.0 - saturate(dot(view, normal));
+    const float reflectance = 0.035 + 0.94 * pow(grazing, 5.0);
+    const float3 sky = fieldSunset(reflected, 0.55);
+    const float facing = saturate(dot(normalize(reflected.xz), normalize(SkySun.xz)));
+    const float across = dot(reflected.xz, normalize(float2(-SkySun.z, SkySun.x)));
+    const float elevation = reflected.y - SkySun.y;
+    const float glitter = smoothstep(-0.45, 0.65, 0.7 * one + 0.55 * two);
+    const float streak = exp2(-240.0 * across * across - 38.0 * elevation * elevation) * pow(facing, 24.0);
+    const float shaft = exp2(-1250.0 * across * across - 110.0 * elevation * elevation) * pow(facing, 24.0);
+    const float3 sun = float3(1.9, 0.65, 0.087) * (0.13 * streak + (0.32 + 0.63 * glitter) * shaft);
+    return lerp(mud * 0.37, sky * float3(0.65, 0.56, 0.47), reflectance)
+        + sun * (0.28 + 0.72 * reflectance) * smoothstep(-0.02, 0.06, SkySun.y);
+}
+
 float4 main(PS_IN pixel) : SV_TARGET
 {
     const float3 world = pixel.WorldPosition.xyz;
@@ -84,6 +115,8 @@ float4 main(PS_IN pixel) : SV_TARGET
 
     const float3 toEye = CameraPosition.xyz - world;
     const float distance = length(toEye);
+    if (Material.Emission.x < -0.5)
+        return float4(paddyColor(pixel, toEye, distance), 1);
     if (pixel.TexCoord.y > 2.5)
         return float4(shoreHaze(pixel.Diffuse.rgb, distance), 1);
     if (pixel.TexCoord.y > 1.5)

@@ -24,8 +24,6 @@ private:
     Microsoft::WRL::ComPtr<ID3D11Buffer> vertices;
     Microsoft::WRL::ComPtr<ID3D11InputLayout> layout;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> vertexShader;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> pixelShader;
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> grassTexture;
     Microsoft::WRL::ComPtr<ID3D11Buffer> routeVertices;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> routeShader;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> coastVertex;

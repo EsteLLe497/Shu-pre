@@ -15,7 +15,7 @@ struct TitleShadowSettings
 
     bool valid() const
     {
-        return (resolution == 1024 || resolution == 2048)
+        return (resolution == 1024 || resolution == 2048 || resolution == 3072)
             && std::isfinite(strength) && strength >= 0 && strength <= 1
             && std::isfinite(softness) && softness >= 0.5f && softness <= 3
             && std::isfinite(bias) && bias >= 0.00001f && bias <= 0.002f;
