@@ -8,6 +8,7 @@
 #include "editor/SceneEditor.h"
 #include "gameplay/Player.h"
 #include "gameplay/Camera.h"
+#include "title/TitleTrain.h"
 #include <fstream>
 #include <locale>
 #include <algorithm>
@@ -243,10 +244,13 @@ void Heroine::Draw()
     appearance.faceFillCenter[0] = m_lookOrigin.x;
     appearance.faceFillCenter[1] = m_lookOrigin.y;
     appearance.faceFillCenter[2] = m_lookOrigin.z;
+    auto* cabin = Manager::GetGameObj<TitleTrain>();
+    const bool cabinLighting = cabin && cabin->bindCabinLighting();
     m_toonShader.bindSurface();
     GameObject::Draw();
     if (!usesAlphaBlend() || opacity() >= 1)
         m_toonShader.drawOutline(*m_AnimationModel);
+    if (cabinLighting) TitleTrain::unbindCabinLighting();
 }
 
 // 通常描画と同じ頂点・向きを使い、輪郭線や半透明パーツは影に含めない。

@@ -12,6 +12,7 @@
 #include "CharacterLighting.hlsli"
 #include "SkyFrame.hlsli"
 #include "RuralLighting.hlsli"
+#include "TitleCabinLighting.hlsli"
 
 Texture2D baseTexture : register(t0);
 SamplerState baseSampler : register(s0);
@@ -48,11 +49,14 @@ float4 main(PS_IN pixel) : SV_Target
 
     const float3 surfaceColor = color.rgb;
     const bool rural = ruralLabLighting();
+    const bool cabin = rural && SkyViewport.w > 0.0 && CabinHalfExtents.x > 0.0;
+    const float windowLight = cabin ? saturate(CabinHalfExtents.w) : 1.0;
+    const float cabinAmbient = lerp(0.19, 1.0, windowLight);
     if (outlineWidth > 0.0f)
     {
         if (rural)
         {
-            float3 outline = srgbToLinear(outlineColor.rgb);
+            float3 outline = srgbToLinear(outlineColor.rgb) * cabinAmbient;
             applyMapFog(outline, pixel.WorldPosition.xyz);
             return float4(outline, color.a);
         }
@@ -72,10 +76,10 @@ float4 main(PS_IN pixel) : SV_Target
     if (shadingMode != 2)
     {
         float3 normal = normalize(pixel.Normal.xyz);
-        const float night = planetariumLightWeight(pixel.WorldPosition.xyz);
+        const float night = cabin ? 0.0 : planetariumLightWeight(pixel.WorldPosition.xyz);
         const float3 albedo = color.rgb;
         const bool labLighting = FogSettings.z > 0.5;
-        const float3 toLight = rural ? -Light.Direction.xyz : (labLighting ? SunDirection.xyz : lightDirection.xyz);
+        const float3 toLight = cabin ? SunDirection.xyz : (rural ? -Light.Direction.xyz : (labLighting ? SunDirection.xyz : lightDirection.xyz));
         float incidence = dot(normal, toLight);
         float light = labLighting || rural ? saturate(incidence * 0.76 + 0.24) : saturate(incidence);
         float lightBand = shadingMode == 0 ? getLightBand(light) : light;
@@ -89,6 +93,21 @@ float4 main(PS_IN pixel) : SV_Target
             const float visibility = rural ? ruralSunVisibility(pixel.WorldPosition.xyz, normal) : labShadow(pixel.WorldPosition.xyz);
             const float3 sun = rural ? ruralLabSun() : SunColor.rgb * SunColor.a;
             float3 direct = sun * (lightBand * visibility / 3.141593);
+            if (cabin)
+            {
+                sky *= cabinAmbient;
+                direct *= windowLight * smoothstep(-0.04, 0.20, incidence);
+                if (CabinScaleAndCoastalLight.w > 0.0)
+                {
+                    const float3 position = mul(float4(pixel.WorldPosition.xyz, 1.0), WorldToCabin).xyz
+                        * CabinScaleAndCoastalLight.xyz;
+                    const float3 localNormal = normalize(mul(float4(normal, 0.0), WorldToCabin).xyz
+                        * CabinScaleAndCoastalLight.xyz);
+                    const float height = saturate(0.5 + position.y / max(0.1, 2.0 * CabinHalfExtents.y));
+                    sky += coastalIrradiance(position, localNormal, height, 1.0)
+                        * (0.65 * CabinScaleAndCoastalLight.w);
+                }
+            }
             color.rgb = base * (sky + direct);
         }
         else
@@ -101,7 +120,7 @@ float4 main(PS_IN pixel) : SV_Target
         {
             float3 viewDirection = normalize(CameraPosition.xyz - pixel.WorldPosition.xyz);
             float rim = pow(1.0f - saturate(dot(normal, viewDirection)), rimPower);
-            color.rgb += (rural ? srgbToLinear(rimColor.rgb) : rimColor.rgb) * (rim * rimStrength);
+            color.rgb += (rural ? srgbToLinear(rimColor.rgb) : rimColor.rgb) * (rim * rimStrength * windowLight);
         }
         if (rural)
             color.rgb = lerp(color.rgb, srgbToLinear(albedo * planetariumIrradiance(normal)), night);
@@ -111,13 +130,13 @@ float4 main(PS_IN pixel) : SV_Target
 
     [branch] if (faceFillStrength > 0 && shadingMode != 2 && (FogSettings.z > 0.5 || rural))
         color.rgb = applyFaceFill(color.rgb, srgbToLinear(surfaceColor),
-            normalize(pixel.Normal.xyz), pixel.WorldPosition.xyz);
+            normalize(pixel.Normal.xyz), pixel.WorldPosition.xyz, windowLight);
 
     if (FogSettings.z > 0.5)
         return float4(labFog(shadingMode == 2 ? srgbToLinear(color.rgb) : color.rgb, pixel.WorldPosition.xyz), color.a);
     if (rural)
     {
-        if (shadingMode == 2) color.rgb = srgbToLinear(color.rgb);
+        if (shadingMode == 2) color.rgb = srgbToLinear(color.rgb) * cabinAmbient;
         applyMapFog(color.rgb, pixel.WorldPosition.xyz);
     }
     return float4(color.rgb * exposure, color.a);

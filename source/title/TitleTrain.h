@@ -20,6 +20,8 @@ public:
     bool ready() const { return static_cast<bool>(trainModel); }
     unsigned int missingTextures() const;
     void setWindowLight(float exterior, float coast) { windowLight = exterior; coastalLight = coast; }
+    bool bindCabinLighting();
+    static void unbindCabinLighting();
     void drawShadow();
     DirectX::XMFLOAT3 modelHalfExtents() const;
 
