@@ -155,8 +155,11 @@ void Title::applySettings()
     {
         // トンネル出口の光に合わせ、海岸では太陽を水平線に近づける。
         const float coast = landscape ? landscape->coastalLightBlend() : 0.0f;
-        sky->clock().hour = settings.eveningHour + coast * 1.41f;
-        const float countrysideYaw = settings.train.rotation.y + 180;
+        sky->clock().hour = settings.eveningHour + 1.36f + coast * 0.05f;
+        sky->clock().fieldSunset = coast <= 0.0f ? 1.0f : 0.0f;
+        sky->clock().sunsetBloom = settings.lighting.sunsetBloom;
+        sky->clock().sunsetSpread = settings.lighting.sunsetSpread;
+        const float countrysideYaw = settings.train.rotation.y + 172;
         const float coastalYaw = settings.cameraRotation.y + 72.6f;
         sky->clock().orientationYaw = XMConvertToRadians(countrysideYaw
             + coast * std::remainder(coastalYaw - countrysideYaw, 360.0f));
@@ -224,7 +227,10 @@ void Title::drawAtmosphere()
     if (!camera || !train) return;
     auto air = settings.atmosphere;
     const float shade = landscape ? landscape->tunnelShade() : 0;
-    air.shaftStrength *= 1 - shade;
+    const float coast = landscape ? landscape->coastalLightBlend() : 0.0f;
+    // 低くした田園の夕日でも室内の筋を残し、海岸へ出ると元の光量へ戻す。
+    air.shaftStrength *= (1 - shade) * (1.0f + 1.35f * (1.0f - coast));
+    air.shaftStrength = std::min(4.0f, air.shaftStrength);
     air.dustBrightness *= 1 - shade;
     atmosphere.draw(*camera, *train, shadow, air);
 }

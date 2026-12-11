@@ -55,10 +55,11 @@ float3 coastSky(float3 ray, float angle, float sunward)
     float3 color = skyTint(ray.y, sunward);
     const float visibility = smoothstep(-0.028, 0.018, SkySun.y);
     const float glow = exp2(-angle * angle * 112.0);
-    const float aureole = exp2(-angle * angle * 920.0);
+    const float radius = angle / max(0.25, SkyViewport.w);
+    const float aureole = exp2(-radius * radius * 920.0);
     const float aa = max(fwidth(angle), 0.0007);
     const float disk = 1.0 - smoothstep(0.010 - aa, 0.010 + aa, angle);
-    color += float3(1.55, 0.53, 0.075) * (glow * 0.34 + aureole * 0.93) * visibility;
+    color += float3(1.55, 0.53, 0.075) * (glow * 0.34 + aureole * 0.93 * SkyViewport.z) * visibility;
 
     // 上空の雲を薄く重ね、低い部分の縁だけに夕日を残す。
     const float2 uv = float2(ray.z * 7 + SkyCycle.z * 0.004, ray.y * 23);
@@ -67,7 +68,8 @@ float3 coastSky(float3 ray, float angle, float sunward)
     const float3 litEdge = float3(0.77, 0.42, 0.30) + float3(0.78, 0.35, 0.13) * glow;
     color = lerp(color, lerp(litEdge, float3(0.27, 0.20, 0.23), smoothstep(0.58, 0.79, shape)),
         cloud * 0.68);
-    return color + float3(11.0, 7.0, 2.9) * disk * visibility * (1.0 - cloud * 0.44);
+    const float3 diskLight = lerp(float3(1.0, 0.72, 0.31), float3(11.0, 7.0, 2.9), SkyViewport.z);
+    return color + diskLight * disk * visibility * (1.0 - cloud * 0.44);
 }
 
 float3 waveDetail(float2 position, float2 dx, float2 dy)

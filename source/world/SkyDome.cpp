@@ -289,7 +289,7 @@ DirectX::XMFLOAT4 SkyDome::bindFrame() const
     // 標準の太陽方向に、起動直後から雲の切れ間が来るように配置する。
     const float windAngle = 0.40f + m_clock.cloudSeconds * 0.0034f;
     frame.cloudWind = { std::cos(windAngle), std::sin(windAngle),
-        m_cloudDensity && m_cloudSampler ? 1.0f : 0.0f, 0.0f };
+        m_cloudDensity && m_cloudSampler ? 1.0f : 0.0f, m_clock.fieldSunset };
     // Repeat the same summer night. Wrap the reference during daylight to keep midnight continuous.
     const float hoursFromReference = std::remainder(m_clock.hour - 21.0f, 24.0f);
     const float sidereal = summerSiderealAngle + hoursFromReference * siderealRadiansPerHour;
@@ -297,7 +297,7 @@ DirectX::XMFLOAT4 SkyDome::bindFrame() const
     frame.orientation = { std::cos(m_clock.orientationYaw), std::sin(m_clock.orientationYaw),
         m_lunarAlbedo && m_starSampler ? 1.0f : 0.0f, 0.0f };
     setMeteor(m_clock.cloudSeconds, daylight, frame);
-    frame.viewport = { 1.0f / renderWidth(), 1.0f / renderHeight(), 0.0f, 0.0f };
+    frame.viewport = { 1.0f / renderWidth(), 1.0f / renderHeight(), m_clock.sunsetBloom, m_clock.sunsetSpread };
     if (m_flights) m_flights->aircraftFrame(frame.aircraftRoute, frame.aircraftFlight, frame.aircraftShape);
 
     LIGHT light{};

@@ -257,6 +257,8 @@
     <None Include="shader\planetariumLight.hlsli" />
     <None Include="shader\SkyFrame.hlsli" />
     <None Include="shader\SkyColor.hlsli" />
+    <None Include="shader\TitleFieldSunset.hlsli" />
+    <None Include="shader\TitleCabinLighting.hlsli" />
     <None Include="shader\SummerClouds.hlsli" />
     <None Include="shader\foliageWind.hlsli" />
     <None Include="shader\WaterCommon.hlsli" />

@@ -68,18 +68,31 @@ float3 skyGradient(float3 direction)
     return lerp(hazeInscatter(direction) * 1.12, zenith, pow(elevation, 0.52));
 }
 
-float sampleSunShadow(Texture2D<float> depthMap, SamplerComparisonState depthSampler, float3 position)
+float sampleSunShadow(Texture2D<float> depthMap, SamplerComparisonState depthSampler,
+    float3 position, float3 receiverNormal = float3(0, 0, 0))
 {
     if (ShadowSettings.x <= 0.0) return 1.0;
     float4 clipPosition = mul(float4(position, 1.0), SunViewProjection);
     float3 ndc = clipPosition.xyz / clipPosition.w;
     float2 uv = ndc.xy * float2(0.5, -0.5) + 0.5;
     // 斜面ではフィルター先の深度も傾け、地面や幹にシャドウマップの縞が出るのを抑える。
-    const float2 uvX = ddx(uv), uvY = ddy(uv);
-    const float depthX = ddx(ndc.z), depthY = ddy(ndc.z);
-    const float determinant = uvX.x*uvY.y-uvX.y*uvY.x;
-    const float2 slope = abs(determinant) > 1e-12
-        ? float2(depthX*uvY.y-depthY*uvX.y,uvX.x*depthY-uvY.x*depthX) / determinant : 0.0;
+    float2 slope = 0;
+    if (dot(receiverNormal, receiverNormal) > 0.5)
+    {
+        // Orthographic cabin map: transform the receiver plane, independent of neighbouring pixels.
+        const float3x3 axes = transpose((float3x3)SunViewProjection);
+        const float3 plane = mul(axes, receiverNormal)
+            / float3(dot(axes[0], axes[0]), dot(axes[1], axes[1]), dot(axes[2], axes[2]));
+        if (abs(plane.z) > 0.0001) slope = plane.xy * float2(-2, 2) / plane.z;
+    }
+    else
+    {
+        const float2 uvX = ddx(uv), uvY = ddy(uv);
+        const float depthX = ddx(ndc.z), depthY = ddy(ndc.z);
+        const float determinant = uvX.x*uvY.y-uvX.y*uvY.x;
+        if (abs(determinant) > 1e-12)
+            slope = float2(depthX*uvY.y-depthY*uvX.y,uvX.x*depthY-uvY.x*depthX) / determinant;
+    }
     if (any(uv <= 0.0) || any(uv >= 1.0) || ndc.z < 0.0 || ndc.z > 1.0) return 1.0;
 
     // 中央を強くした九点の比較で、葉の細かい影を残しつつ輪郭をならす。

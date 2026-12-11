@@ -7,7 +7,6 @@
 #include "graphics/WaterDetailTexture.h"
 #include "title/TitleLandscapeGround.h"
 #include "title/TitleLandscapeLayout.h"
-#include "editor/graphicsLab/LabSurfaceTexture.h"
 #include <cmath>
 #include <d3dcompiler.h>
 
@@ -16,13 +15,13 @@
 namespace
 {
     void addPatch(std::vector<VERTEX_3D>& vertices, float x0, float x1, float z0, float z1,
-        const XMFLOAT4& color)
+        const XMFLOAT4& color, float height = TitleLandscapeLayout::groundHeight)
     {
         // 区画はX=0で分かれている。車両・線路の下へ田畑を作らない。
         if (x1 <= 0) x1 = std::min(x1, -3.5f);
         else if (x0 >= 0) x0 = std::max(x0, 3.5f);
         if (x1 <= x0) return;
-        constexpr float y = TitleLandscapeLayout::groundHeight;
+        const float y = height;
         // 512mの区間に64回タイルし、ループ境界でも模様がつながる。
         const VERTEX_3D corners[] = {
             { { x0,y,z0 }, { 0,1,0 }, color, { x0/8,z0/8 } },
@@ -40,19 +39,31 @@ namespace
 bool TitleLandscapeGround::init()
 {
     std::vector<VERTEX_3D> data;
-    data.reserve(3456);
-    for (int row = 0; row < 16; ++row)
+    data.reserve(6200);
+    constexpr float borders[] = { 3.5f, 30.0f, 55.0f, 81.0f, 117.0f, 165.0f, 230.0f, 300.0f };
+    for (int row = 0; row < 32; ++row)
     {
-        const float z = -256 + row * 32.0f;
-        for (int column = 0; column < 12; ++column)
+        const float z = -264 + row * 16.0f;
+        for (float side : { -1.0f, 1.0f })
         {
-            const float x = -300 + column * 50.0f;
-            const float variation = static_cast<float>((row * 3 + column * 7) % 5) * 0.045f;
-            const XMFLOAT4 crop{ 0.67f + variation, 0.84f + variation * 0.4f, 0.35f, 1 };
-            const XMFLOAT4 path{ 0.53f, 0.43f, 0.25f, 1 };
-            addPatch(data, x, x + 49.2f, z, z + 31.2f, crop);
-            addPatch(data, x + 49.2f, x + 50, z, z + 32, path);
-            addPatch(data, x, x + 49.2f, z + 31.2f, z + 32, path);
+            const auto patch = [&](float x0, float x1, float z0, float z1, const XMFLOAT4& color, float height)
+            {
+                addPatch(data, std::min(side * x0, side * x1), std::max(side * x0, side * x1), z0, z1, color, height);
+            };
+            constexpr float height = TitleLandscapeLayout::groundHeight;
+            const XMFLOAT4 bank{ 0.22f, 0.17f, 0.10f, 0 };
+            for (int column = 0; column < 7; ++column)
+            {
+                const float x0 = borders[column], x1 = borders[column + 1];
+                const float variation = static_cast<float>((row * 3 + column * 7) % 5) * 0.016f;
+                const bool flooded = column < 3 || (column < 6 && (row + column) % 4 != 0);
+                const XMFLOAT4 field{ 0.14f + variation, 0.12f + variation, 0.064f, flooded ? 1.0f : 0.0f };
+                const float edge = column == 0 ? 7.3f : x0;
+                patch(edge, x1 - 0.64f, z, z + 15.3f, field, height);
+                patch(x1 - 0.64f, x1, z, z + 16, bank, height);
+                patch(edge, x1 - 0.64f, z + 15.3f, z + 16, bank, height);
+            }
+            patch(3.5f, 7.3f, z, z + 16, { 0.21f, 0.18f, 0.12f, 0 }, height);
         }
     }
     auto* device = Renderer::GetDevice();
@@ -65,11 +76,8 @@ bool TitleLandscapeGround::init()
     if (FAILED(device->CreateBuffer(&description, &initial, vertices.GetAddressOf()))) return false;
     vertexCount = static_cast<UINT>(data.size());
     Renderer::CreateVertexShader(vertexShader.GetAddressOf(), layout.GetAddressOf(), "shader/litTextureVS.cso");
-    Renderer::CreatePixelShader(pixelShader.GetAddressOf(), "shader/litTexturePS.cso");
-    // 本編の地形と同様、背景シェーダーへ元の色値を渡す。
-    LabSurfaceTexture::load(device, Renderer::GetDeviceContext(), L"asset/texture/terrain/grass.jpg", false, grassTexture.GetAddressOf());
     initCoast();
-    return vertexShader && pixelShader && layout && initRoute();
+    return vertexShader && layout && initRoute();
 }
 
 void TitleLandscapeGround::shutdown()
@@ -77,8 +85,6 @@ void TitleLandscapeGround::shutdown()
     vertices.Reset();
     layout.Reset();
     vertexShader.Reset();
-    pixelShader.Reset();
-    grassTexture.Reset();
     routeVertices.Reset();
     routeShader.Reset();
     coastVertex.Reset();
@@ -273,19 +279,18 @@ void TitleLandscapeGround::drawExitLight(float opacity) { drawRoute(lakeVertexCo
 // =========================================================
 void TitleLandscapeGround::draw(float travel)
 {
-    if (!vertices || !vertexShader || !pixelShader || !layout) return;
+    if (!vertices || !vertexShader || !routeShader || !layout) return;
     auto* context = Renderer::GetDeviceContext();
     context->IASetInputLayout(layout.Get());
     context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     context->VSSetShader(vertexShader.Get(), nullptr, 0);
-    context->PSSetShader(pixelShader.Get(), nullptr, 0);
+    context->PSSetShader(routeShader.Get(), nullptr, 0);
     const UINT stride = sizeof(VERTEX_3D), offset = 0;
     context->IASetVertexBuffers(0, 1, vertices.GetAddressOf(), &stride, &offset);
     MATERIAL material{};
     material.Diffuse = material.Ambient = { 1,1,1,1 };
-    material.TextureEnable = grassTexture != nullptr;
+    material.Emission.x = -1;
     Renderer::SetMaterial(material);
-    context->PSSetShaderResources(0, 1, grassTexture.GetAddressOf());
     for (int repeat = -1; repeat <= 2; ++repeat)
     {
         Renderer::SetWorldMatrix(XMMatrixTranslation(0, 0, repeat * TitleLandscapeLayout::loopLength - travel));

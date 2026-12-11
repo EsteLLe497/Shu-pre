@@ -5,7 +5,6 @@
 #pragma once
 #include "framework/GameObject.h"
 #include <memory>
-#include <DirectXCollision.h>
 #include <d3d11.h>
 #include <wrl/client.h>
 
@@ -21,8 +20,9 @@ public:
     bool ready() const { return static_cast<bool>(trainModel); }
     unsigned int missingTextures() const;
     void setWindowLight(float exterior, float coast) { windowLight = exterior; coastalLight = coast; }
+    bool bindCabinLighting();
+    static void unbindCabinLighting();
     void drawShadow();
-    DirectX::BoundingBox shadowBounds();
     DirectX::XMFLOAT3 modelHalfExtents() const;
 
 private:

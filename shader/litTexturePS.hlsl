@@ -72,6 +72,21 @@ void main(in PS_IN In, out float4 outDiffuse : SV_Target)
         outDiffuse.a = 1.0f;
     // 直射光にだけ影を掛け、木陰に空からの光を残す。担当:ozawa souma        日付:2026/11/29
     const float3 normal = normalize(In.Normal.xyz);
+    [branch]
+    if (SkyCloudWind.w > 0.5)
+    {
+        // Keep the field and valley in blue-green shadow, with warm light on sunward slopes.
+        const float3 position = In.WorldPosition.xyz;
+        const float distance = length(CameraPosition.xyz - position);
+        const float direct = saturate(dot(normal, SkySun.xyz));
+        const float3 ambient = lerp(float3(0.25, 0.31, 0.40), float3(0.41, 0.48, 0.55), saturate(normal.y));
+        const float3 sun = float3(0.89, 0.43, 0.14) * direct;
+        const float3 albedo = srgbToLinear(saturate(outDiffuse.rgb));
+        const float mist = 0.42 * smoothstep(70.0, 685.0, distance) * exp2(-max(0.0, position.y) * 0.010);
+        outDiffuse.rgb = lerp(albedo * (ambient + sun), float3(0.17, 0.14, 0.132), mist);
+        outDiffuse.a *= objectOpacity();
+        return;
+    }
     const float3 toLight = -Light.Direction.xyz;
     const float incidence = dot(normal, toLight);
     const float visibility = ruralSunVisibility(In.WorldPosition.xyz, normal);

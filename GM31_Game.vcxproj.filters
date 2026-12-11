@@ -238,6 +238,8 @@
     <None Include="shader\planetariumLight.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\SkyFrame.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\SkyColor.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\TitleFieldSunset.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\TitleCabinLighting.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\SummerClouds.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\foliageWind.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\WaterCommon.hlsli"><Filter>shader</Filter></None>

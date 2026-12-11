@@ -68,21 +68,34 @@ void TitleTrain::Draw()
         return;
     }
 
+    bindCabinLighting();
+    auto* context = Renderer::GetDeviceContext();
+    context->IASetInputLayout(surfaceLayout.Get());
+    context->VSSetShader(surfaceVertex.Get(), nullptr, 0);
+    context->PSSetShader(surfacePixel.Get(), nullptr, 0);
+    trainModel->mesh.drawAt(world);
+    unbindCabinLighting();
+}
+
+bool TitleTrain::bindCabinLighting()
+{
+    if (!surfaceConstants || !trainModel) return false;
     auto* context = Renderer::GetDeviceContext();
     CabinSurfaceFrame frame{};
-    XMStoreFloat4x4(&frame.worldToCabin, XMMatrixTranspose(XMMatrixInverse(nullptr, world)));
+    XMStoreFloat4x4(&frame.worldToCabin, XMMatrixTranspose(XMMatrixInverse(nullptr, GetMatrx())));
     const auto scale = GetScale();
     const auto half = modelHalfExtents();
     frame.scaleAndCoastalLight = { scale.x,scale.y,scale.z,coastalLight };
     frame.halfExtentsAndWindowLight = { half.x*scale.x,half.y*scale.y,half.z*scale.z,windowLight };
     context->UpdateSubresource(surfaceConstants.Get(), 0, nullptr, &frame, 0, 0);
     context->PSSetConstantBuffers(8, 1, surfaceConstants.GetAddressOf());
-    context->IASetInputLayout(surfaceLayout.Get());
-    context->VSSetShader(surfaceVertex.Get(), nullptr, 0);
-    context->PSSetShader(surfacePixel.Get(), nullptr, 0);
-    trainModel->mesh.drawAt(world);
+    return true;
+}
+
+void TitleTrain::unbindCabinLighting()
+{
     ID3D11Buffer* noFrame = nullptr;
-    context->PSSetConstantBuffers(8, 1, &noFrame);
+    Renderer::GetDeviceContext()->PSSetConstantBuffers(8, 1, &noFrame);
 }
 
 unsigned int TitleTrain::missingTextures() const
@@ -93,11 +106,6 @@ unsigned int TitleTrain::missingTextures() const
 void TitleTrain::drawShadow()
 {
     if (trainModel) trainModel->mesh.drawShadow(GetMatrx());
-}
-
-BoundingBox TitleTrain::shadowBounds()
-{
-    return trainModel ? Scenery::bounds(*trainModel, GetMatrx()) : BoundingBox{};
 }
 
 XMFLOAT3 TitleTrain::modelHalfExtents() const

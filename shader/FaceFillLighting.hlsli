@@ -5,7 +5,7 @@
 #ifndef FACE_FILL_LIGHTING_HLSLI
 #define FACE_FILL_LIGHTING_HLSLI
 
-float3 applyFaceFill(float3 color, float3 base, float3 normal, float3 worldPosition)
+float3 applyFaceFill(float3 color, float3 base, float3 normal, float3 worldPosition, float lightWeight = 1.0)
 {
     float distanceToFace = length(worldPosition - faceFillCenter.xyz);
     float mask = 1.0 - smoothstep(faceFillCenter.w * 0.4, faceFillCenter.w, distanceToFace);
@@ -17,8 +17,9 @@ float3 applyFaceFill(float3 color, float3 base, float3 normal, float3 worldPosit
     float softLight = saturate(dot(normal, toFill) * 0.65 + 0.35);
     // 空からの淡い反射と車内の暖かな反射を混ぜる。頬の立体感も維持する。
     float3 tint = lerp(float3(0.80,0.90,1.18), float3(1.0,0.78,0.56), faceFillWarmth);
-    float3 balanced = color * (1.0 - faceFillStrength * 0.40)
-        + base * tint * (faceFillStrength * softLight);
+    const float strength = faceFillStrength * lightWeight;
+    float3 balanced = color * (1.0 - strength * 0.40)
+        + base * tint * (strength * softLight);
     return lerp(color, balanced, mask);
 }
 #endif

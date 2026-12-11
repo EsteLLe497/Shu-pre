@@ -34,8 +34,8 @@ float4 shaftsPS(AirScreenVertex input) : SV_TARGET
         float3 p = airEyeTime.xyz + ray * distance;
         float pattern = 1-abs(frac(dot(p,float3(0.19,0.31,0.13)) + airEyeTime.w/4096.0)*2-1);
         float density = airShafts.y * lerp(0.82,1.0,pattern*pattern*(3-2*pattern));
-        float visible = airVisibility(p);
-        litAir += density * visible * exp(-airShafts.y * distance) * stepSize;
+        // 実際の窓枠の遮蔽で光を分け、窓全体を通った光を積算する。
+        litAir += density * airVisibility(p) * exp(-airShafts.y * distance) * stepSize;
         distance += stepSize;
     }
     float g = airShafts.z;
@@ -64,5 +64,5 @@ float4 composeShaftsPS(AirScreenVertex input) : SV_TARGET
         light += tap.rgb * weight;
         total += weight;
     }
-    return float4(light/max(total,0.00001),0);
+    return float4(light/max(total,0.15),0);
 }

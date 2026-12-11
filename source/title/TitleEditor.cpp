@@ -124,6 +124,8 @@ void Title::drawEditor()
             ImGui::SliderFloat(u8"走行速度", &settings.landscapeSpeed, -40, 40, "%.1f m/s");
             ImGui::Checkbox(u8"車窓のスクロールを停止", &settings.landscapePaused);
             ImGui::SliderFloat(u8"夕景の時刻", &settings.eveningHour, 16, 19.5f, u8"%.2f 時");
+            ImGui::SliderFloat(u8"夕日のブルームの強さ", &settings.lighting.sunsetBloom, 0, 3, u8"%.2f 倍");
+            ImGui::SliderFloat(u8"夕日のにじみの広がり", &settings.lighting.sunsetSpread, 0.25f, 3, u8"%.2f 倍");
             ImGui::SliderFloat(u8"地平線の傾き", &settings.landscapeHorizonPitch, -5, 25, u8"%.1f°");
             ImGui::Text(u8"速度  %.1f km/h", fabsf(settings.landscapeSpeed) * 3.6f);
             if (landscape)
@@ -204,9 +206,10 @@ void Title::drawEditor()
         {
             auto& shadows = settings.shadows;
             ImGui::Checkbox(u8"影を有効化", &shadows.enabled);
-            int quality = shadows.resolution == 2048 ? 1 : 0;
-            if (ImGui::Combo(u8"影の解像度", &quality, u8"1024（軽量）\0" "2048（高精細）\0"))
-                shadows.resolution = quality == 0 ? 1024 : 2048;
+            constexpr int resolutions[] = { 1024, 2048, 3072 };
+            int quality = shadows.resolution / 1024 - 1;
+            if (ImGui::Combo(u8"影の解像度", &quality, u8"1024（軽量）\0" "2048（高精細）\0" "3072（最高精細）\0"))
+                shadows.resolution = resolutions[quality];
             ImGui::SliderFloat(u8"影の濃さ", &shadows.strength, 0, 1, "%.2f");
             ImGui::SliderFloat(u8"影の柔らかさ", &shadows.softness, 0.5f, 3, "%.2f");
             ImGui::DragFloat(u8"影のバイアス", &shadows.bias, 0.00001f, 0.00001f, 0.002f, "%.5f", ImGuiSliderFlags_AlwaysClamp);

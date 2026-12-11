@@ -80,8 +80,11 @@ void TitleLandscape::drawPlacement(const Placement& placement, float zOffset)
     auto& model = models[static_cast<size_t>(placement.kind)];
     if (!model) return;
     // 正規化されたモデルの下端を地面に合わせる。
-    const float centerY = placement.position.y + model->halfExtents().y * placement.size;
-    const auto world = XMMatrixScaling(placement.size, placement.size, placement.size)
+    const bool rice = placement.kind == ModelKind::rice;
+    const float height = placement.size * (rice ? 0.34f : 1.0f);
+    const float centerY = placement.position.y + model->halfExtents().y * height;
+    const auto world = XMMatrixScaling(placement.size * (rice ? 0.88f : 1.0f), height,
+        placement.size * (rice ? 0.77f : 1.0f))
         * XMMatrixRotationY(placement.yaw)
         * XMMatrixTranslation(placement.position.x, centerY, placement.position.z + zOffset);
     if (Scenery::visible(*model, world)) Scenery::draw(*model, world, true);
@@ -124,7 +127,10 @@ void TitleLandscape::Draw()
     const bool coast = ground.routeReady() && routeDistance >= 226;
     if (fields)
     {
+        const auto eye = XMMatrixInverse(nullptr, exteriorView).r[3];
+        Renderer::SetCameraPosition({ XMVectorGetX(eye), XMVectorGetY(eye), XMVectorGetZ(eye) });
         ground.draw(static_cast<float>(travel));
+        Renderer::SetCameraPosition(camera->renderPosition());
         for (int repeat = -1; repeat <= 2; ++repeat)
         {
             const float zOffset = repeat * loopLength - static_cast<float>(travel);

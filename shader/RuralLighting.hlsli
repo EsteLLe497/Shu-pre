@@ -59,6 +59,15 @@ float ruralSunVisibility(float3 position, float3 normal)
     // 斜めに光が当たる壁は自己遮蔽で点が出やすい。面から離し、太陽側へ少し寄せて比較する。
     const float incidence = dot(normal, SkySun.xyz);
     const float3 offsetNormal = incidence >= 0.0 ? normal : -normal;
+    [branch]
+    if (SkyViewport.w > 0.0)
+    {
+        position += offsetNormal * lerp(0.006, 0.0025, abs(incidence)) + SkySun.xyz * 0.0015;
+        const float2 cabinEdge = abs(mul(float4(position, 1.0), SunViewProjection).xy);
+        const float coverage = 1.0 - smoothstep(0.94, 0.997, max(cabinEdge.x, cabinEdge.y));
+        const float visibility = sampleSunShadow(LabShadow, RuralShadowSampler, position, normal);
+        return lerp(1.0, visibility, coverage);
+    }
     position += offsetNormal * lerp(0.036, 0.018, abs(incidence)) + SkySun.xyz * 0.018;
     // 影を描く範囲の端を空や地形に四角く残さない。
     float2 edge = abs(mul(float4(position, 1.0), SunViewProjection).xy);
