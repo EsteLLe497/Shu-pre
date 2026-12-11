@@ -80,7 +80,9 @@ void main(in PS_IN In, out float4 outDiffuse : SV_Target)
         outDiffuse.rgb = lerp(outDiffuse.rgb, asphalt, road);
     }
     const float3 nightColor = outDiffuse.rgb * planetariumIrradiance(normal);
-    outDiffuse.rgb = lerp(dayColor, ruralLabLighting() ? srgbToLinear(nightColor) : nightColor, night);
+    const bool rural = ruralLabLighting();
+    const float3 lampLight = rural ? srgbToLinear(saturate(outDiffuse.rgb)) * streetIrradiance(In.WorldPosition.xyz, normal) : 0.0;
+    outDiffuse.rgb = lerp(dayColor, rural ? srgbToLinear(nightColor) : nightColor, night) + lampLight;
     applyMapFog(outDiffuse.rgb, In.WorldPosition.xyz);
 	
 }

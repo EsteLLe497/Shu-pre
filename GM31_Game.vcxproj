@@ -256,6 +256,7 @@
     <None Include="shader\CharacterLighting.hlsli" />
     <None Include="shader\planetariumLight.hlsli" />
     <None Include="shader\SkyFrame.hlsli" />
+    <None Include="shader\StreetLighting.hlsli" />
     <None Include="shader\SkyColor.hlsli" />
     <None Include="shader\TitleFieldSunset.hlsli" />
     <None Include="shader\TitleCabinLighting.hlsli" />

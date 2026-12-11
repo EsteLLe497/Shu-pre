@@ -5,6 +5,7 @@
 #include "scenes/Game.h"
 #include "framework/input.h"
 #include "editor/SceneEditor.h"
+#include "editor/ToonPanel.h"
 #include "editor/ResizablePanel.h"
 #include "world/Scenery.h"
 #include "world/Vegetation.h"
@@ -28,6 +29,7 @@
 #include <iomanip>
 #include <limits>
 #include <cmath>
+#include <cstdio>
 #include <deque>
 #include <map>
 #include <memory>
@@ -46,12 +48,13 @@ namespace
     const char* layoutPath = "asset/scene-layout.txt";
     const char* temporaryPath = "asset/scene-layout.txt.tmp";
     constexpr size_t maxObjects = 512;
-    constexpr int layoutVersion = 14;
+    constexpr int layoutVersion = 15;
     constexpr size_t maxAmbientZones = 32;
     constexpr size_t maxPrefabs = 128;
 
     enum class Kind { Player, Enemy, Boss, Box, Grass, Particle, Model, Heroine };
     enum class Collider { none, box, mesh };
+    constexpr float walkableStepHeight = 0.28f;
     const char* const labels[] = { u8"プレイヤー開始地点", u8"敵", u8"中ボス", u8"箱", u8"草", u8"パーティクル", u8"モデル", u8"ヒロイン" };
 
     struct Transform
@@ -65,6 +68,34 @@ namespace
         std::string clip;
         SceneAudio::Timeline sounds;
     };
+    constexpr char utilityPole[] = "asset/maps/rural-town/utility-pole.obj";
+    constexpr char utilityLamp[] = "asset/maps/rural-town/utility-lamp.obj";
+    constexpr char vendingMachine[] = "asset/maps/rural-town/valley-vending-machine.obj";
+    constexpr char woodenBench[] = "asset/maps/rural-town/wooden-bench.obj";
+    constexpr size_t maxStreetLights = 24;
+    constexpr UINT streetLightSlot = 10; // The planetarium reuses this slot after the map is drawn.
+    struct StreetLampSettings
+    {
+        bool enabled = true;
+        float intensity = 3.5f;
+        float range = 14.0f;
+        float angle = 70.0f;
+        float yaw = 180.0f;
+        XMFLOAT3 color{ 1.0f, 0.83f, 0.64f };
+    };
+    struct StreetLight
+    {
+        XMFLOAT4 positionRange;
+        XMFLOAT4 colorPower;
+        XMFLOAT4 directionCone;
+    };
+    struct StreetLightFrame
+    {
+        XMFLOAT4 options;
+        std::array<StreetLight, maxStreetLights> lights;
+    };
+    Microsoft::WRL::ComPtr<ID3D11Buffer> streetLightBuffer;
+    StreetLightFrame activeStreetLights{};
     constexpr size_t heroineMotionCount = static_cast<size_t>(HeroineActionKind::count);
     struct Placement
     {
@@ -79,7 +110,9 @@ namespace
         std::string prefab;
         bool alphaBlend = false;
         float opacity = 1.0f;
+        StreetLampSettings lamp;
         bool hasCollider() const { return collider != Collider::none; }
+        bool hasStreetLamp() const { return kind == Kind::Model && asset == utilityPole; }
     };
     struct Entry
     {
@@ -94,12 +127,11 @@ namespace
         XMFLOAT3 halfExtents() const { return m_model->halfExtents(); }
         XMMATRIX modelWorld() { return XMMatrixTranslation(0, halfExtents().y, 0) * GetMatrx(); }
         const MeshCollider* collisionMesh() const { return m_model->collisionMesh(m_treeInstance.variation); }
-        BoundingBox selectionBounds()
+        void updateWorldBounds()
         {
-            BoundingBox box;
-            m_model->selectionBounds().Transform(box, modelWorld());
-            return box;
+            m_model->selectionBounds().Transform(m_worldBounds, modelWorld());
         }
+        const BoundingBox& selectionBounds() const { return m_worldBounds; }
         bool selectSurface(FXMVECTOR origin, FXMVECTOR direction, float& hit)
         {
             return Scenery::selectSurface(*m_model, m_treeInstance, modelWorld(), origin, direction, hit);
@@ -108,8 +140,25 @@ namespace
         bool load(const std::string& path, float yaw)
         {
             m_model = Scenery::load(path);
+            if (m_model && path == utilityPole) m_lamp = Scenery::load(utilityLamp);
             m_treeInstance.variation = std::hash<float>{}(yaw);
             return static_cast<bool>(m_model);
+        }
+        void setLampYaw(float yaw) { m_lampYaw = yaw; }
+        bool hasLamp() const { return static_cast<bool>(m_lamp); }
+        XMMATRIX lampWorld()
+        {
+            // The OBJ is normalized around its bounds by the static model importer.
+            constexpr float poleHeight = 6.266f;
+            constexpr float lampWidth = 1.34242f;
+            return XMMatrixScaling(lampWidth / poleHeight, lampWidth / poleHeight, lampWidth / poleHeight)
+                * XMMatrixTranslation(0.72879f / poleHeight, 0.042455f / poleHeight, 0.0f)
+                * XMMatrixRotationY(XMConvertToRadians(m_lampYaw))
+                * XMMatrixTranslation(0.0f, halfExtents().y * 1.56f, 0.0f) * GetMatrx();
+        }
+        XMVECTOR lampPosition()
+        {
+            return XMVector3TransformCoord(XMVectorSet(0.309f, -0.086f, 0.0f, 1.0f), lampWorld());
         }
         void Draw() override
         {
@@ -117,13 +166,24 @@ namespace
             const auto world = modelWorld();
             if (Scenery::visible(*m_model, world))
                 Scenery::draw(*m_model, world, !usesAlphaBlend(), &m_treeInstance);
+            if (m_lamp)
+            {
+                const auto fixture = lampWorld();
+                if (Scenery::visible(*m_lamp, fixture)) Scenery::draw(*m_lamp, fixture, !usesAlphaBlend());
+            }
         }
     private:
+        BoundingBox m_worldBounds;
         std::shared_ptr<Scenery::Model> m_model;
+        std::shared_ptr<Scenery::Model> m_lamp;
         Scenery::TreeInstance m_treeInstance;
+        float m_lampYaw = 180.0f;
     };
 
     Player* player = nullptr;
+    bool benchRestOpen = false;
+    bool benchDialDragging = false;
+    int benchTargetMinute = 0;
     Heroine* heroine = nullptr;
     MeshField* terrain = nullptr;
     std::vector<Entry> entries;
@@ -175,6 +235,7 @@ namespace
     int waterTool = 0;
     const char* basinMessage = nullptr;
     int selectedRiver = -1;
+    int selectedBasin = -1;
     float waterBrushRadius = 4.0f;
     bool waterStroke = false;
     bool waterUndoRecorded = false;
@@ -310,7 +371,9 @@ namespace
         float screenUnits = 1.0f;
         Vector3 start{ 0, 0, 0 };
         bool recorded = false;
+        bool rotating = false;
     } drag;
+    bool rotateGizmo = false;
 
     float& axisValue(Vector3& point, int axis)
     {
@@ -394,6 +457,12 @@ namespace
         entry.object->SetRotation(t.rotation);
         entry.object->SetScale(t.scale);
         entry.object->setAlphaBlend(entry.placement.alphaBlend, entry.placement.opacity);
+        if (entry.placement.kind == Kind::Model)
+        {
+            auto* prop = static_cast<StaticProp*>(entry.object);
+            prop->updateWorldBounds();
+            if (entry.placement.hasStreetLamp()) prop->setLampYaw(entry.placement.lamp.yaw);
+        }
         if (isEnemy(entry.placement.kind))
         {
             auto* enemy = static_cast<Enemy*>(entry.object);
@@ -472,10 +541,14 @@ namespace
         if (entry.placement.collider == Collider::mesh)
         {
             auto* prop = static_cast<StaticProp*>(entry.object);
+            const auto& bounds = prop->selectionBounds();
+            const bool lowerNear = bounds.Intersects(lower);
+            const bool upperNear = upper && bounds.Intersects(*upper);
+            if (!lowerNear && !upperNear) return false;
             const auto* mesh = prop->collisionMesh();
             if (!mesh) return false;
             const auto world = prop->modelWorld();
-            return mesh->intersects(lower, world) || (upper && mesh->intersects(*upper, world));
+            return (lowerNear && mesh->intersects(lower, world)) || (upperNear && mesh->intersects(*upper, world));
         }
         const auto box = bounds(entry);
         return box.Intersects(lower) || (upper && box.Intersects(*upper));
@@ -487,6 +560,11 @@ namespace
         if (entry.placement.collider == Collider::mesh)
         {
             auto* prop = static_cast<StaticProp*>(entry.object);
+            auto bounds = prop->selectionBounds();
+            bounds.Extents.x += probeRadius;
+            bounds.Extents.z += probeRadius;
+            float boundHit;
+            if (!bounds.Intersects(origin, direction, boundHit) || boundHit > distance) return false;
             const auto* mesh = prop->collisionMesh();
             if (!mesh) return false;
             const auto world = prop->modelWorld();
@@ -725,6 +803,19 @@ namespace
                 || !(placement.opacity >= 0.0f && placement.opacity <= 1.0f)) return false;
             placement.alphaBlend = alpha != 0;
         }
+        if (version >= 15 && placement.hasStreetLamp())
+        {
+            auto& lamp = placement.lamp;
+            int enabled = 0;
+            const auto inRange = [](float v, float lo, float hi) { return v >= lo && v <= hi; };
+            if (!(input >> enabled >> lamp.intensity >> lamp.range >> lamp.angle >> lamp.yaw
+                >> lamp.color.x >> lamp.color.y >> lamp.color.z) || (enabled != 0 && enabled != 1)
+                || !inRange(lamp.intensity, 0.0f, 12.0f) || !inRange(lamp.range, 1.0f, 30.0f)
+                || !inRange(lamp.angle, 15.0f, 85.0f) || !inRange(lamp.yaw, 0.0f, 360.0f)
+                || !inRange(lamp.color.x, 0.0f, 1.0f) || !inRange(lamp.color.y, 0.0f, 1.0f)
+                || !inRange(lamp.color.z, 0.0f, 1.0f)) return false;
+            lamp.enabled = enabled != 0;
+        }
         return true;
     }
 
@@ -760,6 +851,12 @@ namespace
             if (version >= 8) output << std::quoted(p.prefab) << '\n';
         }
         if (version >= 10) output << p.alphaBlend << ' ' << p.opacity << '\n';
+        if (version >= 15 && p.hasStreetLamp())
+        {
+            const auto& lamp = p.lamp;
+            output << lamp.enabled << ' ' << lamp.intensity << ' ' << lamp.range << ' ' << lamp.angle << ' ' << lamp.yaw
+                << ' ' << lamp.color.x << ' ' << lamp.color.y << ' ' << lamp.color.z << '\n';
+        }
     }
 
     bool readAmbient(std::istream& input, std::vector<SceneAudio::AmbientZone>& zones)
@@ -860,6 +957,7 @@ namespace
         plants = std::move(loadedPlants);
         plantRenderer.invalidate();
         selectedRiver = -1;
+        selectedBasin = -1;
         stopWaterEdit();
         invalidateWater();
         return true;
@@ -879,7 +977,9 @@ namespace
                 [&](const auto& prefab) { return hasAppearance(prefab.second); });
         const bool hasMeshColliders = std::any_of(entries.begin(), entries.end(),
             [](const Entry& entry) { return entry.placement.collider == Collider::mesh; });
-        const int version = hasMeshColliders ? layoutVersion
+        const bool hasStreetLamps = std::any_of(entries.begin(), entries.end(),
+            [](const Entry& entry) { return entry.placement.hasStreetLamp(); });
+        const int version = hasStreetLamps ? 15 : hasMeshColliders ? 14
             : !plants.empty() ? 13 : !ambientZones.empty() ? 12 : terrain->hasMaterialPaint() ? 11 : editsAppearance ? 10
             : water.edited() ? 9 : prefabs.empty() ? 7 : 8;
         output << "SceneLayout " << version << ' ' << entries.size() << ' ' << MeshField::GridSize << '\n';
@@ -1124,6 +1224,7 @@ namespace
             stopPlantEdit();
             break;
         case UndoKind::Water:
+            if (water.basins.size() != edit.water->basins.size()) selectedBasin = -1;
             water = *edit.water;
             if (selectedRiver >= static_cast<int>(water.rivers.size())) selectedRiver = -1;
             stopWaterEdit();
@@ -1183,6 +1284,31 @@ namespace
         }
         if (ImGui::IsItemDeactivated()) numericRecorded = false;
         return changed;
+    }
+
+    void editStreetLamp(Placement& placement)
+    {
+        if (!ImGui::TreeNode(u8"電柱の電灯")) return;
+        auto& lamp = placement.lamp;
+        bool enabled = lamp.enabled;
+        if (ImGui::Checkbox(u8"夜に点灯", &enabled))
+        {
+            remember({ UndoKind::Modify, static_cast<size_t>(selected), placement });
+            lamp.enabled = enabled;
+        }
+        const auto edit = [&](const char* label, float& value, float minimum, float maximum, const char* format) {
+            float next = value;
+            if (recordNumeric(ImGui::SliderFloat(label, &next, minimum, maximum, format,
+                ImGuiSliderFlags_AlwaysClamp) && std::isfinite(next), placement)) value = next;
+        };
+        edit(u8"光の強さ", lamp.intensity, 0.0f, 12.0f, "%.2f");
+        edit(u8"照射距離", lamp.range, 1.0f, 30.0f, "%.1f m");
+        edit(u8"照射の広がり（片側）", lamp.angle, 15.0f, 85.0f, "%.0f deg");
+        edit(u8"器具の向き", lamp.yaw, 0.0f, 360.0f, "%.0f deg");
+        float color[] = { lamp.color.x, lamp.color.y, lamp.color.z };
+        if (recordNumeric(ImGui::ColorEdit3(u8"光の色", color), placement))
+            lamp.color = { color[0], color[1], color[2] };
+        ImGui::TreePop();
     }
 
     std::optional<std::string> chooseAsset(const char* label, const char* preview,
@@ -1801,6 +1927,17 @@ namespace
         if (ImGui::IsItemDeactivated()) numericRecorded = false;
     }
 
+    void editWaterAppearance(Wave::Appearance& appearance, bool record = true)
+    {
+        waterValue(u8"波の強さ", appearance.waves, 0.01f, 0.0f, 1.0f, record, false);
+        bool caustics = appearance.caustics;
+        if (ImGui::Checkbox(u8"水底の光の揺らぎ", &caustics))
+        {
+            if (record) rememberWater();
+            appearance.caustics = caustics;
+        }
+    }
+
     void finishRiver()
     {
         auto river = riverDefaults;
@@ -1825,8 +1962,23 @@ namespace
 
     void editWater()
     {
-        if (ImGui::Combo(u8"水域ツール", &waterTool, u8"池を塗る\0池を消す\0川を配置・編集\0くぼみを満たす\0"))
+        if (ImGui::Combo(u8"水域ツール", &waterTool, u8"池を塗る\0池を消す\0川を配置・編集\0くぼみを満たす\0水面の揺れ\0"))
             stopWaterEdit();
+        if (waterTool == 4)
+        {
+            const auto basinName = [](int index) {
+                return index < 0 ? std::string(u8"ブラシで塗った水域") : u8"田んぼ・池 " + std::to_string(index + 1);
+            };
+            if (ImGui::BeginCombo(u8"水域を選択", basinName(selectedBasin).c_str()))
+            {
+                for (int i = -1; i < static_cast<int>(water.basins.size()); ++i)
+                    if (ImGui::Selectable(basinName(i).c_str(), selectedBasin == i)) selectedBasin = i;
+                ImGui::EndCombo();
+            }
+            ImGui::TextWrapped(u8"マップ上でも田んぼや池をクリックして選べます。波を 0 にすると水面が静止します。");
+            editWaterAppearance(selectedBasin < 0 ? water.pondAppearance : water.basins[selectedBasin].appearance);
+            return;
+        }
         bool blend = water.alphaBlend;
         if (ImGui::Checkbox(u8"アルファブレンド", &blend))
         {
@@ -1848,6 +2000,7 @@ namespace
                 {
                     rememberWater();
                     water.basins.clear();
+                    selectedBasin = -1;
                     basinMessage = nullptr;
                     invalidateWater();
                 }
@@ -1880,6 +2033,7 @@ namespace
         waterValue(u8"川幅", river.width, 0.1f, 0.5f, 40.0f, existing, existing);
         waterValue(u8"川の水位", river.height, 0.05f, -30.0f, 30.0f, existing, existing);
         waterValue(u8"流速", river.speed, 0.05f, 0.0f, 12.0f, existing, existing);
+        editWaterAppearance(river.appearance, existing);
         if (existing)
         {
             if (ImGui::Button(u8"流れを反転"))
@@ -2170,6 +2324,12 @@ namespace
                 {
                     auto& entry = entries[selected];
                     auto& t = entry.placement.transform;
+                    if (entry.placement.kind != Kind::Player)
+                    {
+                        if (ImGui::RadioButton(u8"移動", !rotateGizmo)) { rotateGizmo = false; drag.axis = -1; }
+                        ImGui::SameLine();
+                        if (ImGui::RadioButton(u8"回転（R）", rotateGizmo)) { rotateGizmo = true; drag.axis = -1; }
+                    }
                     float position[] = { t.position.x, t.position.y, t.position.z };
                     if (recordNumeric(ImGui::DragFloat3(u8"位置", position, 0.1f), entry.placement))
                         t.position = { position[0], position[1], position[2] };
@@ -2198,6 +2358,7 @@ namespace
                     ImGui::EndDisabled();
                     if (entry.placement.kind == Kind::Model)
                     {
+                        if (entry.placement.hasStreetLamp()) editStreetLamp(entry.placement);
                         const char* const shapes[] = { u8"なし", u8"ボックス", u8"メッシュ" };
                         int shape = static_cast<int>(entry.placement.collider);
                         if (ImGui::Combo(u8"コライダー形状", &shape, shapes, IM_ARRAYSIZE(shapes)))
@@ -2264,13 +2425,15 @@ namespace
                 ImGui::InputTextWithHint("##path", "asset/model/example.fbx", path, IM_ARRAYSIZE(path));
                 if (ImGui::Button(u8"モデルを配置"))
                 {
-                    Placement item{ Kind::Model, {}, {}, Collider::box };
+                    Placement item{ Kind::Model, {}, {} };
                     item.transform.position = focus;
                     const bool onTerrain = snapPlacementToGround(item.transform.position);
                     if (gridSnap && !onTerrain)
                         status = u8"グリッド位置が地形の外にあります。";
                     else if (modelPath(path, item.asset) && spawn(item))
                     {
+                        auto& entry = entries.back();
+                        if (static_cast<StaticProp*>(entry.object)->collisionMesh()) entry.placement.collider = Collider::mesh;
                         status = u8"モデルを配置しました。";
                         remember({ UndoKind::Add, entries.size() - 1 });
                         select(static_cast<int>(entries.size() - 1));
@@ -2290,6 +2453,56 @@ namespace
         pixel = { (XMVectorGetX(clip) / w + 1.0f) * size.x * 0.5f,
                   (1.0f - XMVectorGetY(clip) / w) * size.y * 0.5f };
         return true;
+    }
+
+    void drawRotationGizmo(const Transform& transform, const Vector3& eye, FXMMATRIX vp,
+        const ImVec2& size, ImDrawList& overlay, bool click)
+    {
+        constexpr int segments = 48;
+        constexpr float step = XM_2PI / segments;
+        const auto aroundY = XMMatrixRotationY(transform.rotation.y);
+        const XMMATRIX axes[] = { aroundY, XMMatrixIdentity(), XMMatrixRotationX(transform.rotation.x) * aroundY };
+        const ImU32 colors[] = { IM_COL32(239, 88, 82, 255), IM_COL32(104, 221, 108, 255), IM_COL32(96, 157, 255, 255) };
+        const float radius = std::max(0.5f, (transform.position - eye).lenght() * 0.085f);
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        float closest = 8.0f * 8.0f;
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            ImVec2 previous;
+            bool previousVisible = false;
+            for (int i = 0; i <= segments; ++i)
+            {
+                Vector3 local{0.0f, 0.0f, 0.0f};
+                axisValue(local, (axis + 1) % 3) = radius * std::cos(i * step);
+                axisValue(local, (axis + 2) % 3) = radius * std::sin(i * step);
+                XMFLOAT3 world;
+                XMStoreFloat3(&world, XMVector3TransformNormal(vec(local), axes[axis]) + vec(transform.position));
+                ImVec2 pixel;
+                const bool visible = project({world.x, world.y, world.z}, vp, size, pixel);
+                if (visible && previousVisible)
+                {
+                    const bool active = drag.rotating && drag.axis == axis;
+                    overlay.AddLine(previous, pixel, colors[axis], active ? 4.0f : 2.5f);
+                    const float dx = pixel.x - previous.x, dy = pixel.y - previous.y;
+                    const float length = std::hypot(dx, dy);
+                    if (click && length > 0.75f)
+                    {
+                        const float mx = mouse.x - previous.x, my = mouse.y - previous.y;
+                        const float along = std::clamp((mx * dx + my * dy) / (length * length), 0.0f, 1.0f);
+                        const float gapX = mx - dx * along, gapY = my - dy * along;
+                        const float gap = gapX * gapX + gapY * gapY;
+                        if (gap < closest)
+                        {
+                            closest = gap;
+                            drag = { axis, mouse, {dx / length, dy / length}, std::max(20.0f, length / step),
+                                transform.rotation, false, true };
+                        }
+                    }
+                }
+                if (visible) previous = pixel;
+                previousVisible = visible;
+            }
+        }
     }
 
     void drawCapsule(const Enemy::HurtboxPose& pose, FXMMATRIX viewProjection, const ImVec2& size,
@@ -2569,6 +2782,21 @@ namespace
         const bool click = ImGui::IsMouseClicked(ImGuiMouseButton_Left);
         Vector3 hit{};
         bool hasHit = overScene && terrainHit(viewRay(ImGui::GetIO().MousePos, size, vp), hit);
+        if (waterTool == 4)
+        {
+            if (hasHit && click)
+            {
+                const int basin = water.basinAt(*terrain, hit.x, hit.z);
+                if (basin >= 0) selectedBasin = basin;
+            }
+            if (selectedBasin >= 0)
+            {
+                const auto& seed = water.basins[selectedBasin].seed;
+                drawRangeRing({seed.x, water.pondHeight + 0.05f, seed.y}, 0.65f,
+                    IM_COL32(88, 229, 255, 245), 2.0f, vp, size, overlay);
+            }
+            return;
+        }
         if (waterTool == 3)
         {
             if (!hasHit) return;
@@ -2581,6 +2809,7 @@ namespace
                     EditRecord edit{ UndoKind::Water };
                     edit.water = std::move(before);
                     remember(std::move(edit));
+                    selectedBasin = -1;
                     basinMessage = nullptr;
                     invalidateWater();
                 }
@@ -2920,7 +3149,8 @@ namespace
         if (selected >= 0 && drag.axis >= 0)
         {
             auto& entry = entries[selected];
-            auto& position = entry.placement.transform.position;
+            auto& transform = entry.placement.transform;
+            auto& value = drag.rotating ? transform.rotation : transform.position;
             Vector3 next = drag.start;
             const float movement = (io.MousePos.x - drag.mouse.x) * drag.unit.x
                 + (io.MousePos.y - drag.mouse.y) * drag.unit.y;
@@ -2928,14 +3158,18 @@ namespace
             if (!gridSnap || drag.recorded || fabsf(movement) >= 2.0f)
             {
                 coordinate += movement / drag.screenUnits;
-                if (gridSnap) coordinate = snapCoordinate(coordinate);
+                if (gridSnap)
+                {
+                    constexpr float turnStep = XM_PI / 12.0f;
+                    coordinate = drag.rotating ? std::round(coordinate / turnStep) * turnStep : snapCoordinate(coordinate);
+                }
             }
             if (!drag.recorded && next != drag.start)
             {
                 remember({ UndoKind::Modify, static_cast<size_t>(selected), entry.placement });
                 drag.recorded = true;
             }
-            position = next;
+            value = next;
             apply(entry);
         }
 
@@ -3043,7 +3277,9 @@ namespace
                         overlay->AddLine(pixels[edge[0]], pixels[edge[1]], IM_COL32(90, 234, 182, 200), 1.5f);
             }
             ImVec2 origin;
-            if (project(point, vp, size, origin))
+            if (rotateGizmo && entry.placement.kind != Kind::Player)
+                drawRotationGizmo(entry.placement.transform, eye, vp, size, *overlay, click);
+            else if (project(point, vp, size, origin))
             {
                 const ImU32 colors[] = { IM_COL32(239, 88, 82, 255), IM_COL32(104, 221, 108, 255), IM_COL32(96, 157, 255, 255) };
                 const char* const axisNames[] = { "X", "Y", "Z" };
@@ -3119,6 +3355,9 @@ void SceneEditor::init(Player& scenePlayer, MeshField& sceneTerrain)
 
 void SceneEditor::shutdown()
 {
+    streetLightBuffer.Reset();
+    activeStreetLights.options = {};
+    benchRestOpen = false;
     stopMotionPreview();
     history.clear();
     prefabs.clear();
@@ -3169,11 +3408,88 @@ void SceneEditor::shutdown()
     waterMode = false;
     waterTool = 0;
     selectedRiver = -1;
+    selectedBasin = -1;
     waterBrushRadius = 4.0f;
     stopWaterEdit();
     showHurtboxes = false;
+    rotateGizmo = false;
     activeHurtbox = 0;
     select(-1);
+}
+
+void SceneEditor::unbindStreetLights()
+{
+    activeStreetLights.options = {};
+    ID3D11Buffer* none = nullptr;
+    Renderer::GetDeviceContext()->PSSetConstantBuffers(streetLightSlot, 1, &none);
+}
+
+void SceneEditor::bindStreetLights(float sunHeight, const Vector3& eye)
+{
+    const float fade = std::clamp((0.03f - sunHeight) / 0.17f, 0.0f, 1.0f);
+    const float night = fade * fade * (3.0f - 2.0f * fade);
+    if (night <= 0.0f)
+    {
+        unbindStreetLights();
+        return;
+    }
+
+    struct Candidate { float distance; StreetLight light; };
+    std::array<Candidate, maxObjects> candidates;
+    size_t count = 0;
+    const auto linear = [](float color) {
+        return color <= 0.04045f ? color / 12.92f : std::pow((color + 0.055f) / 1.055f, 2.4f);
+    };
+    for (const auto& entry : entries)
+    {
+        const auto& placement = entry.placement;
+        if (placement.kind != Kind::Model) continue;
+        const bool vending = placement.asset == vendingMachine;
+        if (!vending && (!placement.hasStreetLamp() || !placement.lamp.enabled || placement.lamp.intensity <= 0.0f)) continue;
+        auto& prop = *static_cast<StaticProp*>(entry.object);
+        if (!vending && !prop.hasLamp()) continue;
+        const auto& lamp = placement.lamp;
+        // The original vending model faces -Z after mesh import.
+        const auto world = vending ? prop.modelWorld() : prop.lampWorld();
+        const auto position = vending ? XMVector3TransformCoord(XMVectorSet(0, 0.196f, -0.28f, 1), world) : prop.lampPosition();
+        const auto aim = vending ? XMVectorSet(0, -0.64f, -0.77f, 0) : XMVectorSet(0, -1, 0, 0);
+        const auto direction = XMVector3Normalize(XMVector3TransformNormal(aim, world));
+        const float range = vending ? 5.5f : lamp.range;
+        const float distance = XMVectorGetX(XMVector3Length(position - vec(eye))) - range;
+        auto& candidate = candidates[count++];
+        candidate.distance = distance;
+        XMStoreFloat4(&candidate.light.positionRange, XMVectorSetW(position, range * range));
+        XMStoreFloat4(&candidate.light.directionCone, XMVectorSetW(direction, std::cos(XMConvertToRadians(vending ? 68.0f : lamp.angle))));
+        candidate.light.colorPower = vending ? XMFLOAT4{0.57f, 0.76f, 1.0f, 1.5f * night}
+            : XMFLOAT4{linear(lamp.color.x), linear(lamp.color.y), linear(lamp.color.z), lamp.intensity * night};
+    }
+    if (count == 0)
+    {
+        unbindStreetLights();
+        return;
+    }
+
+    const size_t visible = std::min(count, maxStreetLights);
+    if (count > visible)
+        std::partial_sort(candidates.begin(), candidates.begin() + visible, candidates.begin() + count,
+            [](const Candidate& a, const Candidate& b) { return a.distance < b.distance; });
+    activeStreetLights.options = { static_cast<float>(visible), night, 0, 0 };
+    for (size_t i = 0; i < visible; ++i) activeStreetLights.lights[i] = candidates[i].light;
+
+    if (!streetLightBuffer)
+    {
+        D3D11_BUFFER_DESC buffer{};
+        buffer.ByteWidth = sizeof(activeStreetLights);
+        buffer.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+        if (FAILED(Renderer::GetDevice()->CreateBuffer(&buffer, nullptr, streetLightBuffer.GetAddressOf())))
+        {
+            unbindStreetLights();
+            return;
+        }
+    }
+    auto* context = Renderer::GetDeviceContext();
+    context->UpdateSubresource(streetLightBuffer.Get(), 0, nullptr, &activeStreetLights, 0, 0);
+    context->PSSetConstantBuffers(streetLightSlot, 1, streetLightBuffer.GetAddressOf());
 }
 
 bool SceneEditor::isAvailable() { return player && terrain; }
@@ -3272,8 +3588,197 @@ void SceneEditor::processPlayMode()
     Input::SetMouseCapture(GetFocus() == GetWindow());
 }
 
+namespace
+{
+    bool nearRestBench()
+    {
+        if (!player || open) return false;
+        const auto& position = player->GetPosition();
+        return std::any_of(entries.begin(), entries.end(), [&](const Entry& entry) {
+            if (entry.placement.kind != Kind::Model || entry.placement.asset != woodenBench) return false;
+            const auto gap = entry.object->GetPosition() - position;
+            return std::abs(gap.y) <= 1.45f && gap.x * gap.x + gap.z * gap.z <= 2.35f * 2.35f;
+        });
+    }
+
+    constexpr int minutesPerDay = 24 * 60;
+    constexpr float clockMinuteAngle = XM_2PI / minutesPerDay;
+
+    int minuteOfDay(float hour)
+    {
+        return std::clamp(static_cast<int>(hour * 60.0f + 0.0001f), 0, minutesPerDay - 1);
+    }
+
+    void drawBenchDial(int currentMinute, float width, float scale)
+    {
+        constexpr auto teal = IM_COL32(126, 222, 194, 255);
+        constexpr auto gold = IM_COL32(242, 193, 129, 255);
+        const float height = 306.0f * scale;
+        const float radius = 116.0f * scale;
+        const auto origin = ImGui::GetCursorScreenPos();
+        const ImVec2 center{origin.x + width * 0.5f, origin.y + height * 0.5f};
+        ImGui::InvisibleButton("##benchDial", {width, height});
+        const auto mouse = ImGui::GetIO().MousePos;
+        const float dx = mouse.x - center.x, dy = mouse.y - center.y;
+        const float distance = std::hypot(dx, dy);
+        const bool onRing = std::abs(distance - radius) <= 24.0f * scale;
+        if (ImGui::IsItemActivated()) benchDialDragging = onRing;
+        if (ImGui::IsItemHovered() && onRing) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        if (!ImGui::IsItemActive()) benchDialDragging = false;
+        if (benchDialDragging && distance > 6.0f * scale)
+        {
+            const int minute = static_cast<int>(std::lround(std::atan2(dx, -dy) / clockMinuteAngle));
+            benchTargetMinute = (minute + minutesPerDay) % minutesPerDay;
+        }
+
+        auto* draw = ImGui::GetWindowDrawList();
+        const auto point = [&](float minute, float offset) {
+            const float angle = minute * clockMinuteAngle;
+            const float r = radius + offset * scale;
+            return ImVec2{center.x + std::sin(angle) * r, center.y - std::cos(angle) * r};
+        };
+        const auto centeredText = [&](ImVec2 position, const char* text, float size, ImU32 color) {
+            ImGui::PushFont(nullptr, size * scale);
+            const auto extent = ImGui::CalcTextSize(text);
+            draw->AddText({position.x - extent.x * 0.5f, position.y - extent.y * 0.5f}, color, text);
+            ImGui::PopFont();
+        };
+
+        draw->AddCircleFilled(center, radius - 14.0f * scale, IM_COL32(19, 35, 38, 255), 96);
+        draw->AddCircle(center, radius, IM_COL32(54, 80, 81, 255), 96, 6.0f * scale);
+        for (int hour = 0; hour < 24; ++hour)
+        {
+            const float minute = static_cast<float>(hour * 60);
+            const bool quarter = hour % 6 == 0;
+            draw->AddLine(point(minute, 7.0f), point(minute, quarter ? 13.0f : 10.0f),
+                quarter ? IM_COL32(183, 203, 195, 255) : IM_COL32(103, 134, 131, 255), scale);
+        }
+        centeredText(point(0, 24.0f), "00", 14, IM_COL32(183, 203, 195, 255));
+        centeredText(point(360, 26.0f), "06", 14, IM_COL32(183, 203, 195, 255));
+        centeredText(point(720, 24.0f), "12", 14, IM_COL32(183, 203, 195, 255));
+        centeredText(point(1080, 26.0f), "18", 14, IM_COL32(183, 203, 195, 255));
+
+        const int wait = (benchTargetMinute - currentMinute + minutesPerDay) % minutesPerDay;
+        if (wait > 0)
+        {
+            const float start = currentMinute * clockMinuteAngle - XM_PIDIV2;
+            draw->PathArcTo(center, radius, start, start + wait * clockMinuteAngle, std::max(2, wait / 12));
+            draw->PathStroke(teal, 0, 5.0f * scale);
+        }
+        draw->AddCircleFilled(point(static_cast<float>(currentMinute), 0), 5.0f * scale, gold);
+        const auto hand = point(static_cast<float>(benchTargetMinute), 0);
+        draw->AddCircleFilled(hand, 9.0f * scale, IM_COL32(19, 35, 38, 255));
+        draw->AddCircle(hand, 7.0f * scale, teal, 0, 2.5f * scale);
+
+        char label[64];
+        std::snprintf(label, sizeof(label), u8"現在 %02d:%02d", currentMinute / 60, currentMinute % 60);
+        centeredText({center.x, center.y - 37.0f * scale}, label, 17, gold);
+        std::snprintf(label, sizeof(label), "%s%02d:%02d", benchTargetMinute < currentMinute ? u8"翌日 " : "",
+            benchTargetMinute / 60, benchTargetMinute % 60);
+        centeredText({center.x, center.y}, label, 35, teal);
+        std::snprintf(label, sizeof(label), u8"%d時間 %02d分進める", wait / 60, wait % 60);
+        centeredText({center.x, center.y + 37.0f * scale}, label, 16, IM_COL32(209, 224, 218, 255));
+    }
+
+    void drawBenchRest()
+    {
+        auto* sky = Manager::GetGameObj<SkyDome>();
+        if (!sky || (!benchRestOpen && (ToonPanel::isOpen() || !nearRestBench()))) return;
+        const auto size = ImGui::GetIO().DisplaySize;
+        if (size.x <= 0 || size.y <= 0) return;
+        const float scale = std::min({size.x / 440.0f, size.y / 550.0f, 1.5f});
+        constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize
+            | ImGuiWindowFlags_NoSavedSettings;
+        if (!benchRestOpen)
+        {
+            ImGui::SetNextWindowPos({size.x * 0.5f, size.y * 0.78f}, ImGuiCond_Always, {0.5f, 0.5f});
+            ImGui::SetNextWindowBgAlpha(0.88f);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {14.0f * scale, 8.0f * scale});
+            if (ImGui::Begin("##benchPrompt", nullptr, flags | ImGuiWindowFlags_NoInputs))
+            {
+                ImGui::PushFont(nullptr, 23.0f * scale);
+                ImGui::TextUnformatted(u8"[T] 時間をスキップ");
+                ImGui::PopFont();
+            }
+            ImGui::End();
+            ImGui::PopStyleVar();
+            return;
+        }
+
+        ImGui::GetBackgroundDrawList()->AddRectFilled({0, 0}, size, IM_COL32(5, 13, 16, 162));
+        ImGui::SetNextWindowPos({size.x * 0.5f, size.y * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
+        ImGui::SetNextWindowSize({400.0f * scale, 0.0f});
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {20.0f * scale, 18.0f * scale});
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 16.0f * scale);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {10.0f * scale, 7.0f * scale});
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 7.0f * scale);
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(14, 25, 29, 252));
+        ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(53, 79, 78, 255));
+        ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(34, 55, 57, 255));
+        if (ImGui::Begin("##benchRest", nullptr, flags))
+        {
+            const float width = ImGui::GetContentRegionAvail().x;
+            const int currentMinute = minuteOfDay(sky->clock().hour);
+            constexpr char title[] = u8"時間をスキップ";
+            ImGui::PushFont(nullptr, 28.0f * scale);
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (width - ImGui::CalcTextSize(title).x) * 0.5f);
+            ImGui::TextUnformatted(title);
+            ImGui::PopFont();
+            drawBenchDial(currentMinute, width, scale);
+
+            int hours = benchTargetMinute / 60, minutes = benchTargetMinute % 60;
+            ImGui::PushFont(nullptr, 18.0f * scale);
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (width - 218.0f * scale) * 0.5f);
+            ImGui::SetNextItemWidth(72.0f * scale);
+            ImGui::InputInt("##benchHour", &hours, 0, 0, ImGuiInputTextFlags_AutoSelectAll);
+            ImGui::SameLine();
+            ImGui::TextUnformatted(u8"時");
+            ImGui::SameLine(0.0f, 15.0f * scale);
+            ImGui::SetNextItemWidth(72.0f * scale);
+            ImGui::InputInt("##benchMinute", &minutes, 0, 0, ImGuiInputTextFlags_AutoSelectAll);
+            ImGui::SameLine();
+            ImGui::TextUnformatted(u8"分");
+            benchTargetMinute = std::clamp(hours, 0, 23) * 60 + std::clamp(minutes, 0, 59);
+            ImGui::Dummy({0, 5.0f * scale});
+
+            const float buttonWidth = (width - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+            ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(35, 101, 85, 255));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(48, 126, 104, 255));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, IM_COL32(32, 88, 75, 255));
+            ImGui::BeginDisabled(benchTargetMinute == currentMinute);
+            if (ImGui::Button(u8"この時刻まで待つ", {buttonWidth, 0}))
+            {
+                sky->clock().hour = benchTargetMinute / 60.0f;
+                benchRestOpen = false;
+            }
+            ImGui::EndDisabled();
+            ImGui::PopStyleColor(3);
+            ImGui::SameLine();
+            if (ImGui::Button(u8"戻る（Esc）", {buttonWidth, 0})) benchRestOpen = false;
+            ImGui::PopFont();
+        }
+        ImGui::End();
+        ImGui::PopStyleColor(3);
+        ImGui::PopStyleVar(4);
+    }
+}
+
+bool SceneEditor::tryOpenBenchRest()
+{
+    auto* sky = Manager::GetGameObj<SkyDome>();
+    if (!nearRestBench() || !sky) return false;
+    benchTargetMinute = (minuteOfDay(sky->clock().hour) + 60) % minutesPerDay;
+    benchDialDragging = false;
+    benchRestOpen = true;
+    return true;
+}
+
+bool SceneEditor::isBenchRestOpen() { return benchRestOpen; }
+void SceneEditor::closeBenchRest() { benchRestOpen = false; }
+
 void SceneEditor::drawPlayMode()
 {
+    drawBenchRest();
     if (!editWorld) return;
     constexpr char label[] = u8"試遊中  F2／Escで編集に戻る";
     const float x = std::max(12.0f, ImGui::GetIO().DisplaySize.x - ImGui::CalcTextSize(label).x - 24.0f);
@@ -3310,6 +3815,11 @@ void SceneEditor::draw()
     {
         if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false)) undo();
         else if (ImGui::IsKeyPressed(ImGuiKey_Delete, false)) deleteSelected();
+        else if (!io.KeyCtrl && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_R, false))
+        {
+            rotateGizmo = !rotateGizmo;
+            drag.axis = -1;
+        }
     }
     inspector();
     drawPrefabPanel();
@@ -3370,6 +3880,7 @@ void SceneEditor::updatePhysics(float dt)
         }
         else position.y += dy;
         entry.object->SetPosition(position);
+        if (entry.placement.kind == Kind::Model) static_cast<StaticProp*>(entry.object)->updateWorldBounds();
     }
 }
 
@@ -3407,16 +3918,27 @@ void SceneEditor::drawShadowCasters(ShadowCasters casters)
 
 void SceneEditor::drawWildlife(const Vector3& eye, float dt)
 {
-    if (terrain && wildlifeEnabled) wildlife.draw(water, *terrain, eye, dt);
+    if (!terrain || !wildlifeEnabled) return;
+    wildlife.draw(water, *terrain, eye, dt);
+    for (size_t i = 0; i < static_cast<size_t>(activeStreetLights.options.x); ++i)
+    {
+        const auto& lamp = activeStreetLights.lights[i];
+        wildlife.drawLampInsects(lamp.positionRange, lamp.directionCone, lamp.colorPower.w, eye);
+    }
 }
 
-void SceneEditor::resolvePlayerCollision(const Vector3& previous, Vector3& position, Vector3& velocity, bool& grounded)
+float SceneEditor::walkablePropHeight(const Vector3& feet, float stepFrom, float probeRadius)
+{
+    return floorHit(feet.x, feet.z, std::max(feet.y, stepFrom) + walkableStepHeight, feet.y, nullptr, probeRadius);
+}
+
+void SceneEditor::resolvePlayerCollision(const Vector3& previous, Vector3& position, Vector3& velocity,
+    bool wasGrounded, bool& grounded)
 {
     constexpr float floorTolerance = 0.065f;
-    constexpr float probeRadius = Player::BodyRadius / 3.0f;
-    const auto overlaps = [&](float x, float z)
+    constexpr float probeRadius = Player::BodyRadius * 0.9f;
+    const auto overlaps = [&](float x, float y, float z)
     {
-        const float y = std::max(previous.y, position.y);
         const BoundingSphere lower({ x, y + Player::BodyLowerCenter, z }, Player::BodyRadius);
         const BoundingSphere upper({ x, y + Player::BodyUpperCenter, z }, Player::BodyRadius);
         if (anyPropCollider(nullptr, [&](const Entry& entry)
@@ -3432,14 +3954,27 @@ void SceneEditor::resolvePlayerCollision(const Vector3& previous, Vector3& posit
         return false;
     };
 
-    if (!overlaps(previous.x, previous.z))
+    const auto blocked = [&](float x, float z)
     {
-        if (overlaps(position.x, previous.z))
+        const float feet = std::max(previous.y, position.y);
+        if (!overlaps(x, feet, z)) return false;
+        if (!wasGrounded || velocity.y > 0.0f) return true;
+        const float step = walkablePropHeight({x, feet, z}, feet, probeRadius);
+        if (step <= feet || overlaps(x, step, z)) return true;
+        position.y = step;
+        velocity.y = 0.0f;
+        grounded = true;
+        return false;
+    };
+
+    if (!overlaps(previous.x, std::max(previous.y, position.y), previous.z))
+    {
+        if (blocked(position.x, previous.z))
         {
             position.x = previous.x;
             velocity.x = 0.0f;
         }
-        if (overlaps(position.x, position.z))
+        if (blocked(position.x, position.z))
         {
             position.z = previous.z;
             velocity.z = 0.0f;
@@ -3448,7 +3983,7 @@ void SceneEditor::resolvePlayerCollision(const Vector3& previous, Vector3& posit
 
     if (velocity.y <= 0.0f)
     {
-        const float floor = floorHit(position.x, position.z, previous.y + floorTolerance,
+        const float floor = floorHit(position.x, position.z, std::max(previous.y, position.y) + floorTolerance,
             -std::numeric_limits<float>::infinity(), nullptr, probeRadius);
         if (position.y <= floor)
         {

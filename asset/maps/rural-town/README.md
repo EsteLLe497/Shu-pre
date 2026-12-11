@@ -22,6 +22,8 @@ F2 の「環境音」で青い円を確認し、地面をクリックしてゾ�
 
 夜に F4 を押すと、25の星座の形を薄青い線と星の位置を示す光の輪で確認できます。こと座やさそり座のほか、北斗七星、カシオペヤ座、ヘルクレス座、いるか座などがあり、夜が更けるとペガスス座やアンドロメダ座も東の空で見つけやすくなります。もう一度 F4 を押すと線と輪が消えます。エディターでは「空と時間」の「星座線（F4）」からも切り替えられます。[8月の星図](https://www.nao.ac.jp/contents/astro/chart-list/mono/ja/chart08.pdf)
 
+夕暮れになると、駅前から集落へ向かう道の電柱に電灯が点きます。エディターで電柱を選び、「電柱の電灯」で点灯、光の強さ、照射距離と角度、色、器具の向きを調整できます。夜の見え方は「空と時間」の「夜」で確認できます。「配置を保存」で電柱ごとの設定を保存します。
+
 ## 素材の出典
 
 - 星空の星の位置と等級は Yale Bright Star Catalog 第5版を使用。等級5.6以下の星の位置・等級・推定色温度を記録し、ゲームの画面上で光の芯とにじみを描きます。[星表](https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=V/50) ・ [星図](https://www.nao.ac.jp/contents/astro/chart-list/mono/ja/chart08.pdf) ・ [天の川の参考写真](https://www.eso.org/public/images/santerne-3_6-milkyway/) ・ [変換元のライセンス](../../texture/SummerStars-LICENSE.txt)

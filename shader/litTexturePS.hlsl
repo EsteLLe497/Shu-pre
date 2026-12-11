@@ -16,6 +16,7 @@ float4 shadeLabTree(PS_IN input)
     const float3 normal = normalize(input.Normal.xyz);
     const float3 toEye = normalize(CameraPosition.xyz - position);
     float3 color;
+    float3 lampAlbedo;
     if (Material.Shininess == LabTreeFoliage)
     {
         const float4 leaf = g_Texture.Sample(g_SamplerState, input.TexCoord);
@@ -28,6 +29,7 @@ float4 shadeLabTree(PS_IN input)
             : lerp(srgbToLinear(saturate(Light.Ambient.rgb)), summerSkylight(normal), summer);
         const float3 sun = lab ? ruralLabSun() : lerp(Light.Diffuse.rgb * 2.3, summerSunlight() * 2.25, summer);
         const float3 albedo = input.Diffuse.rgb * (0.55 + leaf.r * 0.58);
+        lampAlbedo = albedo;
         color = ruralDisplayColor(treeLeafLight(albedo, normal, -Light.Direction.xyz, toEye, shadow,
             input.Diffuse.a, leaf.r, sky, sun, SkySun.w * (lab ? GroveLight.y : 1.0)));
     }
@@ -36,6 +38,7 @@ float4 shadeLabTree(PS_IN input)
         // Lab の樹皮は RG が溝の勾配、B がくぼみ、A が粗さ。枝の向きに沿って凹凸を当てる。
         const float2 uv = input.TexCoord * float2(1.0, Material.Emission.x);
         const float3 bark = g_Texture.Sample(g_SamplerState, uv).rgb;
+        lampAlbedo = bark;
         const float4 relief = RuralNormal.Sample(g_SamplerState, uv);
         const float2 slope = (relief.rg * 2.0 - 1.0) * Material.Emission.y;
         const float3 detail = float3(slope, sqrt(max(0.001, 1.0 - dot(slope, slope))));
@@ -44,6 +47,7 @@ float4 shadeLabTree(PS_IN input)
         const float visibility = ruralSunVisibility(position, normal);
         color = ruralSurface(bark, lerp(relief.a, 0.91, 0.24), 0.0, mapped, normal, toEye, visibility, cavity);
     }
+    if (ruralLabLighting()) color += saturate(lampAlbedo) * streetIrradiance(position, normal);
     applyMapFog(color, position);
     return float4(color, objectOpacity());
 }
@@ -120,6 +124,14 @@ void main(in PS_IN In, out float4 outDiffuse : SV_Target)
     else
     {
         color = ruralDiffuse(outDiffuse.rgb, normal, visibility, transmission);
+    }
+    if (ruralLabLighting())
+    {
+        color += srgbToLinear(saturate(outDiffuse.rgb)) * streetIrradiance(In.WorldPosition.xyz, normal);
+        if (Material.Emission.w < -1.5)
+            color += StreetLightOptions.y * (float3(0.31, 0.46, 0.57) + srgbToLinear(saturate(outDiffuse.rgb)));
+        else if (Material.Emission.w < 0.0)
+            color += streetLensEmission(In.WorldPosition.xyz);
     }
     applyMapFog(color, In.WorldPosition.xyz);
     outDiffuse.rgb = color;

@@ -53,14 +53,14 @@ void Player::Update()
             m_Position += distance > 0.001f ? offset * ((1.4f - distance) / distance) : Vector3{ 1.4f, 0, 0 };
     }
     m_Ground = false;
-    SceneEditor::resolvePlayerCollision(previous, m_Position, m_Velocity, m_Ground);
+    SceneEditor::resolvePlayerCollision(previous, m_Position, m_Velocity, wasGrounded, m_Ground);
     const auto* terrain = Manager::GetGameObj<MeshField>();
     float height = 0, oldHeight = 0;
     const bool hasGround = !terrain || terrain->tryGetHeight(m_Position.x, m_Position.z, height);
     const bool followSlope = terrain && hasGround && wasGrounded && m_Velocity.y <= 0
         && terrain->tryGetHeight(previous.x, previous.z, oldHeight)
         && fabsf(previous.y - oldHeight) <= 0.08f && oldHeight - height <= 0.6f;
-    if (hasGround && (m_Position.y <= height || followSlope))
+    if (hasGround && (m_Position.y <= height || (!m_Ground && followSlope)))
     {
         m_Position.y = height;
         m_Velocity.y = 0;

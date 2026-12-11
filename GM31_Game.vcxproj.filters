@@ -237,6 +237,7 @@
     <None Include="shader\CharacterLighting.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\planetariumLight.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\SkyFrame.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\StreetLighting.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\SkyColor.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\TitleFieldSunset.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\TitleCabinLighting.hlsli"><Filter>shader</Filter></None>

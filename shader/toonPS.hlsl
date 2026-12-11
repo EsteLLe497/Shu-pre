@@ -123,7 +123,10 @@ float4 main(PS_IN pixel) : SV_Target
             color.rgb += (rural ? srgbToLinear(rimColor.rgb) : rimColor.rgb) * (rim * rimStrength * windowLight);
         }
         if (rural)
+        {
             color.rgb = lerp(color.rgb, srgbToLinear(albedo * planetariumIrradiance(normal)), night);
+            color.rgb += srgbToLinear(saturate(albedo)) * streetIrradiance(pixel.WorldPosition.xyz, normal);
+        }
         else if (!labLighting)
             color.rgb = lerp(color.rgb * skySceneTint(), albedo * planetariumIrradiance(normal), night);
     }

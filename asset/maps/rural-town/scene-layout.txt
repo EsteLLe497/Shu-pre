@@ -1,89 +1,93 @@
-SceneLayout 14 461 101
+SceneLayout 15 457 101
 0 6 0 78 0 3.14159274 0 1 1 1 "" 0 0
 0
 0 1
 6 -19 0 78 0 0 0 22 22 22 "asset/maps/rural-town/station.glb" 2 0
 0
 0 1
-6 0 -0.101000004 63 0 0 0 196 196 196 "asset/maps/rural-town/railway-jp.glb" 0 0
+6 0 -0.101000004 63 0 0 0 196 196 196 "asset/maps/rural-town/railway-jp.glb" 2 0
 0
 0 1
-6 3.18000007 0.0199999996 59.5 0 0 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/crossing-jp.glb" 0 0
+6 3.18000007 0.0199999996 59.5 0 0 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/crossing-jp.glb" 2 0
 0
 0 1
-6 9.11999989 0.0199999996 66.5999985 0 3.14159274 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/crossing-jp.glb" 0 0
+6 9.11999989 0.0199999996 66.5999985 0 3.14159274 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/crossing-jp.glb" 2 0
 0
 0 1
-6 34 0.240799993 25 0 0 0 12 12 12 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 9.19999981 0.0890000015 78.5 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 2 0
 0
 0 1
-6 50 0.587599993 27 0 0.779999971 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 0 0
+1 3.5 14 70 180 1 0.829999983 0.639999986
+6 34 0.240799993 25 0 0 0 12 12 12 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 63 1.11070001 27 0 1.55999994 0 14 14 14 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 50 0.587599993 27 0 0.779999971 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 77 2.15779996 28 0 2.33999991 0 13 13 13 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 63 1.11070001 27 0 1.55999994 0 14 14 14 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 87 2.59059 26 0 3.11999989 0 15 15 15 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 77 2.15779996 28 0 2.33999991 0 13 13 13 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 43 0.116499998 -8 0 3.9000001 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 87 2.59059 26 0 3.11999989 0 15 15 15 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 54 0.0559 -5 0 4.67999983 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 43 0.116499998 -8 0 3.9000001 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 67 0.486900002 -9 0 5.46000004 0 14 14 14 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 54 0.0559 -5 0 4.67999983 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 78 1.25380003 -8 0 6.23999977 0 13 13 13 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 67 0.486900002 -9 0 5.46000004 0 14 14 14 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 85 1.18810999 1 0 7.01999998 0 15 15 15 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 78 1.25380003 -8 0 6.23999977 0 13 13 13 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 87 4.50540018 39 0 7.80000019 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 85 1.18810999 1 0 7.01999998 0 15 15 15 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 74 3.6171 43 0 8.57999992 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 87 4.50540018 39 0 7.80000019 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 50 0.618499994 40 0 9.35999966 0 12 12 12 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 74 3.6171 43 0 8.57999992 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 80 3.32549 -25 0 10.1400003 0 13 13 13 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 50 0.618499994 40 0 9.35999966 0 12 12 12 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 63 0.532299995 -24 0 10.9200001 0 11 11 11 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 80 3.32549 -25 0 10.1400003 0 13 13 13 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -46 0.00300000003 60 0 11.6999998 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 63 0.532299995 -24 0 10.9200001 0 11 11 11 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -96 2.36249995 43 0 12.4799995 0 14 14 14 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -46 0.00300000003 60 0 11.6999998 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -89 1.96788001 -80 0 13.2600002 0 13 13 13 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -96 2.36249995 43 0 12.4799995 0 14 14 14 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -60 2.6559999 -78 0 14.04 0 12 12 12 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -89 1.96788001 -80 0 13.2600002 0 13 13 13 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -25 1.80604994 -83 0 14.8199997 0 13 13 13 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -60 2.6559999 -78 0 14.04 0 12 12 12 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 62 1.14032996 -81 0 15.6000004 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -25 1.80604994 -83 0 14.8199997 0 13 13 13 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 80 2.68939996 -75 0 16.3799992 0 14 14 14 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 62 1.14032996 -81 0 15.6000004 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 41 -0.280999988 -58.5 0 0 0 18.3999996 18.3999996 18.3999996 "asset/maps/rural-town/bridge-deck.obj" 1 0
+6 80 2.68939996 -75 0 16.3799992 0 14 14 14 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 41 -0.00100000005 -58.5 0 0 0 18.2399998 18.2399998 18.2399998 "asset/maps/rural-town/bridge-rails.obj" 0 0
+6 41 -0.280999988 -58.5 0 0 0 18.3999996 18.3999996 18.3999996 "asset/maps/rural-town/bridge-deck.obj" 2 0
+0
+0 1
+6 41 -0.00100000005 -58.5 0 0 0 18.2399998 18.2399998 18.2399998 "asset/maps/rural-town/bridge-rails.obj" 2 0
 0
 0 1
 6 -75 -0.449999988 35 0 0 0 17.2000008 17.2000008 17.2000008 "asset/maps/rural-town/young-rice-rows.obj" 0 0
@@ -122,1261 +126,1252 @@ SceneLayout 14 461 101
 6 -25 -0.449999988 -31 0 0 0 16.5 16.5 16.5 "asset/maps/rural-town/young-rice-rows.obj" 0 0
 0
 0 1
-6 -7.4000001 0.00980000012 71.5 0 0.0599999987 0 3.61999989 3.61999989 3.61999989 "asset/maps/rural-town/station-sign.obj" 0 0
+6 -7.4000001 0.00980000012 71.5 0 0.0599999987 0 3.61999989 3.61999989 3.61999989 "asset/maps/rural-town/station-sign.obj" 2 0
 0
 0 1
-6 -19 0.00039999999 66.1500015 0 0 0 19 19 19 "asset/maps/rural-town/station-platform.obj" 0 0
+6 -19 0.00039999999 66.1500015 0 0 0 19 19 19 "asset/maps/rural-town/station-platform.obj" 2 0
 0
 0 1
-6 -6 0.00079999998 74 0 0.150000006 0 2.44000006 2.44000006 2.44000006 "asset/maps/rural-town/wooden-bench.obj" 0 0
+6 -6 0.00079999998 74 0 0.150000006 0 2.44000006 2.44000006 2.44000006 "asset/maps/rural-town/wooden-bench.obj" 2 0
 0
 0 1
-6 50 0.831759989 -45.4000015 0 3.14159274 0 4.94999981 4.94999981 4.94999981 "asset/maps/rural-town/riverside-shelter.obj" 0 0
+6 50 0.831759989 -45.4000015 0 3.14159274 0 4.94999981 4.94999981 4.94999981 "asset/maps/rural-town/riverside-shelter.obj" 2 0
 0
 0 1
-6 50 0.980920017 -45.9399986 0 3.14159274 0 2.44000006 2.44000006 2.44000006 "asset/maps/rural-town/wooden-bench.obj" 0 0
+6 50 0.980920017 -45.9399986 0 3.14159274 0 2.44000006 2.44000006 2.44000006 "asset/maps/rural-town/wooden-bench.obj" 2 0
 0
 0 1
-6 -15 0.680599988 44 0 0.75 0 2.44000006 2.44000006 2.44000006 "asset/maps/rural-town/wooden-bench.obj" 0 0
+6 -15 0.680599988 44 0 0.75 0 2.44000006 2.44000006 2.44000006 "asset/maps/rural-town/wooden-bench.obj" 2 0
 0
 0 1
-6 41 2.62719989 77 0 2.5999999 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 41 2.62719989 77 0 2.5999999 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 50 5.07375002 88 0 0.819999993 0 13 13 13 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 50 5.07375002 88 0 0.819999993 0 13 13 13 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 63 6.21903992 87 0 1.60000002 0 13 13 13 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 63 6.21903992 87 0 1.60000002 0 13 13 13 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 77 4.19540024 80 0 0.870000005 0 15 15 15 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 77 4.19540024 80 0 0.870000005 0 15 15 15 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 86 4.01829004 89 0 3.0999999 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 86 4.01829004 89 0 3.0999999 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 91 4.7333498 71 0 1.79999995 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 91 4.7333498 71 0 1.79999995 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 94 5.64329004 46 0 2.0999999 0 13 13 13 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 94 5.64329004 46 0 2.0999999 0 13 13 13 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 96 6.83821011 5 0 1.29999995 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 96 6.83821011 5 0 1.29999995 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 94 6.73290014 -16 0 1.60000002 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 94 6.73290014 -16 0 1.60000002 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 92 11.5732899 -26 0 0.200000003 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 92 11.5732899 -26 0 0.200000003 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -79 1.64779997 83 0 1.60000002 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -79 1.64779997 83 0 1.60000002 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -90 6.37062979 94 0 0.730000019 0 15 15 15 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -90 6.37062979 94 0 0.730000019 0 15 15 15 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -95 4.96848011 75 0 0.200000003 0 13 13 13 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -95 4.96848011 75 0 0.200000003 0 13 13 13 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -38 0.246399999 81 0 0.720000029 0 10 10 10 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -38 0.246399999 81 0 0.720000029 0 10 10 10 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -50 0.161799997 75 0 2.79999995 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -50 0.161799997 75 0 2.79999995 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -63 0.238000005 82 0 0.600000024 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -63 0.238000005 82 0 0.600000024 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 15 0.353249997 85 0 1.40999997 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 15 0.353249997 85 0 1.40999997 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -96 4.05783987 31 0 1.44000006 0 9 9 9 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -96 4.05783987 31 0 1.44000006 0 9 9 9 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -94 3.01177001 15 0 2.70000005 0 10 10 10 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -94 3.01177001 15 0 2.70000005 0 10 10 10 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -95 1.77942002 -13 0 1.34000003 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -95 1.77942002 -13 0 1.34000003 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -93 4.31372976 -87 0 2.5999999 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -93 4.31372976 -87 0 2.5999999 0 11 11 11 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -75 9.82688999 -93 0 0.349999994 0 14 14 14 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -75 9.82688999 -93 0 0.349999994 0 14 14 14 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -50 8.3447504 -91 0 2.20000005 0 13 13 13 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -50 8.3447504 -91 0 2.20000005 0 13 13 13 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -39 3.94935989 -88 0 1.62 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -39 3.94935989 -88 0 1.62 0 12 12 12 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 87 5.44626999 -88 0 1.75 0 14 14 14 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 87 5.44626999 -88 0 1.75 0 14 14 14 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 12 1.19000006 49 0 0.150000006 0 9.02000046 9.02000046 9.02000046 "asset/maps/rural-town/village-house-light.obj" 1 0
+6 12 1.19000006 49 0 0.150000006 0 9.02000046 9.02000046 9.02000046 "asset/maps/rural-town/village-house-light.obj" 2 0
 0
 0 1
-6 23 1.03999996 46 0 -0.439999998 0 8.69999981 8.69999981 8.69999981 "asset/maps/rural-town/village-house-dark.obj" 1 0
+6 23 1.03999996 46 0 -0.439999998 0 8.69999981 8.69999981 8.69999981 "asset/maps/rural-town/village-house-dark.obj" 2 0
 0
 0 1
-6 22 0.75999999 33 0 0.639999986 0 8.35000038 8.35000038 8.35000038 "asset/maps/rural-town/village-house-light.obj" 1 0
+6 22 0.75999999 33 0 0.639999986 0 8.35000038 8.35000038 8.35000038 "asset/maps/rural-town/village-house-light.obj" 2 0
 0
 0 1
-6 -25 0.119999997 49 0 -0.100000001 0 5.07999992 5.07999992 5.07999992 "asset/maps/rural-town/farm-tool-shed.obj" 1 0
+6 -25 0.119999997 49 0 -0.100000001 0 5.07999992 5.07999992 5.07999992 "asset/maps/rural-town/farm-tool-shed.obj" 2 0
 0
 0 1
-6 -56 0.0799999982 51 0 0.219999999 0 4.69999981 4.69999981 4.69999981 "asset/maps/rural-town/farm-tool-shed.obj" 1 0
+6 -56 0.0799999982 51 0 0.219999999 0 4.69999981 4.69999981 4.69999981 "asset/maps/rural-town/farm-tool-shed.obj" 2 0
 0
 0 1
-6 -10 0.159999996 -28 0 0.300000012 0 4.75 4.75 4.75 "asset/maps/rural-town/farm-tool-shed.obj" 1 0
+6 -10 0.159999996 -28 0 0.300000012 0 4.75 4.75 4.75 "asset/maps/rural-town/farm-tool-shed.obj" 2 0
 0
 0 1
-6 9.60000038 0.501299977 57 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 0 0
+6 9.60000038 0.501299977 57 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 2 0
 0
 0 1
-6 5.19999981 1.58469999 47 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 0 0
+1 3.5 14 70 180 1 0.829999983 0.639999986
+6 5.0999999 1.09560001 37 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 2 0
 0
 0 1
-6 5.0999999 1.09560001 37 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 0 0
+1 3.5 14 70 180 1 0.829999983 0.639999986
+6 17.5 1.50929999 20 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 2 0
 0
 0 1
-6 11.5 0.721700013 30 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 0 0
+1 3.5 14 70 180 1 0.829999983 0.639999986
+6 13.6000004 2.83410001 0 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 2 0
 0
 0 1
-6 17.5 1.50929999 20 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 0 0
+1 3.5 14 70 180 1 0.829999983 0.639999986
+6 10.3999996 1.41410005 -19 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 2 0
 0
 0 1
-6 18.1000004 2.99090004 9 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 0 0
+1 3.5 14 70 180 1 0.829999983 0.639999986
+6 28 0.810800016 -30 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 2 0
 0
 0 1
-6 13.6000004 2.83410001 0 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 0 0
+1 3.5 14 70 180 1 0.829999983 0.639999986
+6 16.5499992 6.65010023 13.5 0 0 0 87.052002 87.052002 87.052002 "asset/maps/rural-town/village-power-lines.obj" 2 0
 0
 0 1
-6 7.69999981 2.11630011 -10 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 0 0
+6 8 1.22889996 45 0 0.449999988 0 4.55999994 4.55999994 4.55999994 "asset/maps/rural-town/village-stone-wall.obj" 2 0
 0
 0 1
-6 10.3999996 1.41410005 -19 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 0 0
+6 12.1000004 1.20500004 44.5999985 0 -0.100000001 0 4.55999994 4.55999994 4.55999994 "asset/maps/rural-town/village-stone-wall.obj" 2 0
 0
 0 1
-6 18 0.881699979 -25 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 0 0
+6 16 1.02610004 44.2999992 0 0.0500000007 0 4.25 4.25 4.25 "asset/maps/rural-town/village-stone-wall.obj" 2 0
 0
 0 1
-6 28 0.810800016 -30 0 0 0 6.26599979 6.26599979 6.26599979 "asset/maps/rural-town/utility-pole.obj" 0 0
+6 26 0.793900013 41 0 -0.239999995 0 4.36999989 4.36999989 4.36999989 "asset/maps/rural-town/village-stone-wall.obj" 2 0
 0
 0 1
-6 16.5499992 6.65010023 13.5 0 0 0 87.052002 87.052002 87.052002 "asset/maps/rural-town/village-power-lines.obj" 0 0
+6 18.7000008 0.745299995 29.7000008 0 -0.560000002 0 4.28000021 4.28000021 4.28000021 "asset/maps/rural-town/village-stone-wall.obj" 2 0
 0
 0 1
-6 8 1.22889996 45 0 0.449999988 0 4.55999994 4.55999994 4.55999994 "asset/maps/rural-town/village-stone-wall.obj" 0 0
+6 -18 0.2245 47.7999992 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/field-fence.obj" 2 0
 0
 0 1
-6 12.1000004 1.20500004 44.5999985 0 -0.100000001 0 4.55999994 4.55999994 4.55999994 "asset/maps/rural-town/village-stone-wall.obj" 0 0
+6 -22.1000004 0.00079999998 45.5 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/field-fence.obj" 2 0
 0
 0 1
-6 16 1.02610004 44.2999992 0 0.0500000007 0 4.25 4.25 4.25 "asset/maps/rural-town/village-stone-wall.obj" 0 0
+6 -27.7999992 0.00400000019 45.7000008 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/field-fence.obj" 2 0
 0
 0 1
-6 26 0.793900013 41 0 -0.239999995 0 4.36999989 4.36999989 4.36999989 "asset/maps/rural-town/village-stone-wall.obj" 0 0
+6 -52.2000008 0.155699998 49.9000015 0 0.140000001 0 3.6500001 3.6500001 3.6500001 "asset/maps/rural-town/field-fence.obj" 2 0
 0
 0 1
-6 18.7000008 0.745299995 29.7000008 0 -0.560000002 0 4.28000021 4.28000021 4.28000021 "asset/maps/rural-town/village-stone-wall.obj" 0 0
+6 -58.4000015 0.0184000004 47.7999992 0 -0.119999997 0 3.6500001 3.6500001 3.6500001 "asset/maps/rural-town/field-fence.obj" 2 0
 0
 0 1
-6 -18 0.2245 47.7999992 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/field-fence.obj" 0 0
+6 -9 0.333900005 -25.1000004 0 -0.159999996 0 3.5999999 3.5999999 3.5999999 "asset/maps/rural-town/field-fence.obj" 2 0
 0
 0 1
-6 -22.1000004 0.00079999998 45.5 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/field-fence.obj" 0 0
+6 -3.5 1.49300003 -15.1999998 0 1.34000003 0 3.72000003 3.72000003 3.72000003 "asset/maps/rural-town/field-fence.obj" 2 0
 0
 0 1
-6 -27.7999992 0.00400000019 45.7000008 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/field-fence.obj" 0 0
+6 -2.0999999 1.08249998 -20 0 0.74000001 0 3.72000003 3.72000003 3.72000003 "asset/maps/rural-town/field-fence.obj" 2 0
 0
 0 1
-6 -52.2000008 0.155699998 49.9000015 0 0.140000001 0 3.6500001 3.6500001 3.6500001 "asset/maps/rural-town/field-fence.obj" 0 0
+6 37.7999992 0.0184400007 -46.5 0 1.10000002 0 3.6500001 3.6500001 3.6500001 "asset/maps/rural-town/field-fence.obj" 2 0
 0
 0 1
-6 -58.4000015 0.0184000004 47.7999992 0 -0.119999997 0 3.6500001 3.6500001 3.6500001 "asset/maps/rural-town/field-fence.obj" 0 0
+6 -23.7000008 0.131400004 46.7999992 0 -0.219999999 0 1.62 1.62 1.62 "asset/maps/rural-town/farm-crates.obj" 2 0
 0
 0 1
-6 -9 0.333900005 -25.1000004 0 -0.159999996 0 3.5999999 3.5999999 3.5999999 "asset/maps/rural-town/field-fence.obj" 0 0
+6 -54.5999985 0.0756999999 48.9000015 0 0.550000012 0 1.17999995 1.17999995 1.17999995 "asset/maps/rural-town/farm-crates.obj" 2 0
 0
 0 1
-6 -3.5 1.49300003 -15.1999998 0 1.34000003 0 3.72000003 3.72000003 3.72000003 "asset/maps/rural-town/field-fence.obj" 0 0
+6 -11.3000002 0.245499998 -25.3999996 0 0.469999999 0 1.50999999 1.50999999 1.50999999 "asset/maps/rural-town/farm-crates.obj" 2 0
 0
 0 1
-6 -2.0999999 1.08249998 -20 0 0.74000001 0 3.72000003 3.72000003 3.72000003 "asset/maps/rural-town/field-fence.obj" 0 0
+6 6.19999981 1.26020002 49.5999985 0 1.10000002 0 1.30999994 1.30999994 1.30999994 "asset/maps/rural-town/village-mailbox.obj" 2 0
 0
 0 1
-6 37.7999992 0.0184400007 -46.5 0 1.10000002 0 3.6500001 3.6500001 3.6500001 "asset/maps/rural-town/field-fence.obj" 0 0
+6 19 0.880999982 42.7999992 0 0.550000012 0 1.20000005 1.20000005 1.20000005 "asset/maps/rural-town/village-mailbox.obj" 2 0
 0
 0 1
-6 -23.7000008 0.131400004 46.7999992 0 -0.219999999 0 1.62 1.62 1.62 "asset/maps/rural-town/farm-crates.obj" 0 0
+6 16.8999996 0.568499982 27.6000004 0 1.29999995 0 1.16999996 1.16999996 1.16999996 "asset/maps/rural-town/village-mailbox.obj" 2 0
 0
 0 1
-6 -54.5999985 0.0756999999 48.9000015 0 0.550000012 0 1.17999995 1.17999995 1.17999995 "asset/maps/rural-town/farm-crates.obj" 0 0
+6 11.6000004 2.87809992 0 0 1.04999995 0 2.44000006 2.44000006 2.44000006 "asset/maps/rural-town/wooden-bench.obj" 2 0
 0
 0 1
-6 -11.3000002 0.245499998 -25.3999996 0 0.469999999 0 1.50999999 1.50999999 1.50999999 "asset/maps/rural-town/farm-crates.obj" 0 0
+6 -6 1.44490004 40.4000015 0 1.29999995 0 2.42000008 2.42000008 2.42000008 "asset/maps/rural-town/wooden-bench.obj" 2 0
 0
 0 1
-6 6.19999981 1.26020002 49.5999985 0 1.10000002 0 1.30999994 1.30999994 1.30999994 "asset/maps/rural-town/village-mailbox.obj" 0 0
+6 -9.10000038 1.0237 51 0 1.10000002 0 7 7 7 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 19 0.880999982 42.7999992 0 0.550000012 0 1.20000005 1.20000005 1.20000005 "asset/maps/rural-town/village-mailbox.obj" 0 0
+6 24.7999992 0.920000017 51 0 0.379999995 0 8 8 8 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 16.8999996 0.568499982 27.6000004 0 1.29999995 0 1.16999996 1.16999996 1.16999996 "asset/maps/rural-town/village-mailbox.obj" 0 0
+6 18.7999992 1.09150004 44 0 0.469999999 0 6 6 6 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 11.6000004 2.87809992 0 0 1.04999995 0 2.44000006 2.44000006 2.44000006 "asset/maps/rural-town/wooden-bench.obj" 0 0
+6 27.6000004 0.611699998 32 0 0.479999989 0 9 9 9 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -6 1.44490004 40.4000015 0 1.29999995 0 2.42000008 2.42000008 2.42000008 "asset/maps/rural-town/wooden-bench.obj" 0 0
+6 -7.69999981 0.896700025 30 0 1.40999997 0 10 10 10 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -9.10000038 1.0237 51 0 1.10000002 0 7 7 7 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -6.4000001 0.572600007 17 0 1.58000004 0 10 10 10 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 24.7999992 0.920000017 51 0 0.379999995 0 8 8 8 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 2 1.74979997 12 0 0.639999986 0 9 9 9 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 18.7999992 1.09150004 44 0 0.469999999 0 6 6 6 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 19.6000004 0.890699983 -8 0 0.810000002 0 10 10 10 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 27.6000004 0.611699998 32 0 0.479999989 0 9 9 9 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -5.80000019 1.6767 -9 0 1.63 0 9 9 9 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -7.69999981 0.896700025 30 0 1.40999997 0 10 10 10 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 11 1.48769999 -14 0 2 0 7 7 7 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -6.4000001 0.572600007 17 0 1.58000004 0 10 10 10 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 13 0.655200005 -31 0 1 0 8 8 8 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 2 1.74979997 12 0 0.639999986 0 9 9 9 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -29 0.0706999972 51 0 2.0999999 0 6 6 6 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 19.6000004 0.890699983 -8 0 0.810000002 0 10 10 10 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -62 0.240500003 49.7999992 0 0.949999988 0 7 7 7 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -5.80000019 1.6767 -9 0 1.63 0 9 9 9 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 49 0.0900000036 10 0 0 0 6.61999989 6.61999989 6.61999989 "asset/maps/rural-town/shrine-red-torii.obj" 2 0
 0
 0 1
-6 11 1.48769999 -14 0 2 0 7 7 7 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 57.2999992 0.100000001 15.9499998 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-temizuya.obj" 2 0
 0
 0 1
-6 13 0.655200005 -31 0 1 0 8 8 8 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 43.7999992 0.0507999994 10.6999998 0 0 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/shrine-approach-paving.obj" 2 0
 0
 0 1
-6 -29 0.0706999972 51 0 2.0999999 0 6 6 6 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 49.4000015 0.0949999988 10 0 0 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/shrine-approach-paving.obj" 2 0
 0
 0 1
-6 -62 0.240500003 49.7999992 0 0.949999988 0 7 7 7 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 55 0.0949999988 10 0 0 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/shrine-approach-paving.obj" 2 0
 0
 0 1
-6 49 0.0900000036 10 0 0 0 6.61999989 6.61999989 6.61999989 "asset/maps/rural-town/shrine-red-torii.obj" 0 0
+6 60.5999985 0.0949999988 10 0 0 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/shrine-approach-paving.obj" 2 0
 0
 0 1
-6 57.2999992 0.100000001 15.9499998 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-temizuya.obj" 0 0
+6 66.1999969 0.0949999988 10 0 0 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/shrine-approach-paving.obj" 2 0
 0
 0 1
-6 43.7999992 0.0507999994 10.6999998 0 0 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/shrine-approach-paving.obj" 0 0
+6 57.0999985 0.0949999988 12.5 0 1.57079995 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/shrine-approach-paving.obj" 2 0
 0
 0 1
-6 49.4000015 0.0949999988 10 0 0 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/shrine-approach-paving.obj" 0 0
+6 72.4199982 0.0350000001 10 0 0 0 6.05999994 6.05999994 6.05999994 "asset/maps/rural-town/shrine-stone-steps.obj" 2 0
 0
 0 1
-6 55 0.0949999988 10 0 0 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/shrine-approach-paving.obj" 0 0
+6 82 0.790000021 10 0 0 0 10.9700003 10.9700003 10.9700003 "asset/maps/rural-town/shrine-worship-hall.obj" 2 0
 0
 0 1
-6 60.5999985 0.0949999988 10 0 0 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/shrine-approach-paving.obj" 0 0
+6 90.25 2.1500001 10 0 0 0 5.80000019 5.80000019 5.80000019 "asset/maps/rural-town/shrine-sanctuary.obj" 2 0
 0
 0 1
-6 66.1999969 0.0949999988 10 0 0 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/shrine-approach-paving.obj" 0 0
+6 75.3600006 0.814999998 10 0 0 0 1.73000002 4.30000019 8 "asset/maps/rural-town/shrine-approach-paving.obj" 2 0
 0
 0 1
-6 57.0999985 0.0949999988 12.5 0 1.57079995 0 5.5999999 5.5999999 5.5999999 "asset/maps/rural-town/shrine-approach-paving.obj" 0 0
+6 75.9499969 0.889999986 10 0 0 0 1.58000004 1.58000004 1.58000004 "asset/maps/rural-town/shrine-offering-box.obj" 2 0
 0
 0 1
-6 72.4199982 0.0350000001 10 0 0 0 6.05999994 6.05999994 6.05999994 "asset/maps/rural-town/shrine-stone-steps.obj" 0 0
+6 46.4000015 0.0973000005 7.1500001 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 2 0
 0
 0 1
-6 82 0.790000021 10 0 0 0 10.9700003 10.9700003 10.9700003 "asset/maps/rural-town/shrine-worship-hall.obj" 1 0
+6 46.4000015 0.127399996 12.79 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 2 0
 0
 0 1
-6 90.25 2.1500001 10 0 0 0 5.80000019 5.80000019 5.80000019 "asset/maps/rural-town/shrine-sanctuary.obj" 1 0
+6 54 0.119999997 7.32000017 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 2 0
 0
 0 1
-6 75.3600006 0.814999998 10 0 0 0 1.73000002 4.30000019 8 "asset/maps/rural-town/shrine-approach-paving.obj" 0 0
+6 54 0.119999997 12.8800001 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 2 0
 0
 0 1
-6 75.9499969 0.889999986 10 0 0 0 1.58000004 1.58000004 1.58000004 "asset/maps/rural-town/shrine-offering-box.obj" 1 0
+6 67 0.119999997 6.4000001 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 2 0
 0
 0 1
-6 46.4000015 0.0973000005 7.1500001 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 0 0
+6 67 0.119999997 13.6000004 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 2 0
 0
 0 1
-6 46.4000015 0.127399996 12.79 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 0 0
+6 75.9000015 0.813199997 6.5 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 2 0
 0
 0 1
-6 54 0.119999997 7.32000017 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 0 0
+6 75.9000015 0.813199997 13.5 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 2 0
 0
 0 1
-6 54 0.119999997 12.8800001 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 0 0
+6 62.2999992 0.0949999988 4.5999999 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 67 0.119999997 6.4000001 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 0 0
+6 66.1200027 0.0949999988 4.5999999 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 67 0.119999997 13.6000004 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 0 0
+6 69.9400024 0.0949999988 4.5999999 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 75.9000015 0.813199997 6.5 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 0 0
+6 62.2999992 0.0713 17.8999996 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 75.9000015 0.813199997 13.5 0 0 0 1.70000005 1.70000005 1.70000005 "asset/maps/rural-town/stone-lantern.obj" 0 0
+6 66.1200027 0.0729999989 17.8999996 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 62.2999992 0.0949999988 4.5999999 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 69.9400024 0.102700002 17.8999996 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 66.1200027 0.0949999988 4.5999999 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 80 0.789799988 3.70000005 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 69.9400024 0.0949999988 4.5999999 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 83.8000031 0.792900026 3.70000005 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 62.2999992 0.0713 17.8999996 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 80 0.788800001 16.5 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 66.1200027 0.0729999989 17.8999996 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 83.8000031 0.790199995 16.5 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 69.9400024 0.102700002 17.8999996 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 88 1.85611999 6 0 1.57079995 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 80 0.789799988 3.70000005 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 88 1.95992994 10 0 1.57079995 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 83.8000031 0.792900026 3.70000005 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 88 2.01392007 14 0 1.57079995 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 2 0
 0
 0 1
-6 80 0.788800001 16.5 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 46.2999992 -0.0482000001 5.75 0 0.400000006 0 2.45000005 2.45000005 2.45000005 "asset/maps/rural-town/shrine-mossy-stones.obj" 2 0
 0
 0 1
-6 83.8000031 0.790199995 16.5 0 0 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 47.5 0.113700002 15.3000002 0 1.20000005 0 2.25 2.25 2.25 "asset/maps/rural-town/shrine-mossy-stones.obj" 2 0
 0
 0 1
-6 88 1.85611999 6 0 1.57079995 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 54.7999992 0.0176999997 17.8999996 0 0.100000001 0 1.79999995 1.79999995 1.79999995 "asset/maps/rural-town/shrine-mossy-stones.obj" 2 0
 0
 0 1
-6 88 1.95992994 10 0 1.57079995 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 61.2000008 -0.0027999999 3.79999995 0 0.800000012 0 2.5999999 2.5999999 2.5999999 "asset/maps/rural-town/shrine-mossy-stones.obj" 2 0
 0
 0 1
-6 88 2.01392007 14 0 1.57079995 0 3.83999991 3.83999991 3.83999991 "asset/maps/rural-town/shrine-boundary-fence.obj" 0 0
+6 67.4000015 -0.0144999996 17.7999992 0 2.4000001 0 2.5 2.5 2.5 "asset/maps/rural-town/shrine-mossy-stones.obj" 2 0
 0
 0 1
-6 46.2999992 -0.0482000001 5.75 0 0.400000006 0 2.45000005 2.45000005 2.45000005 "asset/maps/rural-town/shrine-mossy-stones.obj" 0 0
+6 72.4000015 0.338400006 4.0999999 0 1.83000004 0 2.5 2.5 2.5 "asset/maps/rural-town/shrine-mossy-stones.obj" 2 0
 0
 0 1
-6 47.5 0.113700002 15.3000002 0 1.20000005 0 2.25 2.25 2.25 "asset/maps/rural-town/shrine-mossy-stones.obj" 0 0
+6 75 0.632000029 16 0 2.5999999 0 2.25999999 2.25999999 2.25999999 "asset/maps/rural-town/shrine-mossy-stones.obj" 2 0
 0
 0 1
-6 54.7999992 0.0176999997 17.8999996 0 0.100000001 0 1.79999995 1.79999995 1.79999995 "asset/maps/rural-town/shrine-mossy-stones.obj" 0 0
+6 79 0.728699982 1.89999998 0 0.400000006 0 2.4000001 2.4000001 2.4000001 "asset/maps/rural-town/shrine-mossy-stones.obj" 2 0
 0
 0 1
-6 61.2000008 -0.0027999999 3.79999995 0 0.800000012 0 2.5999999 2.5999999 2.5999999 "asset/maps/rural-town/shrine-mossy-stones.obj" 0 0
+6 85.4000015 1.10416996 19.7000008 0 1.63999999 0 3.25 3.25 3.25 "asset/maps/rural-town/shrine-mossy-stones.obj" 2 0
 0
 0 1
-6 67.4000015 -0.0144999996 17.7999992 0 2.4000001 0 2.5 2.5 2.5 "asset/maps/rural-town/shrine-mossy-stones.obj" 0 0
+6 44 -0.0754000023 0 0 2.4000001 0 2.6500001 2.6500001 2.6500001 "asset/maps/rural-town/shrine-mossy-stones.obj" 2 0
 0
 0 1
-6 72.4000015 0.338400006 4.0999999 0 1.83000004 0 2.5 2.5 2.5 "asset/maps/rural-town/shrine-mossy-stones.obj" 0 0
+6 36.2999992 0.136600003 19.3999996 0 0.25 0 2.29999995 2.29999995 2.29999995 "asset/maps/rural-town/shrine-mossy-stones.obj" 2 0
 0
 0 1
-6 75 0.632000029 16 0 2.5999999 0 2.25999999 2.25999999 2.25999999 "asset/maps/rural-town/shrine-mossy-stones.obj" 0 0
+6 41 0.195099995 20 0 2.5999999 0 2.70000005 2.70000005 2.70000005 "asset/maps/rural-town/shrine-mossy-stones.obj" 2 0
 0
 0 1
-6 79 0.728699982 1.89999998 0 0.400000006 0 2.4000001 2.4000001 2.4000001 "asset/maps/rural-town/shrine-mossy-stones.obj" 0 0
+6 46.3390007 -0.0450999998 -2.23600006 0 2.98598003 0 5.96703386 5.96703386 5.96703386 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 85.4000015 1.10416996 19.7000008 0 1.63999999 0 3.25 3.25 3.25 "asset/maps/rural-town/shrine-mossy-stones.obj" 0 0
+6 39.4039993 0.0417999998 3.31299996 0 0.643970013 0 5.26760149 5.26760149 5.26760149 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 44 -0.0754000023 0 0 2.4000001 0 2.6500001 2.6500001 2.6500001 "asset/maps/rural-town/shrine-mossy-stones.obj" 0 0
+6 32.9659996 0.149000004 2.64400005 0 3.67593002 0 5.87440968 5.87440968 5.87440968 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 36.2999992 0.136600003 19.3999996 0 0.25 0 2.29999995 2.29999995 2.29999995 "asset/maps/rural-town/shrine-mossy-stones.obj" 0 0
+6 41.2490005 0.0179999992 -3.9289999 0 6.07825994 0 10.039156 10.039156 10.039156 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 41 0.195099995 20 0 2.5999999 0 2.70000005 2.70000005 2.70000005 "asset/maps/rural-town/shrine-mossy-stones.obj" 0 0
+6 40.0999985 0.03455 4.0999999 0 6.00524998 0 14.3999996 14.3999996 14.3999996 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 46.3390007 -0.0450999998 -2.23600006 0 2.98598003 0 5.96703386 5.96703386 5.96703386 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 49.8320007 -0.0355999991 1.08000004 0 2.62252998 0 14 14 14 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 39.4039993 0.0417999998 3.31299996 0 0.643970013 0 5.26760149 5.26760149 5.26760149 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 32.2789993 0.159999996 -3.55900002 0 4.36916018 0 11.3784418 11.3784418 11.3784418 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 32.9659996 0.149000004 2.64400005 0 3.67593002 0 5.87440968 5.87440968 5.87440968 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 43.1580009 -0.0149999997 2.1329999 0 0.286659986 0 5.32357454 5.32357454 5.32357454 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 41.2490005 0.0179999992 -3.9289999 0 6.07825994 0 10.039156 10.039156 10.039156 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 46.7900009 -0.0208000001 4.63999987 0 0.764410019 0 8.50771809 8.50771809 8.50771809 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 40.0999985 0.03455 4.0999999 0 6.00524998 0 14.3999996 14.3999996 14.3999996 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 47.1860008 0.215000004 16.6499996 0 2.47412992 0 13.1999998 13.1999998 13.1999998 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 49.8320007 -0.0355999991 1.08000004 0 2.62252998 0 14 14 14 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 30.0709991 0.114799999 25.3169994 0 2.93335009 0 5.04358864 5.04358864 5.04358864 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 32.2789993 0.159999996 -3.55900002 0 4.36916018 0 11.3784418 11.3784418 11.3784418 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 40.7999992 0.185460001 16.5 0 4.38345003 0 15.5 15.5 15.5 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 43.1580009 -0.0149999997 2.1329999 0 0.286659986 0 5.32357454 5.32357454 5.32357454 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 46.6860008 0.372900009 23.1679993 0 0.503899992 0 5.10682106 5.10682106 5.10682106 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 46.7900009 -0.0208000001 4.63999987 0 0.764410019 0 8.50771809 8.50771809 8.50771809 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 37.3569984 0.213 22.1040001 0 3.03820992 0 4.97796011 4.97796011 4.97796011 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 47.1860008 0.215000004 16.6499996 0 2.47412992 0 13.1999998 13.1999998 13.1999998 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 39.4070015 0.198100001 18.0330009 0 0.605480015 0 6.10226488 6.10226488 6.10226488 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 30.0709991 0.114799999 25.3169994 0 2.93335009 0 5.04358864 5.04358864 5.04358864 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 52 0.0748699978 16.6000004 0 2.82081008 0 13.5 13.5 13.5 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 40.7999992 0.185460001 16.5 0 4.38345003 0 15.5 15.5 15.5 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 43.6430016 0.222000003 17.4939995 0 6.2769599 0 5.99450588 5.99450588 5.99450588 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 46.6860008 0.372900009 23.1679993 0 0.503899992 0 5.10682106 5.10682106 5.10682106 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 60.2330017 0.109200001 -7.04799986 0 0.207640007 0 10.3627129 10.3627129 10.3627129 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 37.3569984 0.213 22.1040001 0 3.03820992 0 4.97796011 4.97796011 4.97796011 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 58.4490013 0.00150000001 1.23199999 0 5.06056023 0 5.22007084 5.22007084 5.22007084 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 39.4070015 0.198100001 18.0330009 0 0.605480015 0 6.10226488 6.10226488 6.10226488 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 64.3150024 0.0136299999 1.79999995 0 1.25880003 0 15 15 15 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 52 0.0748699978 16.6000004 0 2.82081008 0 13.5 13.5 13.5 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 76.9290009 0.744599998 -0.651000023 0 1.80859005 0 6.40997934 6.40997934 6.40997934 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 43.6430016 0.222000003 17.4939995 0 6.2769599 0 5.99450588 5.99450588 5.99450588 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 49.7220001 0.0104 -7.80600023 0 2.41814995 0 8.81624603 8.81624603 8.81624603 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 60.2330017 0.109200001 -7.04799986 0 0.207640007 0 10.3627129 10.3627129 10.3627129 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 77.927002 1.13279998 -4.11800003 0 1.20785999 0 4.93640995 4.93640995 4.93640995 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 58.4490013 0.00150000001 1.23199999 0 5.06056023 0 5.22007084 5.22007084 5.22007084 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 64.9919968 0.150000006 -3.71399999 0 5.17028999 0 7.38593245 7.38593245 7.38593245 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 64.3150024 0.0136299999 1.79999995 0 1.25880003 0 15 15 15 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 50.3320007 -0.0507000014 -3.39299989 0 4.52257013 0 5.19389677 5.19389677 5.19389677 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 76.9290009 0.744599998 -0.651000023 0 1.80859005 0 6.40997934 6.40997934 6.40997934 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 58.0019989 -0.00200000009 -3.20600009 0 2.7751801 0 6.64436483 6.64436483 6.64436483 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 49.7220001 0.0104 -7.80600023 0 2.41814995 0 8.81624603 8.81624603 8.81624603 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 69.8000031 0.065200001 3.3499999 0 0.228880003 0 14.3999996 14.3999996 14.3999996 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 77.927002 1.13279998 -4.11800003 0 1.20785999 0 4.93640995 4.93640995 4.93640995 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 54.8580017 0.0450000018 4.75 0 5.19952011 0 12.6000004 12.6000004 12.6000004 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 64.9919968 0.150000006 -3.71399999 0 5.17028999 0 7.38593245 7.38593245 7.38593245 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 69.3679962 0.1373 -3.60400009 0 3.05984998 0 10.073534 10.073534 10.073534 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 50.3320007 -0.0507000014 -3.39299989 0 4.52257013 0 5.19389677 5.19389677 5.19389677 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 55.2169991 0.682200015 27.1800003 0 3.6953299 0 7.5922308 7.5922308 7.5922308 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 58.0019989 -0.00200000009 -3.20600009 0 2.7751801 0 6.64436483 6.64436483 6.64436483 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 61.4319992 1.16229999 30.3449993 0 1.22705996 0 5.03674936 5.03674936 5.03674936 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 69.8000031 0.065200001 3.3499999 0 0.228880003 0 14.3999996 14.3999996 14.3999996 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 64.3580017 0.444099993 22.6159992 0 1.63159001 0 9 9 9 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 54.8580017 0.0450000018 4.75 0 5.19952011 0 12.6000004 12.6000004 12.6000004 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 69.75 0.181189999 19.7000008 0 2.17509007 0 13.5 13.5 13.5 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 69.3679962 0.1373 -3.60400009 0 3.05984998 0 10.073534 10.073534 10.073534 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 58.8079987 0.0600499995 18.6000004 0 1.27909005 0 13.5 13.5 13.5 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 55.2169991 0.682200015 27.1800003 0 3.6953299 0 7.5922308 7.5922308 7.5922308 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 66.9339981 1.44760001 28.5340004 0 5.27598 0 5.84944439 5.84944439 5.84944439 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 61.4319992 1.16229999 30.3449993 0 1.22705996 0 5.03674936 5.03674936 5.03674936 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 73.5 1.1164 16.9500008 0 2.52015996 0 13.8500004 13.8500004 13.8500004 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 64.3580017 0.444099993 22.6159992 0 1.63159001 0 9 9 9 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 72.7910004 2.21530008 30.5960007 0 4.06752014 0 11.1102076 11.1102076 11.1102076 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 69.75 0.181189999 19.7000008 0 2.17509007 0 13.5 13.5 13.5 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 51.7830009 0.640100002 31.3969994 0 6.26531982 0 11.9599171 11.9599171 11.9599171 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 58.8079987 0.0600499995 18.6000004 0 1.27909005 0 13.5 13.5 13.5 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 54.3129997 0.475699991 22.6599998 0 2.78264999 0 10.0190535 10.0190535 10.0190535 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 66.9339981 1.44760001 28.5340004 0 5.27598 0 5.84944439 5.84944439 5.84944439 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 57.7999992 0.918200016 30.4220009 0 5.7782402 0 11.7496758 11.7496758 11.7496758 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 73.5 1.1164 16.9500008 0 2.52015996 0 13.8500004 13.8500004 13.8500004 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 68.4000015 0.855199993 23.7089996 0 4.55042982 0 6.05775881 6.05775881 6.05775881 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 72.7910004 2.21530008 30.5960007 0 4.06752014 0 11.1102076 11.1102076 11.1102076 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 97.4629974 7.9727602 14.0100002 0 4.16334009 0 11.9242344 11.9242344 11.9242344 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 51.7830009 0.640100002 31.3969994 0 6.26531982 0 11.9599171 11.9599171 11.9599171 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 90.5329971 3.34399009 6.82499981 0 2.24015999 0 8.42305088 8.42305088 8.42305088 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 54.3129997 0.475699991 22.6599998 0 2.78264999 0 10.0190535 10.0190535 10.0190535 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 92.7910004 5.26444006 14.467 0 5.31233978 0 6.00283051 6.00283051 6.00283051 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 57.7999992 0.918200016 30.4220009 0 5.7782402 0 11.7496758 11.7496758 11.7496758 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 96.9729996 7.64209986 21.9909992 0 1.05013001 0 9.82078743 9.82078743 9.82078743 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 68.4000015 0.855199993 23.7089996 0 4.55042982 0 6.05775881 6.05775881 6.05775881 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 89.0459976 2.65428996 18.1849995 0 6.14424992 0 12.2101746 12.2101746 12.2101746 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 97.4629974 7.9727602 14.0100002 0 4.16334009 0 11.9242344 11.9242344 11.9242344 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 96.7590027 6.39365005 -0.542999983 0 2.06734991 0 8.21009541 8.21009541 8.21009541 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 90.5329971 3.34399009 6.82499981 0 2.24015999 0 8.42305088 8.42305088 8.42305088 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 90.4440002 3.36580992 -0.444000006 0 3.3926301 0 12.4372816 12.4372816 12.4372816 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 92.7910004 5.26444006 14.467 0 5.31233978 0 6.00283051 6.00283051 6.00283051 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 89.3000031 2.76332998 12.1389999 0 4.02553988 0 7.75166225 7.75166225 7.75166225 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 96.9729996 7.64209986 21.9909992 0 1.05013001 0 9.82078743 9.82078743 9.82078743 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 93.2949982 5.69520998 23.1259995 0 4.15899992 0 5.38737345 5.38737345 5.38737345 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 89.0459976 2.65428996 18.1849995 0 6.14424992 0 12.2101746 12.2101746 12.2101746 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 97.9639969 7.81625986 8.33699989 0 0.575900018 0 6.99886703 6.99886703 6.99886703 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 96.7590027 6.39365005 -0.542999983 0 2.06734991 0 8.21009541 8.21009541 8.21009541 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 95.6620026 7.16930008 17.7649994 0 0.779640019 0 8.84533405 8.84533405 8.84533405 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 90.4440002 3.36580992 -0.444000006 0 3.3926301 0 12.4372816 12.4372816 12.4372816 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 93.6959991 5.74644995 9.73400021 0 0.673370004 0 9.96037483 9.96037483 9.96037483 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 89.3000031 2.76332998 12.1389999 0 4.02553988 0 7.75166225 7.75166225 7.75166225 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 58.4379997 1.10959995 34.7070007 0 5.71027994 0 6.56158495 6.56158495 6.56158495 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 93.2949982 5.69520998 23.1259995 0 4.15899992 0 5.38737345 5.38737345 5.38737345 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 71.4749985 2.65790009 34.9819984 0 1.03261995 0 6.03378439 6.03378439 6.03378439 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 97.9639969 7.81625986 8.33699989 0 0.575900018 0 6.99886703 6.99886703 6.99886703 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 64.2979965 1.68130004 34.2050018 0 4.38386011 0 12.8227873 12.8227873 12.8227873 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 95.6620026 7.16930008 17.7649994 0 0.779640019 0 8.84533405 8.84533405 8.84533405 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 55.0519981 0.864300013 35.7290001 0 5.0910902 0 4.90670204 4.90670204 4.90670204 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 93.6959991 5.74644995 9.73400021 0 0.673370004 0 9.96037483 9.96037483 9.96037483 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 67.7659988 2.19989991 35.348999 0 5.88146019 0 4.87301159 4.87301159 4.87301159 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 58.4379997 1.10959995 34.7070007 0 5.71027994 0 6.56158495 6.56158495 6.56158495 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 69.0999985 1.98210001 31.5820007 0 0.0432399996 0 5.12572765 5.12572765 5.12572765 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 71.4749985 2.65790009 34.9819984 0 1.03261995 0 6.03378439 6.03378439 6.03378439 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 74.9789963 3.29110003 36.6500015 0 5.95381021 0 5.87819004 5.87819004 5.87819004 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 64.2979965 1.68130004 34.2050018 0 4.38386011 0 12.8227873 12.8227873 12.8227873 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 31 0.232910007 5.80000019 0 4.20690012 0 5.19700003 5.19700003 5.19700003 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 55.0519981 0.864300013 35.7290001 0 5.0910902 0 4.90670204 4.90670204 4.90670204 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 35 0.0695800036 4.19999981 0 0.721449971 0 5.71799994 5.71799994 5.71799994 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 67.7659988 2.19989991 35.348999 0 5.88146019 0 4.87301159 4.87301159 4.87301159 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 38 0.0193499997 3.79999995 0 3.26198006 0 5.62300014 5.62300014 5.62300014 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 69.0999985 1.98210001 31.5820007 0 0.0432399996 0 5.12572765 5.12572765 5.12572765 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 42 -0.0341899991 4.30000019 0 2.17698002 0 5.92600012 5.92600012 5.92600012 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 74.9789963 3.29110003 36.6500015 0 5.95381021 0 5.87819004 5.87819004 5.87819004 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 46 -0.0749000013 4 0 5.16935015 0 5.67700005 5.67700005 5.67700005 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 31 0.232910007 5.80000019 0 4.20690012 0 5.19700003 5.19700003 5.19700003 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 49 -0.0688000023 4.30000019 0 1.60292995 0 6.13500023 6.13500023 6.13500023 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 35 0.0695800036 4.19999981 0 0.721449971 0 5.71799994 5.71799994 5.71799994 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 53 -0.0137099996 3.20000005 0 2.35647011 0 6.42500019 6.42500019 6.42500019 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 38 0.0193499997 3.79999995 0 3.26198006 0 5.62300014 5.62300014 5.62300014 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 57 -0.00389999989 3.70000005 0 0.194519997 0 5.56500006 5.56500006 5.56500006 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 42 -0.0341899991 4.30000019 0 2.17698002 0 5.92600012 5.92600012 5.92600012 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 61 -0.0110400002 3.20000005 0 0.578859985 0 5.44700003 5.44700003 5.44700003 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 46 -0.0749000013 4 0 5.16935015 0 5.67700005 5.67700005 5.67700005 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 65 -0.0377300009 1.29999995 0 0.0869100019 0 6.88500023 6.88500023 6.88500023 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 49 -0.0688000023 4.30000019 0 1.60292995 0 6.13500023 6.13500023 6.13500023 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 69 -0.0247099996 0.200000003 0 2.41865993 0 6.32200003 6.32200003 6.32200003 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 53 -0.0137099996 3.20000005 0 2.35647011 0 6.42500019 6.42500019 6.42500019 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 36 0.125 18 0 5.10230017 0 6.90100002 6.90100002 6.90100002 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 57 -0.00389999989 3.70000005 0 0.194519997 0 5.56500006 5.56500006 5.56500006 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 40 0.165260002 18.6000004 0 5.97403002 0 5.98699999 5.98699999 5.98699999 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 61 -0.0110400002 3.20000005 0 0.578859985 0 5.44700003 5.44700003 5.44700003 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 43 0.185340002 18.2000008 0 1.41200995 0 6.8670001 6.8670001 6.8670001 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 65 -0.0377300009 1.29999995 0 0.0869100019 0 6.88500023 6.88500023 6.88500023 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 47 0.261099994 20.2000008 0 0.390359998 0 6.21899986 6.21899986 6.21899986 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 69 -0.0247099996 0.200000003 0 2.41865993 0 6.32200003 6.32200003 6.32200003 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 50 0.342729986 21.7999992 0 1.02923 0 6.4380002 6.4380002 6.4380002 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 36 0.125 18 0 5.10230017 0 6.90100002 6.90100002 6.90100002 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 54 0.402700007 22.2000008 0 4.25347996 0 5.81099987 5.81099987 5.81099987 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 40 0.165260002 18.6000004 0 5.97403002 0 5.98699999 5.98699999 5.98699999 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 58 0.322299987 22 0 0.258080006 0 5.22399998 5.22399998 5.22399998 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 43 0.185340002 18.2000008 0 1.41200995 0 6.8670001 6.8670001 6.8670001 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 62 0.386500001 22.7999992 0 6.03592014 0 5.39400005 5.39400005 5.39400005 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 47 0.261099994 20.2000008 0 0.390359998 0 6.21899986 6.21899986 6.21899986 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 66 0.829389989 24.7000008 0 1.95454001 0 5.65199995 5.65199995 5.65199995 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 50 0.342729986 21.7999992 0 1.02923 0 6.4380002 6.4380002 6.4380002 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 78 1.02453995 21.1000004 0 0.196529999 0 6.76200008 6.76200008 6.76200008 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 54 0.402700007 22.2000008 0 4.25347996 0 5.81099987 5.81099987 5.81099987 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 82 1.30027997 22.5 0 0.824999988 0 6.98899984 6.98899984 6.98899984 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 58 0.322299987 22 0 0.258080006 0 5.22399998 5.22399998 5.22399998 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 86 1.62558997 22.6000004 0 0.104220003 0 6.76900005 6.76900005 6.76900005 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 62 0.386500001 22.7999992 0 6.03592014 0 5.39400005 5.39400005 5.39400005 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 90 3.46693993 21.6000004 0 2.11786008 0 5.15399981 5.15399981 5.15399981 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 66 0.829389989 24.7000008 0 1.95454001 0 5.65199995 5.65199995 5.65199995 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 94 6.0792799 20 0 4.72646999 0 6.14499998 6.14499998 6.14499998 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 78 1.02453995 21.1000004 0 0.196529999 0 6.76200008 6.76200008 6.76200008 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 89 2.25575995 1.70000005 0 1.19403005 0 6.85699987 6.85699987 6.85699987 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 82 1.30027997 22.5 0 0.824999988 0 6.98899984 6.98899984 6.98899984 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 94 5.33927011 2.20000005 0 4.35310984 0 5.80600023 5.80600023 5.80600023 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 86 1.62558997 22.6000004 0 0.104220003 0 6.76900005 6.76900005 6.76900005 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 95 6.63950014 12.1999998 0 3.75178003 0 5.58799982 5.58799982 5.58799982 "asset/maps/rural-town/valley-bamboo-a.obj" 2 0
 0
 0 1
-6 90 3.46693993 21.6000004 0 2.11786008 0 5.15399981 5.15399981 5.15399981 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 94 6.11029005 16 0 5.43619013 0 5.49700022 5.49700022 5.49700022 "asset/maps/rural-town/valley-bamboo-b.obj" 2 0
 0
 0 1
-6 94 6.0792799 20 0 4.72646999 0 6.14499998 6.14499998 6.14499998 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 -96.5373993 0.271690011 -52.0600014 0 0.854300022 0 2.51099992 2.51099992 2.51099992 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 89 2.25575995 1.70000005 0 1.19403005 0 6.85699987 6.85699987 6.85699987 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 -84.9259033 -0.806060016 -51.301899 0 0.735650003 0 2.2249999 2.2249999 2.2249999 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 94 5.33927011 2.20000005 0 4.35310984 0 5.80600023 5.80600023 5.80600023 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 -74.6333008 0.327879995 -45.9155006 0 0.499659985 0 1.69799995 1.69799995 1.69799995 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 95 6.63950014 12.1999998 0 3.75178003 0 5.58799982 5.58799982 5.58799982 "asset/maps/rural-town/valley-bamboo-a.obj" 0 0
+6 -68.2108994 -0.847199976 -45.7438011 0 0.807600021 0 1.36600006 1.36600006 1.36600006 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 94 6.11029005 16 0 5.43619013 0 5.49700022 5.49700022 5.49700022 "asset/maps/rural-town/valley-bamboo-b.obj" 0 0
+6 -61.200901 -0.599120021 -43.8195992 0 0.469119996 0 1.64999998 1.64999998 1.64999998 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -96.5373993 0.271690011 -52.0600014 0 0.854300022 0 2.51099992 2.51099992 2.51099992 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -48.4873009 -0.0340900011 -39.5295982 0 0.629540026 0 3.227 3.227 3.227 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -84.9259033 -0.806060016 -51.301899 0 0.735650003 0 2.2249999 2.2249999 2.2249999 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -43.487999 -0.0272599999 -39.276001 0 0.615440011 0 1.546 1.546 1.546 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -74.6333008 0.327879995 -45.9155006 0 0.499659985 0 1.69799995 1.69799995 1.69799995 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -27.3976994 -0.0702000037 -39.3255997 0 0.242880002 0 1.86199999 1.86199999 1.86199999 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -68.2108994 -0.847199976 -45.7438011 0 0.807600021 0 1.36600006 1.36600006 1.36600006 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -21.5275002 -0.216230005 -41.0952988 0 -0.0771699995 0 2.96199989 2.96199989 2.96199989 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -61.200901 -0.599120021 -43.8195992 0 0.469119996 0 1.64999998 1.64999998 1.64999998 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -4.63570023 0.163760006 -43.5886993 0 0.296510011 0 1.70799994 1.70799994 1.70799994 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -48.4873009 -0.0340900011 -39.5295982 0 0.629540026 0 3.227 3.227 3.227 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 3.77830005 -0.471769989 -48.1904984 0 0.36699 0 2.84200001 2.84200001 2.84200001 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -43.487999 -0.0272599999 -39.276001 0 0.615440011 0 1.546 1.546 1.546 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 14.3331003 0.584670007 -48.7436981 0 0.153899997 0 2.00300002 2.00300002 2.00300002 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -27.3976994 -0.0702000037 -39.3255997 0 0.242880002 0 1.86199999 1.86199999 1.86199999 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 23.3701 1.17115998 -48.0299988 0 0.192440003 0 2.37400007 2.37400007 2.37400007 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -21.5275002 -0.216230005 -41.0952988 0 -0.0771699995 0 2.96199989 2.96199989 2.96199989 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 30.2712994 -1.14277995 -51.0470009 0 0.283609986 0 2.99699998 2.99699998 2.99699998 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -4.63570023 0.163760006 -43.5886993 0 0.296510011 0 1.70799994 1.70799994 1.70799994 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 49.7466011 0.58920002 -46.4662018 0 0.576520026 0 2.18400002 2.18400002 2.18400002 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 3.77830005 -0.471769989 -48.1904984 0 0.36699 0 2.84200001 2.84200001 2.84200001 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 54.0763016 0.0723500028 -46.9715996 0 0.309810013 0 2.69099998 2.69099998 2.69099998 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 14.3331003 0.584670007 -48.7436981 0 0.153899997 0 2.00300002 2.00300002 2.00300002 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 61.8652992 0.64872998 -44.2109985 0 0.473690003 0 3.10700011 3.10700011 3.10700011 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 23.3701 1.17115998 -48.0299988 0 0.192440003 0 2.37400007 2.37400007 2.37400007 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 67.7426987 0.369480014 -43.4686012 0 0.632929981 0 1.48300004 1.48300004 1.48300004 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 30.2712994 -1.14277995 -51.0470009 0 0.283609986 0 2.99699998 2.99699998 2.99699998 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 76.3759995 0.613269985 -39.6931992 0 0.462680012 0 3.03200006 3.03200006 3.03200006 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 49.7466011 0.58920002 -46.4662018 0 0.576520026 0 2.18400002 2.18400002 2.18400002 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 92.4492035 1.72311997 -42.4238014 0 -0.248879999 0 2.3440001 2.3440001 2.3440001 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 54.0763016 0.0723500028 -46.9715996 0 0.309810013 0 2.69099998 2.69099998 2.69099998 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 102.933701 -1.66217995 -52.4529991 0 -0.311639994 0 2.69400001 2.69400001 2.69400001 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 61.8652992 0.64872998 -44.2109985 0 0.473690003 0 3.10700011 3.10700011 3.10700011 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -91.7690964 -0.437460005 -69.5437012 0 0.488779992 0 1.57099998 1.57099998 1.57099998 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 67.7426987 0.369480014 -43.4686012 0 0.632929981 0 1.48300004 1.48300004 1.48300004 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -79.8600006 -0.569580019 -65.9374008 0 0.269080013 0 2.6960001 2.6960001 2.6960001 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 76.3759995 0.613269985 -39.6931992 0 0.462680012 0 3.03200006 3.03200006 3.03200006 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -74.376503 0.427760005 -66.0896988 0 0.845499992 0 1.68499994 1.68499994 1.68499994 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 92.4492035 1.72311997 -42.4238014 0 -0.248879999 0 2.3440001 2.3440001 2.3440001 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -63.3544006 0.859929979 -63.088501 0 0.580860019 0 1.58500004 1.58500004 1.58500004 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 102.933701 -1.66217995 -52.4529991 0 -0.311639994 0 2.69400001 2.69400001 2.69400001 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -52.7196007 -0.0412600003 -58.7042007 0 0.604860008 0 1.82599998 1.82599998 1.82599998 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -91.7690964 -0.437460005 -69.5437012 0 0.488779992 0 1.57099998 1.57099998 1.57099998 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -48.6389999 -0.746330023 -57.3902016 0 0.30934 0 2.11599994 2.11599994 2.11599994 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -79.8600006 -0.569580019 -65.9374008 0 0.269080013 0 2.6960001 2.6960001 2.6960001 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -40.6010017 -0.541849971 -57.8073997 0 0.541710019 0 2.82200003 2.82200003 2.82200003 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -74.376503 0.427760005 -66.0896988 0 0.845499992 0 1.68499994 1.68499994 1.68499994 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -28.3390999 -0.372249991 -58.2701988 0 0.167809993 0 1.74699998 1.74699998 1.74699998 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -63.3544006 0.859929979 -63.088501 0 0.580860019 0 1.58500004 1.58500004 1.58500004 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -13.1521997 0.556729972 -61.4476013 0 0.35789001 0 2.23699999 2.23699999 2.23699999 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -52.7196007 -0.0412600003 -58.7042007 0 0.604860008 0 1.82599998 1.82599998 1.82599998 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -4.95779991 0.0960299969 -62.5573997 0 -0.00479000015 0 2.1960001 2.1960001 2.1960001 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -48.6389999 -0.746330023 -57.3902016 0 0.30934 0 2.11599994 2.11599994 2.11599994 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 11.6455002 0.625469983 -67.9272003 0 0.0180699993 0 2.38400006 2.38400006 2.38400006 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -40.6010017 -0.541849971 -57.8073997 0 0.541710019 0 2.82200003 2.82200003 2.82200003 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 23.6833 -0.109569997 -67.2962036 0 -0.00749000022 0 3.15199995 3.15199995 3.15199995 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -28.3390999 -0.372249991 -58.2701988 0 0.167809993 0 1.74699998 1.74699998 1.74699998 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 30.7399998 -0.690439999 -65.957901 0 0.303620011 0 1.41799998 1.41799998 1.41799998 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -13.1521997 0.556729972 -61.4476013 0 0.35789001 0 2.23699999 2.23699999 2.23699999 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 48.9486008 -0.0215600003 -65.828598 0 0.340799987 0 1.68200004 1.68200004 1.68200004 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 -4.95779991 0.0960299969 -62.5573997 0 -0.00479000015 0 2.1960001 2.1960001 2.1960001 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 56.2823982 0.610499978 -65.6595001 0 0.404659986 0 2.29299998 2.29299998 2.29299998 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 11.6455002 0.625469983 -67.9272003 0 0.0180699993 0 2.38400006 2.38400006 2.38400006 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 64.8201981 -0.619690001 -61.5797005 0 0.531979978 0 2.6170001 2.6170001 2.6170001 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 23.6833 -0.109569997 -67.2962036 0 -0.00749000022 0 3.15199995 3.15199995 3.15199995 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 74.9227982 -0.854139984 -58.3437996 0 0.764779985 0 1.76300001 1.76300001 1.76300001 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 30.7399998 -0.690439999 -65.957901 0 0.303620011 0 1.41799998 1.41799998 1.41799998 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 80.3862 0.570349991 -58.7481995 0 0.843859971 0 2.24300003 2.24300003 2.24300003 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 48.9486008 -0.0215600003 -65.828598 0 0.340799987 0 1.68200004 1.68200004 1.68200004 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 85.3537979 -0.424910009 -58.8226013 0 -0.233019993 0 1.84599996 1.84599996 1.84599996 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 56.2823982 0.610499978 -65.6595001 0 0.404659986 0 2.29299998 2.29299998 2.29299998 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 87.2562027 -0.804709971 -58.8450012 0 -0.332199991 0 1.93799996 1.93799996 1.93799996 "asset/maps/rural-town/valley-river-rocks.obj" 2 0
 0
 0 1
-6 64.8201981 -0.619690001 -61.5797005 0 0.531979978 0 2.6170001 2.6170001 2.6170001 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -80.8813019 -0.612959981 -50.3746986 0 -0.266250014 0 5.0999999 5.0999999 5.0999999 "asset/maps/rural-town/valley-gravel-bar.obj" 2 0
 0
 0 1
-6 74.9227982 -0.854139984 -58.3437996 0 0.764779985 0 1.76300001 1.76300001 1.76300001 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -55.9143982 -1.35095 -43.4430008 0 -0.273009986 0 5.3499999 5.3499999 5.3499999 "asset/maps/rural-town/valley-gravel-bar.obj" 2 0
 0
 0 1
-6 80.3862 0.570349991 -58.7481995 0 0.843859971 0 2.24300003 2.24300003 2.24300003 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -39.6575012 -1.18827999 -56.5727997 0 -0.04758 0 5.5 5.5 5.5 "asset/maps/rural-town/valley-gravel-bar.obj" 2 0
 0
 0 1
-6 85.3537979 -0.424910009 -58.8226013 0 -0.233019993 0 1.84599996 1.84599996 1.84599996 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 -10.2729998 -0.976610005 -45.0443001 0 0.235540003 0 4.80000019 4.80000019 4.80000019 "asset/maps/rural-town/valley-gravel-bar.obj" 2 0
 0
 0 1
-6 87.2562027 -0.804709971 -58.8450012 0 -0.332199991 0 1.93799996 1.93799996 1.93799996 "asset/maps/rural-town/valley-river-rocks.obj" 0 0
+6 14.7341003 -0.909680009 -65.5523987 0 0.0357000008 0 6.30000019 6.30000019 6.30000019 "asset/maps/rural-town/valley-gravel-bar.obj" 2 0
 0
 0 1
-6 -80.8813019 -0.612959981 -50.3746986 0 -0.266250014 0 5.0999999 5.0999999 5.0999999 "asset/maps/rural-town/valley-gravel-bar.obj" 0 0
+6 29.2605 -1.23257005 -51.3117981 0 0.0357000008 0 4.61999989 4.61999989 4.61999989 "asset/maps/rural-town/valley-gravel-bar.obj" 2 0
 0
 0 1
-6 -55.9143982 -1.35095 -43.4430008 0 -0.273009986 0 5.3499999 5.3499999 5.3499999 "asset/maps/rural-town/valley-gravel-bar.obj" 0 0
+6 56.6077003 -1.23276997 -62.5054016 0 -0.226799995 0 5.9000001 5.9000001 5.9000001 "asset/maps/rural-town/valley-gravel-bar.obj" 2 0
 0
 0 1
-6 -39.6575012 -1.18827999 -56.5727997 0 -0.04758 0 5.5 5.5 5.5 "asset/maps/rural-town/valley-gravel-bar.obj" 0 0
+6 67.0727005 -0.334740013 -44.972599 0 -0.260600001 0 6.0999999 6.0999999 6.0999999 "asset/maps/rural-town/valley-gravel-bar.obj" 2 0
 0
 0 1
-6 -10.2729998 -0.976610005 -45.0443001 0 0.235540003 0 4.80000019 4.80000019 4.80000019 "asset/maps/rural-town/valley-gravel-bar.obj" 0 0
+6 88.5802002 -0.847970009 -43.7226982 0 0.348769993 0 5.80000019 5.80000019 5.80000019 "asset/maps/rural-town/valley-gravel-bar.obj" 2 0
 0
 0 1
-6 14.7341003 -0.909680009 -65.5523987 0 0.0357000008 0 6.30000019 6.30000019 6.30000019 "asset/maps/rural-town/valley-gravel-bar.obj" 0 0
+6 34.3212013 -0.512780011 -49.7914009 0 0.0357000008 0 5 5 5 "asset/maps/rural-town/valley-stone-revetment.obj" 2 0
 0
 0 1
-6 29.2605 -1.23257005 -51.3117981 0 0.0357000008 0 4.61999989 4.61999989 4.61999989 "asset/maps/rural-town/valley-gravel-bar.obj" 0 0
+6 45.830101 -0.34604001 -47.7509995 0 -0.226799995 0 5 5 5 "asset/maps/rural-town/valley-stone-revetment.obj" 2 0
 0
 0 1
-6 56.6077003 -1.23276997 -62.5054016 0 -0.226799995 0 5.9000001 5.9000001 5.9000001 "asset/maps/rural-town/valley-gravel-bar.obj" 0 0
+6 50.830101 0.226439998 -46.5970993 0 -0.226799995 0 5 5 5 "asset/maps/rural-town/valley-stone-revetment.obj" 2 0
 0
 0 1
-6 67.0727005 -0.334740013 -44.972599 0 -0.260600001 0 6.0999999 6.0999999 6.0999999 "asset/maps/rural-town/valley-gravel-bar.obj" 0 0
+6 55.830101 0.106919996 -45.4432983 0 -0.226799995 0 5 5 5 "asset/maps/rural-town/valley-stone-revetment.obj" 2 0
 0
 0 1
-6 88.5802002 -0.847970009 -43.7226982 0 0.348769993 0 5.80000019 5.80000019 5.80000019 "asset/maps/rural-town/valley-gravel-bar.obj" 0 0
+6 -8.89999962 -0.0500000007 73.4000015 0 0.159999996 0 1.79999995 1.79999995 1.79999995 "asset/maps/rural-town/valley-vending-machine.obj" 2 0
 0
 0 1
-6 34.3212013 -0.512780011 -49.7914009 0 0.0357000008 0 5 5 5 "asset/maps/rural-town/valley-stone-revetment.obj" 0 0
+6 18.7999992 0.651180029 41.2000008 0 0.379999995 0 1.86000001 1.86000001 1.86000001 "asset/maps/rural-town/valley-vending-machine.obj" 2 0
 0
 0 1
-6 45.830101 -0.34604001 -47.7509995 0 -0.226799995 0 5 5 5 "asset/maps/rural-town/valley-stone-revetment.obj" 0 0
+6 -56 0.0864999965 49 0 0 0 1.65999997 1.65999997 1.65999997 "asset/maps/rural-town/valley-vending-machine.obj" 2 0
 0
 0 1
-6 50.830101 0.226439998 -46.5970993 0 -0.226799995 0 5 5 5 "asset/maps/rural-town/valley-stone-revetment.obj" 0 0
+6 1.20000005 0.0716999993 72.5999985 0 0.150000006 0 2.17000008 2.17000008 2.17000008 "asset/maps/rural-town/valley-wayfinding-board.obj" 2 0
 0
 0 1
-6 55.830101 0.106919996 -45.4432983 0 -0.226799995 0 5 5 5 "asset/maps/rural-town/valley-stone-revetment.obj" 0 0
+6 -16.5 0.386729985 43.5 0 0.400000006 0 1.96000004 1.96000004 1.96000004 "asset/maps/rural-town/valley-wayfinding-board.obj" 2 0
 0
 0 1
-6 -8.89999962 -0.0500000007 73.4000015 0 0.159999996 0 1.79999995 1.79999995 1.79999995 "asset/maps/rural-town/valley-vending-machine.obj" 0 0
+6 27.2999992 0.755919993 11 0 -1.54999995 0 1.75 1.75 1.75 "asset/maps/rural-town/valley-wayfinding-board.obj" 2 0
 0
 0 1
-6 18.7999992 0.651180029 41.2000008 0 0.379999995 0 1.86000001 1.86000001 1.86000001 "asset/maps/rural-town/valley-vending-machine.obj" 0 0
+6 50.5999985 0.782190025 -42.0999985 0 0.519999981 0 1.94000006 1.94000006 1.94000006 "asset/maps/rural-town/valley-wayfinding-board.obj" 2 0
 0
 0 1
-6 -56 0.0864999965 49 0 0 0 1.65999997 1.65999997 1.65999997 "asset/maps/rural-town/valley-vending-machine.obj" 0 0
+6 3.29999995 1.56245995 48.5999985 0 0.649999976 0 2.68000007 2.68000007 2.68000007 "asset/maps/rural-town/valley-road-mirror.obj" 2 0
 0
 0 1
-6 1.20000005 0.0716999993 72.5999985 0 0.150000006 0 2.17000008 2.17000008 2.17000008 "asset/maps/rural-town/valley-wayfinding-board.obj" 0 0
+6 0.200000003 0.83732003 31.7999992 0 1.20000005 0 2.44000006 2.44000006 2.44000006 "asset/maps/rural-town/valley-road-mirror.obj" 2 0
 0
 0 1
-6 -16.5 0.386729985 43.5 0 0.400000006 0 1.96000004 1.96000004 1.96000004 "asset/maps/rural-town/valley-wayfinding-board.obj" 0 0
+6 12.5 3.31239009 5.4000001 0 2.54999995 0 2.6400001 2.6400001 2.6400001 "asset/maps/rural-town/valley-road-mirror.obj" 2 0
 0
 0 1
-6 27.2999992 0.755919993 11 0 -1.54999995 0 1.75 1.75 1.75 "asset/maps/rural-town/valley-wayfinding-board.obj" 0 0
+6 29.1000004 0.537739992 -33 0 1.03999996 0 2.3599999 2.3599999 2.3599999 "asset/maps/rural-town/valley-road-mirror.obj" 2 0
 0
 0 1
-6 50.5999985 0.782190025 -42.0999985 0 0.519999981 0 1.94000006 1.94000006 1.94000006 "asset/maps/rural-town/valley-wayfinding-board.obj" 0 0
+6 26.5 0.637040019 16.3999996 0 -1.48000002 0 0.949999988 0.949999988 0.949999988 "asset/maps/rural-town/valley-jizo-marker.obj" 2 0
 0
 0 1
-6 3.29999995 1.56245995 48.5999985 0 0.649999976 0 2.68000007 2.68000007 2.68000007 "asset/maps/rural-town/valley-road-mirror.obj" 0 0
+6 29.2000008 0.363649994 17.2999992 0 -1.41999996 0 1.14999998 1.14999998 1.14999998 "asset/maps/rural-town/valley-jizo-marker.obj" 2 0
 0
 0 1
-6 0.200000003 0.83732003 31.7999992 0 1.20000005 0 2.44000006 2.44000006 2.44000006 "asset/maps/rural-town/valley-road-mirror.obj" 0 0
+6 34.9000015 0.126980007 6.71999979 0 -1.24000001 0 1.17999995 1.17999995 1.17999995 "asset/maps/rural-town/valley-jizo-marker.obj" 2 0
 0
 0 1
-6 12.5 3.31239009 5.4000001 0 2.54999995 0 2.6400001 2.6400001 2.6400001 "asset/maps/rural-town/valley-road-mirror.obj" 0 0
+6 -14.3000002 0.351960003 36 0 1.47000003 0 0.959999979 0.959999979 0.959999979 "asset/maps/rural-town/valley-jizo-marker.obj" 2 0
 0
 0 1
-6 29.1000004 0.537739992 -33 0 1.03999996 0 2.3599999 2.3599999 2.3599999 "asset/maps/rural-town/valley-road-mirror.obj" 0 0
+6 64.5 -0.0223999992 -33.5 0 0.150000006 0 1.17999995 1.17999995 1.17999995 "asset/maps/rural-town/valley-jizo-marker.obj" 2 0
 0
 0 1
-6 26.5 0.637040019 16.3999996 0 -1.48000002 0 0.949999988 0.949999988 0.949999988 "asset/maps/rural-town/valley-jizo-marker.obj" 0 0
+6 -62.5999985 -0.0407399982 -21.75 0 0 0 2.22000003 2.22000003 2.22000003 "asset/maps/rural-town/valley-irrigation-gate.obj" 2 0
 0
 0 1
-6 29.2000008 0.363649994 17.2999992 0 -1.41999996 0 1.14999998 1.14999998 1.14999998 "asset/maps/rural-town/valley-jizo-marker.obj" 0 0
+6 -38.5 0.194949999 25.2000008 0 1.57000005 0 2.25999999 2.25999999 2.25999999 "asset/maps/rural-town/valley-irrigation-gate.obj" 2 0
 0
 0 1
-6 34.9000015 0.126980007 6.71999979 0 -1.24000001 0 1.17999995 1.17999995 1.17999995 "asset/maps/rural-town/valley-jizo-marker.obj" 0 0
+6 -88.25 -0.0420400016 32.5999985 0 1.52999997 0 2.1500001 2.1500001 2.1500001 "asset/maps/rural-town/valley-irrigation-gate.obj" 2 0
 0
 0 1
-6 -14.3000002 0.351960003 36 0 1.47000003 0 0.959999979 0.959999979 0.959999979 "asset/maps/rural-town/valley-jizo-marker.obj" 0 0
+6 -66.0999985 1.01739001 -42.4599991 0 0.300000012 0 2.21000004 2.21000004 2.21000004 "asset/maps/rural-town/valley-irrigation-gate.obj" 2 0
 0
 0 1
-6 64.5 -0.0223999992 -33.5 0 0.150000006 0 1.17999995 1.17999995 1.17999995 "asset/maps/rural-town/valley-jizo-marker.obj" 0 0
+6 29.3999996 0.300599992 -39.5 0 0.699999988 0 5.11999989 5.11999989 5.11999989 "asset/maps/rural-town/valley-road-guardrail.obj" 2 0
 0
 0 1
-6 -62.5999985 -0.0407399982 -21.75 0 0 0 2.22000003 2.22000003 2.22000003 "asset/maps/rural-town/valley-irrigation-gate.obj" 0 0
+6 33.4000015 0.365770012 -43.0999985 0 0.649999976 0 5.11999989 5.11999989 5.11999989 "asset/maps/rural-town/valley-road-guardrail.obj" 2 0
 0
 0 1
-6 -38.5 0.194949999 25.2000008 0 1.57000005 0 2.25999999 2.25999999 2.25999999 "asset/maps/rural-town/valley-irrigation-gate.obj" 0 0
+6 37.5 0.0211699996 -47.2999992 0 0.75 0 4.0999999 4.0999999 4.0999999 "asset/maps/rural-town/valley-road-guardrail.obj" 2 0
 0
 0 1
-6 -88.25 -0.0420400016 32.5999985 0 1.52999997 0 2.1500001 2.1500001 2.1500001 "asset/maps/rural-town/valley-irrigation-gate.obj" 0 0
+6 44.5999985 0.0899100006 -46.7000008 0 -0.379999995 0 4.9000001 4.9000001 4.9000001 "asset/maps/rural-town/valley-road-guardrail.obj" 2 0
 0
 0 1
-6 -66.0999985 1.01739001 -42.4599991 0 0.300000012 0 2.21000004 2.21000004 2.21000004 "asset/maps/rural-town/valley-irrigation-gate.obj" 0 0
+6 53.2999992 0.18919 -47.1500015 0 -0.289999992 0 4.6500001 4.6500001 4.6500001 "asset/maps/rural-town/valley-road-guardrail.obj" 2 0
 0
 0 1
-6 29.3999996 0.300599992 -39.5 0 0.699999988 0 5.11999989 5.11999989 5.11999989 "asset/maps/rural-town/valley-road-guardrail.obj" 0 0
+6 43.7000008 0.15399 -71.1999969 0 1.57000005 0 5.11999989 5.11999989 5.11999989 "asset/maps/rural-town/valley-road-guardrail.obj" 2 0
 0
 0 1
-6 33.4000015 0.365770012 -43.0999985 0 0.649999976 0 5.11999989 5.11999989 5.11999989 "asset/maps/rural-town/valley-road-guardrail.obj" 0 0
+6 0 -10.8758802 0 0 0 0 554 554 554 "asset/maps/rural-town/valley-mountain-ring.glb" 2 0
 0
 0 1
-6 37.5 0.0211699996 -47.2999992 0 0.75 0 4.0999999 4.0999999 4.0999999 "asset/maps/rural-town/valley-road-guardrail.obj" 0 0
+6 -87.6252975 6.29297018 142.528198 0 0 0 179.006241 179.006241 179.006241 "asset/maps/rural-town/valley-hillside-woods-1.glb" 2 0
 0
 0 1
-6 44.5999985 0.0899100006 -46.7000008 0 -0.379999995 0 4.9000001 4.9000001 4.9000001 "asset/maps/rural-town/valley-road-guardrail.obj" 0 0
+6 81.1938019 6.17953014 141.461395 0 0 0 174.238708 174.238708 174.238708 "asset/maps/rural-town/valley-hillside-woods-2.glb" 2 0
 0
 0 1
-6 53.2999992 0.18919 -47.1500015 0 -0.289999992 0 4.6500001 4.6500001 4.6500001 "asset/maps/rural-town/valley-road-guardrail.obj" 0 0
+6 143.249496 0.513979971 87.0185013 0 0 0 182.470047 182.470047 182.470047 "asset/maps/rural-town/valley-hillside-woods-3.glb" 2 0
 0
 0 1
-6 43.7000008 0.15399 -71.1999969 0 1.57000005 0 5.11999989 5.11999989 5.11999989 "asset/maps/rural-town/valley-road-guardrail.obj" 0 0
+6 141.978394 2.40949988 -82.2198029 0 0 0 177.052887 177.052887 177.052887 "asset/maps/rural-town/valley-hillside-woods-4.glb" 2 0
 0
 0 1
-6 0 -10.8758802 0 0 0 0 554 554 554 "asset/maps/rural-town/valley-mountain-ring.glb" 0 0
+6 86.2144012 8.2795496 -142.275696 0 0 0 178.477173 178.477173 178.477173 "asset/maps/rural-town/valley-hillside-woods-5.glb" 2 0
 0
 0 1
-6 -87.6252975 6.29297018 142.528198 0 0 0 179.006241 179.006241 179.006241 "asset/maps/rural-town/valley-hillside-woods-1.glb" 0 0
+6 -77.0634003 5.01554012 -142.036102 0 0 0 161.746353 161.746353 161.746353 "asset/maps/rural-town/valley-hillside-woods-6.glb" 2 0
 0
 0 1
-6 81.1938019 6.17953014 141.461395 0 0 0 174.238708 174.238708 174.238708 "asset/maps/rural-town/valley-hillside-woods-2.glb" 0 0
+6 -142.352097 0.183599994 -85.3200989 0 0 0 176.550049 176.550049 176.550049 "asset/maps/rural-town/valley-hillside-woods-7.glb" 2 0
 0
 0 1
-6 143.249496 0.513979971 87.0185013 0 0 0 182.470047 182.470047 182.470047 "asset/maps/rural-town/valley-hillside-woods-3.glb" 0 0
+6 -142.042603 2.91037989 83.9812012 0 0 0 180.411896 180.411896 180.411896 "asset/maps/rural-town/valley-hillside-woods-8.glb" 2 0
 0
 0 1
-6 141.978394 2.40949988 -82.2198029 0 0 0 177.052887 177.052887 177.052887 "asset/maps/rural-town/valley-hillside-woods-4.glb" 0 0
+6 -87.9750977 6.29733992 93.1837997 0 0.826110005 0 10.0039997 10.0039997 10.0039997 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 86.2144012 8.2795496 -142.275696 0 0 0 178.477173 178.477173 178.477173 "asset/maps/rural-town/valley-hillside-woods-5.glb" 0 0
+6 -70.8261032 7.84860992 95.7240982 0 3.98715997 0 11.2150002 11.2150002 11.2150002 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -77.0634003 5.01554012 -142.036102 0 0 0 161.746353 161.746353 161.746353 "asset/maps/rural-town/valley-hillside-woods-6.glb" 0 0
+6 -55.2961998 6.98332977 94.1748962 0 6.09113979 0 9.94099998 9.94099998 9.94099998 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -142.352097 0.183599994 -85.3200989 0 0 0 176.550049 176.550049 176.550049 "asset/maps/rural-town/valley-hillside-woods-7.glb" 0 0
+6 -42.5909996 3.90842009 93.9302979 0 1.43236005 0 10.3500004 10.3500004 10.3500004 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -142.042603 2.91037989 83.9812012 0 0 0 180.411896 180.411896 180.411896 "asset/maps/rural-town/valley-hillside-woods-8.glb" 0 0
+6 -21.0340004 6.81925011 96.0979004 0 0.214070007 0 8.28999996 8.28999996 8.28999996 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -87.9750977 6.29733992 93.1837997 0 0.826110005 0 10.0039997 10.0039997 10.0039997 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -9.69369984 5.93608999 94.4934998 0 5.78688002 0 10.0979996 10.0979996 10.0979996 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -70.8261032 7.84860992 95.7240982 0 3.98715997 0 11.2150002 11.2150002 11.2150002 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 26.8237991 4.06747007 94.4667969 0 5.73643017 0 9.06000042 9.06000042 9.06000042 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -55.2961998 6.98332977 94.1748962 0 6.09113979 0 9.94099998 9.94099998 9.94099998 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 42.0149994 7.7168498 96.8172989 0 0.668479979 0 7.50699997 7.50699997 7.50699997 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -42.5909996 3.90842009 93.9302979 0 1.43236005 0 10.3500004 10.3500004 10.3500004 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 56.8931999 8.97393036 93.4236984 0 2.38499999 0 11.3170004 11.3170004 11.3170004 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -21.0340004 6.81925011 96.0979004 0 0.214070007 0 8.28999996 8.28999996 8.28999996 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 69.0596008 11.8950596 95.3733978 0 4.40557003 0 10.7770004 10.7770004 10.7770004 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -9.69369984 5.93608999 94.4934998 0 5.78688002 0 10.0979996 10.0979996 10.0979996 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 85.4138031 6.80232 96.4803009 0 3.74915004 0 6.93300009 6.93300009 6.93300009 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 26.8237991 4.06747007 94.4667969 0 5.73643017 0 9.06000042 9.06000042 9.06000042 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 95.509903 7.84469986 -86.739502 0 4.10509014 0 10.7469997 10.7469997 10.7469997 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 42.0149994 7.7168498 96.8172989 0 0.668479979 0 7.50699997 7.50699997 7.50699997 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 94.9540024 2.20609999 -76.2043991 0 0.611940026 0 8.89599991 8.89599991 8.89599991 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 56.8931999 8.97393036 93.4236984 0 2.38499999 0 11.3170004 11.3170004 11.3170004 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 94.5960999 11.7490797 -30.9190998 0 3.59954 0 6.90600014 6.90600014 6.90600014 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 69.0596008 11.8950596 95.3733978 0 4.40557003 0 10.7770004 10.7770004 10.7770004 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 95.2996979 10.1997004 -22.4337997 0 3.11206007 0 9.69499969 9.69499969 9.69499969 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 85.4138031 6.80232 96.4803009 0 3.74915004 0 6.93300009 6.93300009 6.93300009 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 96.870697 5.59525013 -7.96269989 0 6.20034981 0 11.7950001 11.7950001 11.7950001 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 95.509903 7.84469986 -86.739502 0 4.10509014 0 10.7469997 10.7469997 10.7469997 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 93.1168976 5.13120985 8.91399956 0 4.38795996 0 9.50199986 9.50199986 9.50199986 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 94.9540024 2.20609999 -76.2043991 0 0.611940026 0 8.89599991 8.89599991 8.89599991 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 96.7720032 7.50008011 19.5856991 0 1.55665004 0 9.29199982 9.29199982 9.29199982 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 94.5960999 11.7490797 -30.9190998 0 3.59954 0 6.90600014 6.90600014 6.90600014 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 97.9757004 6.9374299 32.3769989 0 4.60651016 0 7.5999999 7.5999999 7.5999999 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 95.2996979 10.1997004 -22.4337997 0 3.11206007 0 9.69499969 9.69499969 9.69499969 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 97.1779022 5.54106998 47.1050987 0 2.78874993 0 7.93900013 7.93900013 7.93900013 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 96.870697 5.59525013 -7.96269989 0 6.20034981 0 11.7950001 11.7950001 11.7950001 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 97.2042007 7.93580008 73.384697 0 4.12002993 0 10.8870001 10.8870001 10.8870001 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 93.1168976 5.13120985 8.91399956 0 4.38795996 0 9.50199986 9.50199986 9.50199986 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 96.483902 7.55965996 85.8151016 0 4.72581005 0 10.6490002 10.6490002 10.6490002 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 96.7720032 7.50008011 19.5856991 0 1.55665004 0 9.29199982 9.29199982 9.29199982 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -86.3813019 8.69841957 -97.6053009 0 0.146029994 0 10.6389999 10.6389999 10.6389999 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 97.9757004 6.9374299 32.3769989 0 4.60651016 0 7.5999999 7.5999999 7.5999999 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -73.4116974 10.1538401 -94.4135971 0 1.37706995 0 7.74900007 7.74900007 7.74900007 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 97.1779022 5.54106998 47.1050987 0 2.78874993 0 7.93900013 7.93900013 7.93900013 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -65.7638016 10.8108196 -96.8248978 0 2.27686 0 10.5489998 10.5489998 10.5489998 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 97.2042007 7.93580008 73.384697 0 4.12002993 0 10.8870001 10.8870001 10.8870001 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -50.1855011 10.7197599 -98.236702 0 1.58503997 0 12.0620003 12.0620003 12.0620003 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 96.483902 7.55965996 85.8151016 0 4.72581005 0 10.6490002 10.6490002 10.6490002 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -40.6938019 5.88492012 -94.5391006 0 5.52062988 0 11.3839998 11.3839998 11.3839998 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -86.3813019 8.69841957 -97.6053009 0 0.146029994 0 10.6389999 10.6389999 10.6389999 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -23.2490005 6.71611977 -94.0607986 0 0.850160003 0 11.0970001 11.0970001 11.0970001 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -73.4116974 10.1538401 -94.4135971 0 1.37706995 0 7.74900007 7.74900007 7.74900007 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -12.1960001 7.7374301 -96.9345016 0 2.92944002 0 8.4090004 8.4090004 8.4090004 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -65.7638016 10.8108196 -96.8248978 0 2.27686 0 10.5489998 10.5489998 10.5489998 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -0.504999995 8.01342964 -93.9156036 0 2.19209003 0 10.5550003 10.5550003 10.5550003 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -50.1855011 10.7197599 -98.236702 0 1.58503997 0 12.0620003 12.0620003 12.0620003 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 13.6585999 8.50524044 -98.2401962 0 4.64793015 0 11.21 11.21 11.21 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -40.6938019 5.88492012 -94.5391006 0 5.52062988 0 11.3839998 11.3839998 11.3839998 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 25.0018005 4.40618992 -95.8537979 0 5.56444979 0 11.6300001 11.6300001 11.6300001 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -23.2490005 6.71611977 -94.0607986 0 0.850160003 0 11.0970001 11.0970001 11.0970001 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 38.2803993 6.66560984 -97.6984024 0 0.834299982 0 9.27900028 9.27900028 9.27900028 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -12.1960001 7.7374301 -96.9345016 0 2.92944002 0 8.4090004 8.4090004 8.4090004 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 52.5499992 6.66387987 -95.6899033 0 3.9421401 0 6.86800003 6.86800003 6.86800003 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -0.504999995 8.01342964 -93.9156036 0 2.19209003 0 10.5550003 10.5550003 10.5550003 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 63.9636002 11.0222797 -97.9712982 0 0.333799988 0 12.1429996 12.1429996 12.1429996 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 13.6585999 8.50524044 -98.2401962 0 4.64793015 0 11.21 11.21 11.21 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 74.0811005 9.4026804 -96.3761978 0 4.92102003 0 11.3699999 11.3699999 11.3699999 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 25.0018005 4.40618992 -95.8537979 0 5.56444979 0 11.6300001 11.6300001 11.6300001 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 86.1632004 6.80383015 -95.7861023 0 0.66474998 0 7.23899984 7.23899984 7.23899984 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 38.2803993 6.66560984 -97.6984024 0 0.834299982 0 9.27900028 9.27900028 9.27900028 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -93.4167023 3.57367992 -85.1569977 0 2.4702599 0 11.7440004 11.7440004 11.7440004 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 52.5499992 6.66387987 -95.6899033 0 3.9421401 0 6.86800003 6.86800003 6.86800003 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -97.2174988 1.54630995 -74.7618027 0 2.35709 0 9.14999962 9.14999962 9.14999962 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 63.9636002 11.0222797 -97.9712982 0 0.333799988 0 12.1429996 12.1429996 12.1429996 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -97.8127975 0.445250005 -50.2117004 0 6.05648994 0 10.7580004 10.7580004 10.7580004 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 74.0811005 9.4026804 -96.3761978 0 4.92102003 0 11.3699999 11.3699999 11.3699999 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -97.1647034 5.78188992 -40.8728981 0 2.88298011 0 10.2629995 10.2629995 10.2629995 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 86.1632004 6.80383015 -95.7861023 0 0.66474998 0 7.23899984 7.23899984 7.23899984 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -96.9588013 4.27220011 -30.5359993 0 2.47011995 0 8.40799999 8.40799999 8.40799999 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -93.4167023 3.57367992 -85.1569977 0 2.4702599 0 11.7440004 11.7440004 11.7440004 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -95.3579025 1.86705005 -18.5769997 0 2.45939994 0 10.1590004 10.1590004 10.1590004 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -97.2174988 1.54630995 -74.7618027 0 2.35709 0 9.14999962 9.14999962 9.14999962 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -93.4628983 1.07792997 -4.26399994 0 6.22516012 0 9.90200043 9.90200043 9.90200043 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -97.8127975 0.445250005 -50.2117004 0 6.05648994 0 10.7580004 10.7580004 10.7580004 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -94.1818008 2.58218002 7.96820021 0 1.18935001 0 8.91600037 8.91600037 8.91600037 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -97.1647034 5.78188992 -40.8728981 0 2.88298011 0 10.2629995 10.2629995 10.2629995 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -96.1259995 5.25600004 18.7416 0 2.24838996 0 7.81599998 7.81599998 7.81599998 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -96.9588013 4.27220011 -30.5359993 0 2.47011995 0 8.40799999 8.40799999 8.40799999 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -94.0932999 2.54460001 27.6749992 0 1.84017003 0 12.1850004 12.1850004 12.1850004 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -95.3579025 1.86705005 -18.5769997 0 2.45939994 0 10.1590004 10.1590004 10.1590004 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -93.6465988 1.14096999 40.7605019 0 2.58939004 0 7.04500008 7.04500008 7.04500008 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -93.4628983 1.07792997 -4.26399994 0 6.22516012 0 9.90200043 9.90200043 9.90200043 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -94.6479034 1.27438998 50.3928986 0 2.31935 0 8.39299965 8.39299965 8.39299965 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -94.1818008 2.58218002 7.96820021 0 1.18935001 0 8.91600037 8.91600037 8.91600037 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -96.2230988 6.43988991 76.9616013 0 5.87776995 0 8.32900047 8.32900047 8.32900047 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -96.1259995 5.25600004 18.7416 0 2.24838996 0 7.81599998 7.81599998 7.81599998 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -95.9568024 7.41411018 89.5557022 0 4.29838991 0 12.3030005 12.3030005 12.3030005 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -94.0932999 2.54460001 27.6749992 0 1.84017003 0 12.1850004 12.1850004 12.1850004 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 92.4122009 8.41823959 -36.9021988 0 4.25450993 0 10.5459995 10.5459995 10.5459995 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -93.6465988 1.14096999 40.7605019 0 2.58939004 0 7.04500008 7.04500008 7.04500008 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 86.7899017 6.40895987 -35.4081993 0 1.37064004 0 10.5640001 10.5640001 10.5640001 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -94.6479034 1.27438998 50.3928986 0 2.31935 0 8.39299965 8.39299965 8.39299965 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 90.4524002 2.96432996 -40.8246994 0 5.51921988 0 7.46600008 7.46600008 7.46600008 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -96.2230988 6.43988991 76.9616013 0 5.87776995 0 8.32900047 8.32900047 8.32900047 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 92.2125015 10.7786598 -32.8746986 0 1.63706994 0 10.6780005 10.6780005 10.6780005 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -95.9568024 7.41411018 89.5557022 0 4.29838991 0 12.3030005 12.3030005 12.3030005 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 83.9179993 2.46399999 -38.1949997 0 3.55616999 0 9.08899975 9.08899975 9.08899975 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 92.4122009 8.41823959 -36.9021988 0 4.25450993 0 10.5459995 10.5459995 10.5459995 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 96.223999 7.0443902 -39.3975983 0 1.72994006 0 9.69799995 9.69799995 9.69799995 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 86.7899017 6.40895987 -35.4081993 0 1.37064004 0 10.5640001 10.5640001 10.5640001 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 86.9037018 8.08185005 -31.4916 0 5.48247004 0 6.96099997 6.96099997 6.96099997 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 90.4524002 2.96432996 -40.8246994 0 5.51921988 0 7.46600008 7.46600008 7.46600008 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 97.3209 11.1721601 -33.4780998 0 1.11786997 0 9.43799973 9.43799973 9.43799973 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 92.2125015 10.7786598 -32.8746986 0 1.63706994 0 10.6780005 10.6780005 10.6780005 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 81.2830963 3.43056011 -35.2162018 0 1.40074003 0 11.9919996 11.9919996 11.9919996 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 83.9179993 2.46399999 -38.1949997 0 3.55616999 0 9.08899975 9.08899975 9.08899975 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 95.4162979 1.73964 -43.2653008 0 5.66915989 0 9.90600014 9.90600014 9.90600014 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 96.223999 7.0443902 -39.3975983 0 1.72994006 0 9.69799995 9.69799995 9.69799995 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 81.6173019 4.88745022 -31.1460991 0 1.64190996 0 11.2799997 11.2799997 11.2799997 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 86.9037018 8.08185005 -31.4916 0 5.48247004 0 6.96099997 6.96099997 6.96099997 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 98.1781006 11.2871304 -30.1133003 0 2.83966994 0 11.0089998 11.0089998 11.0089998 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 97.3209 11.1721601 -33.4780998 0 1.11786997 0 9.43799973 9.43799973 9.43799973 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 78.0109024 1.14574003 -38.5712013 0 2.22818995 0 7.10099983 7.10099983 7.10099983 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 81.2830963 3.43056011 -35.2162018 0 1.40074003 0 11.9919996 11.9919996 11.9919996 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 98.9574966 2.62371993 -44.0425987 0 3.21784997 0 10.8369999 10.8369999 10.8369999 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 95.4162979 1.73964 -43.2653008 0 5.66915989 0 9.90600014 9.90600014 9.90600014 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 86.6903992 7.98508978 -26.9738998 0 1.60839999 0 7.796 7.796 7.796 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 81.6173019 4.88745022 -31.1460991 0 1.64190996 0 11.2799997 11.2799997 11.2799997 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 77.3514023 2.30408001 -32.6245003 0 2.45237994 0 10.0349998 10.0349998 10.0349998 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 98.1781006 11.2871304 -30.1133003 0 2.83966994 0 11.0089998 11.0089998 11.0089998 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 96.7991028 11.6552601 -26.7667999 0 1.03620005 0 9.55000019 9.55000019 9.55000019 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 78.0109024 1.14574003 -38.5712013 0 2.22818995 0 7.10099983 7.10099983 7.10099983 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 88.1729965 3.53438997 -75.949501 0 2.81419992 0 9.23999977 9.23999977 9.23999977 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 98.9574966 2.62371993 -44.0425987 0 3.21784997 0 10.8369999 10.8369999 10.8369999 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 92.2491989 5.51177979 -81.7391968 0 5.21535015 0 9.3409996 9.3409996 9.3409996 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 86.6903992 7.98508978 -26.9738998 0 1.60839999 0 7.796 7.796 7.796 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 84.9017029 3.26163006 -79.3117981 0 4.09509993 0 6.875 6.875 6.875 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 77.3514023 2.30408001 -32.6245003 0 2.45237994 0 10.0349998 10.0349998 10.0349998 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 97.0515976 5.56158018 -80.7658997 0 3.1366899 0 9.87699986 9.87699986 9.87699986 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 96.7991028 11.6552601 -26.7667999 0 1.03620005 0 9.55000019 9.55000019 9.55000019 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 88.9777985 2.03636003 -72.1218033 0 2.98618007 0 7.69399977 7.69399977 7.69399977 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 88.1729965 3.53438997 -75.949501 0 2.81419992 0 9.23999977 9.23999977 9.23999977 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 88.4196014 4.71834993 -84.1987 0 2.26215005 0 8.1239996 8.1239996 8.1239996 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 92.2491989 5.51177979 -81.7391968 0 5.21535015 0 9.3409996 9.3409996 9.3409996 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 98.4039001 0.981299996 -74.4806976 0 3.38704991 0 7.90100002 7.90100002 7.90100002 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 84.9017029 3.26163006 -79.3117981 0 4.09509993 0 6.875 6.875 6.875 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 82.5823975 2.80969 -75.2761002 0 2.30859995 0 8.67099953 8.67099953 8.67099953 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 97.0515976 5.56158018 -80.7658997 0 3.1366899 0 9.87699986 9.87699986 9.87699986 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 92.6501007 0.498580009 -70.0477982 0 5.47831011 0 10.5030003 10.5030003 10.5030003 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 88.9777985 2.03636003 -72.1218033 0 2.98618007 0 7.69399977 7.69399977 7.69399977 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 83.0429993 3.43230009 -83.3889999 0 4.58830023 0 8.23700047 8.23700047 8.23700047 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 88.4196014 4.71834993 -84.1987 0 2.26215005 0 8.1239996 8.1239996 8.1239996 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 82.6305008 2.55155993 -72.0218964 0 1.30994999 0 7.84600019 7.84600019 7.84600019 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 98.4039001 0.981299996 -74.4806976 0 3.38704991 0 7.90100002 7.90100002 7.90100002 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 89.8526993 5.98267984 -87.2946014 0 4.22727013 0 10.2620001 10.2620001 10.2620001 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 82.5823975 2.80969 -75.2761002 0 2.30859995 0 8.67099953 8.67099953 8.67099953 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -87.3603973 0.209380001 -42.7556 0 1.11831999 0 10.5690002 10.5690002 10.5690002 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 92.6501007 0.498580009 -70.0477982 0 5.47831011 0 10.5030003 10.5030003 10.5030003 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -93.5330963 1.94474995 -41.2515984 0 4.38430023 0 12.3959999 12.3959999 12.3959999 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 83.0429993 3.43230009 -83.3889999 0 4.58830023 0 8.23700047 8.23700047 8.23700047 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -88.2693024 0.529460013 -46.9870987 0 1.24518001 0 9.13399982 9.13399982 9.13399982 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 82.6305008 2.55155993 -72.0218964 0 1.30994999 0 7.84600019 7.84600019 7.84600019 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -86.9707031 0.0460899994 -38.7038002 0 3.65569997 0 10.099 10.099 10.099 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 89.8526993 5.98267984 -87.2946014 0 4.22727013 0 10.2620001 10.2620001 10.2620001 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -96.3500977 2.5920701 -45.1534996 0 5.95383978 0 8.20699978 8.20699978 8.20699978 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -87.3603973 0.209380001 -42.7556 0 1.11831999 0 10.5690002 10.5690002 10.5690002 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -83.6121979 0.676039994 -46.3073006 0 1.90149999 0 8.91899967 8.91899967 8.91899967 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -93.5330963 1.94474995 -41.2515984 0 4.38430023 0 12.3959999 12.3959999 12.3959999 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -93.9134979 2.41930008 -37.145401 0 3.98744011 0 9.7840004 9.7840004 9.7840004 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -88.2693024 0.529460013 -46.9870987 0 1.24518001 0 9.13399982 9.13399982 9.13399982 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -94.0812988 0.475129992 -49.3255005 0 4.87280989 0 9.77499962 9.77499962 9.77499962 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -86.9707031 0.0460899994 -38.7038002 0 3.65569997 0 10.099 10.099 10.099 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -81.6380005 -0.0278999992 -39.5824013 0 2.42211008 0 9.38799953 9.38799953 9.38799953 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -96.3500977 2.5920701 -45.1534996 0 5.95383978 0 8.20699978 8.20699978 8.20699978 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -86.7647018 0.102729999 -34.6013985 0 5.73254013 0 10.7810001 10.7810001 10.7810001 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -83.6121979 0.676039994 -46.3073006 0 1.90149999 0 8.91899967 8.91899967 8.91899967 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -30.7574005 1.20056999 88.6707993 0 0.403800011 0 12.5459995 12.5459995 12.5459995 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -93.9134979 2.41930008 -37.145401 0 3.98744011 0 9.7840004 9.7840004 9.7840004 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -37.9822998 1.71000004 90.7277985 0 2.41833997 0 8.13300037 8.13300037 8.13300037 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -94.0812988 0.475129992 -49.3255005 0 4.87280989 0 9.77499962 9.77499962 9.77499962 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -31.7742004 -0.0649100021 82.9906998 0 4.94176006 0 9.9090004 9.9090004 9.9090004 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -81.6380005 -0.0278999992 -39.5824013 0 2.42211008 0 9.38799953 9.38799953 9.38799953 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -30.4857006 3.5037899 93.5441971 0 3.3606801 0 9.72399998 9.72399998 9.72399998 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -86.7647018 0.102729999 -34.6013985 0 5.73254013 0 10.7810001 10.7810001 10.7810001 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -42.1301994 0.116870001 85.5566025 0 1.67280996 0 12.3870001 12.3870001 12.3870001 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -30.7574005 1.20056999 88.6707993 0 0.403800011 0 12.5459995 12.5459995 12.5459995 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -25.2502995 -0.0483400002 84.9003983 0 0.392289996 0 10.7399998 10.7399998 10.7399998 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -37.9822998 1.71000004 90.7277985 0 2.41833997 0 8.13300037 8.13300037 8.13300037 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -38.0050011 3.65602994 95.7337036 0 5.64397001 0 10.8549995 10.8549995 10.8549995 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -31.7742004 -0.0649100021 82.9906998 0 4.94176006 0 9.9090004 9.9090004 9.9090004 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -37.8526993 -0.0115900002 79.5682983 0 2.06941009 0 11.2180004 11.2180004 11.2180004 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -30.4857006 3.5037899 93.5441971 0 3.3606801 0 9.72399998 9.72399998 9.72399998 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -23.0725994 3.62207007 91.6035004 0 3.90742993 0 10.9490004 10.9490004 10.9490004 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -42.1301994 0.116870001 85.5566025 0 1.67280996 0 12.3870001 12.3870001 12.3870001 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -46.1445999 2.40616012 90.2490005 0 2.58844995 0 8.14799976 8.14799976 8.14799976 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -25.2502995 -0.0483400002 84.9003983 0 0.392289996 0 10.7399998 10.7399998 10.7399998 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -27.1077995 -0.248999998 78.9912033 0 2.26996994 0 8.98900032 8.98900032 8.98900032 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -38.0050011 3.65602994 95.7337036 0 5.64397001 0 10.8549995 10.8549995 10.8549995 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -31.4178009 4.91612005 98.8833008 0 4.65681982 0 8.50300026 8.50300026 8.50300026 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -37.8526993 -0.0115900002 79.5682983 0 2.06941009 0 11.2180004 11.2180004 11.2180004 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -44.3527985 -0.0940499976 80.0627975 0 4.3879199 0 12.5039997 12.5039997 12.5039997 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -23.0725994 3.62207007 91.6035004 0 3.90742993 0 10.9490004 10.9490004 10.9490004 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -19.3407001 0.282510012 86.319603 0 4.4110198 0 12.0319996 12.0319996 12.0319996 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -46.1445999 2.40616012 90.2490005 0 2.58844995 0 8.14799976 8.14799976 8.14799976 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 -42.9081001 5.6888299 98.1119003 0 5.40819979 0 11.5620003 11.5620003 11.5620003 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -27.1077995 -0.248999998 78.9912033 0 2.26996994 0 8.98900032 8.98900032 8.98900032 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 -34.8918991 -0.0794200003 75.1824036 0 5.78684998 0 8.49699974 8.49699974 8.49699974 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -31.4178009 4.91612005 98.8833008 0 4.65681982 0 8.50300026 8.50300026 8.50300026 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 55.7000008 0.0799999982 4.6500001 0 1.38 0 9.60000038 9.60000038 9.60000038 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -44.3527985 -0.0940499976 80.0627975 0 4.3879199 0 12.5039997 12.5039997 12.5039997 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 73.9000015 0.572340012 1.91999996 0 4.63000011 0 8.89999962 8.89999962 8.89999962 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -19.3407001 0.282510012 86.319603 0 4.4110198 0 12.0319996 12.0319996 12.0319996 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 79.0999985 0.789040029 17.25 0 2.3499999 0 8.39999962 8.39999962 8.39999962 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
-6 -42.9081001 5.6888299 98.1119003 0 5.40819979 0 11.5620003 11.5620003 11.5620003 "asset/maps/rural-town/natural-beech.glb" 0 0
+6 84.6500015 1.02767003 19.3299999 0 5.05000019 0 7.80000019 7.80000019 7.80000019 "asset/maps/rural-town/natural-beech.glb" 2 0
 0
 0 1
-6 -34.8918991 -0.0794200003 75.1824036 0 5.78684998 0 8.49699974 8.49699974 8.49699974 "asset/maps/rural-town/natural-plane.glb" 0 0
-0
-0 1
-6 55.7000008 0.0799999982 4.6500001 0 1.38 0 9.60000038 9.60000038 9.60000038 "asset/maps/rural-town/natural-beech.glb" 0 0
-0
-0 1
-6 73.9000015 0.572340012 1.91999996 0 4.63000011 0 8.89999962 8.89999962 8.89999962 "asset/maps/rural-town/natural-beech.glb" 0 0
-0
-0 1
-6 79.0999985 0.789040029 17.25 0 2.3499999 0 8.39999962 8.39999962 8.39999962 "asset/maps/rural-town/natural-plane.glb" 0 0
-0
-0 1
-6 84.6500015 1.02767003 19.3299999 0 5.05000019 0 7.80000019 7.80000019 7.80000019 "asset/maps/rural-town/natural-beech.glb" 0 0
-0
-0 1
-6 83.3499985 1.69400001 -4.05000019 0 3.80999994 0 9.19999981 9.19999981 9.19999981 "asset/maps/rural-town/natural-plane.glb" 0 0
+6 83.3499985 1.69400001 -4.05000019 0 3.80999994 0 9.19999981 9.19999981 9.19999981 "asset/maps/rural-town/natural-plane.glb" 2 0
 0
 0 1
 7 0 0 3 0 0 0 1 1 1 "" 0 0
@@ -1488,24 +1483,96 @@ SceneLayout 14 461 101
 10.1000795 9.45788002 8.40058994 7.39904022 6.88507986 7.25876999 8.22399044 9.16162968 9.98165989 10.6186304 11.0407801 11.2529202 11.2933702 11.2243004 11.1190395 11.04702 11.0603905 11.1830597 11.4063396 11.6893396 11.9667501 12.1605196 12.1943102 12.0086203 11.5725803 10.8915701 10.0088797 9.00022984 7.96382999 7.00496006 6.22086 5.68564987 5.43915987 5.48176003 5.77541018 6.25078011 6.81964016 7.38957977 7.88001013 8.23429012 8.42860031 8.47397995 8.41224003 8.30692959 8.22937965 8.24438953 8.39676952 8.70121002 9.13815975 9.65598011 10.1782703 10.61691 10.8872299 10.9221802 10.6856499 10.1787205 9.44161034 8.54815006 7.59465981 6.68586016 5.91819 5.36588001 5.07000017 5.0332098 5.22126007 5.57024002 5.9993 6.42471981 6.77552986 6.98292017 7.04761982 7.05538988 6.99205017 6.90612984 6.89477015 7.02197981 7.32904005 7.82521009 8.4841404 9.2465601 10.0282698 10.7340002 11.2721596 11.5701599 11.5866699 11.3184099 10.8010798 10.1039896 9.31881046 8.54493046 7.87361002 7.37395 7.08280993 7.2136898 7.86763 8.8659296 10.0151997 11.1227798 12.0104799 12.5270996 12.5546198
 10.4586802 9.75166035 8.58117962 7.45550013 6.84278011 7.17865992 8.14902973 9.09208965 9.91537952 10.5521002 10.9699097 11.1741104 11.2039604 11.1236296 11.0085096 10.9299698 10.9414701 11.0677605 11.2996597 11.5953903 11.8875303 12.09587 12.1420403 11.9643602 11.5310898 10.8475199 9.95748997 8.9387598 7.89155006 6.92385006 6.13527012 5.60163021 5.36378002 5.42206001 5.73739004 6.23862982 6.83522987 7.43275976 7.9483099 8.32406998 8.53551006 8.59395981 8.54263973 8.4465704 8.37897015 8.40643978 8.5745697 8.89853954 9.35830975 9.90040016 10.4464998 10.9060001 11.19172 11.2349701 10.9981804 10.4825602 9.72939968 8.81424046 7.83605003 6.90196991 6.11147022 5.54062986 5.23156977 5.18736982 5.37305021 5.72326994 6.15512991 6.58315992 6.93472004 7.16231012 7.25177002 7.22349977 7.12776995 7.03430986 7.01835012 7.14538002 7.4577198 7.96469021 8.63918972 9.4197998 10.2200899 10.9415703 11.4901199 11.7907495 11.8007097 11.5164299 10.97437 10.2458696 9.42481995 8.61375046 7.90688992 7.37572002 7.05862999 7.18694019 7.87201023 8.92504978 10.1423903 11.3204002 12.2706604 12.8316402 12.8761196
 0
-Water 4
--0.129999995 0.810000002 1 0.899999976
+Water 5
+-0.129999995 1 1 1 0.119999997 0
 1
-11 -100 -63 -78 -57 -53 -50 -32 -49 -13 -52 12 -58 40 -59 66 -53 81 -49 92 -53 100 -63 18.3999996 -0.660000026 1.29999995
-0
+11 -100 -63 -78 -57 -53 -50 -32 -49 -13 -52 12 -58 40 -59 66 -53 81 -49 92 -53 100 -63 18.3999996 -0.860000014 2.04999995 1 1
+72
+25474
+25475
+25672
+25673
+25674
+25675
+25676
+25871
+25872
+25873
+25874
+25875
+25876
+25877
+26071
+26072
+26073
+26074
+26075
+26076
+26077
+26078
+26271
+26272
+26273
+26274
+26275
+26276
+26277
+26278
+26471
+26472
+26473
+26474
+26475
+26476
+26477
+26671
+26672
+26673
+26674
+26675
+26676
+26677
+26678
+26871
+26872
+26873
+26874
+26875
+26876
+26877
+26878
+27071
+27072
+27073
+27074
+27075
+27076
+27077
+27271
+27272
+27273
+27274
+27275
+27276
+27277
+27472
+27473
+27474
+27475
+27476
 12
--75 35
--75 14
--75 -8
--75 -31
--50 35
--50 14
--50 -8
--50 -31
--25 35
--25 14
--25 -8
--25 -31
+-75 35 0.119999997 0
+-75 14 0.119999997 0
+-75 -8 0.119999997 0
+-75 -31 0.119999997 0
+-50 35 0.119999997 0
+-50 14 0.119999997 0
+-50 -8 0.119999997 0
+-50 -31 0.119999997 0
+-25 35 0.119999997 0
+-25 14 0.119999997 0
+-25 -8 0.119999997 0
+-25 -31 0.119999997 0
 TerrainPaint 512
 1 24 231
 4 18 237
