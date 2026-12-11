@@ -257,7 +257,7 @@ void Manager::Update(float frameSeconds)
 
 	SceneEditor::processPlayMode();
 	Input::Update(!ToonPanel::isOpen());
-    if (ToonPanel::isPauseMenuOpen()) return;
+    if (ToonPanel::isPauseMenuOpen() || SceneEditor::isBenchRestOpen()) return;
 
     const bool editing = SceneEditor::isOpen();
     if (auto* sky = GetGameObj<SkyDome>()) sky->advance(frameSeconds, editing);
@@ -326,6 +326,8 @@ void Manager::Draw()
 	Camera* camera = GetGameObj<Camera>();
 	const bool editing = SceneEditor::isOpen();
     if (editing) RuralShadow::invalidateShrineBake();
+    if (camera && sky && !title) SceneEditor::bindStreetLights(sun.y, camera->renderPosition());
+    else SceneEditor::unbindStreetLights();
     const bool showToonPanel = ToonPanel::isOpen();
     if (editing || title) ToonPanel::beginFrame();
 	else if (showToonPanel)
@@ -392,6 +394,7 @@ void Manager::Draw()
         }
         if (layer == 4)
         {
+            SceneEditor::unbindStreetLights();
             if (!editing && camera)
                 planetarium::draw(camera->GetViewMatrix(), camera->projectionMatrix());
             if (title) title->drawAtmosphere();

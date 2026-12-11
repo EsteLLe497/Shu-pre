@@ -284,7 +284,7 @@ bool Heroine::movementReady() const
         && m_actions.get(HeroineActionKind::walk).motionReady;
 }
 
-bool Heroine::resolveMovement(Vector3& position) const
+bool Heroine::resolveMovement(Vector3& position, bool followingSurface) const
 {
     if (const auto* terrain = Manager::GetGameObj<MeshField>())
     {
@@ -293,6 +293,8 @@ bool Heroine::resolveMovement(Vector3& position) const
         position.y = height;
     }
     constexpr float radius = 0.35f;
+    const float stepFrom = followingSurface ? m_Position.y : position.y;
+    position.y = SceneEditor::walkablePropHeight(position, stepFrom, radius * 0.9f);
     return !SceneEditor::blocksEnemy(position, radius, this)
         && !SceneEditor::blocksEnemy(position + Vector3{ 0, 0.85f, 0 }, radius, this);
 }
@@ -337,7 +339,7 @@ void Heroine::updateMovement(float dt)
     const Vector3 previous = m_Position;
     m_movement.update(m_Position, dt, [this](Vector3& position)
     {
-        if (!resolveMovement(position)) return false;
+        if (!resolveMovement(position, true)) return false;
         return position.y - m_Position.y <= 0.4f && m_Position.y - position.y <= 0.6f;
     });
     const Vector3 moved = m_Position - previous;

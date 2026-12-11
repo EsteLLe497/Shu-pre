@@ -48,7 +48,7 @@ private:
 
     void samplePose(float time, float dt, bool loop);
     bool startAction(HeroineActionKind kind);
-    bool resolveMovement(Vector3& position) const;
+    bool resolveMovement(Vector3& position, bool followingSurface = false) const;
     void updateMovement(float dt);
     void initLookAt();
     void updateLookAt(AnimationModel& model);

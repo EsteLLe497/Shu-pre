@@ -1,4 +1,5 @@
 #include "common.hlsl"
+#include "WaterCommon.hlsli"
 
 void gerstner(float2 origin, float2 direction, float frequency, float amplitude, float speed,
     inout float3 position, inout float3 tangentX, inout float3 tangentZ)
@@ -26,11 +27,18 @@ void main(in VS_IN input, uint vertex : SV_VertexID, out PS_IN output)
     }
     float2 origin = output.WorldPosition.xz;
     float strength = smoothstep(0.025, 0.70, input.Normal.x);
-    if (!Material.TextureEnable)
+    if (Material.TextureEnable)
+    {
+        int2 cell;
+        float2 f;
+        uint basin = waterGridCell(origin, cell, f) ? basinIndex(cell, f.x + f.y <= 1.0) : 0;
+        strength *= PondAppearances[basin].x;
+    }
+    else
     {
         float bank = abs(input.TexCoord.x) * 2.0 / Material.Emission.z;
         float fromEnd = min(input.TexCoord.y, Material.Emission.w - input.TexCoord.y);
-        strength *= 0.66 * (1.0 - smoothstep(0.66, 1.0, bank)) * smoothstep(0.0, 0.90, fromEnd);
+        strength *= Material.Specular.y * 0.66 * (1.0 - smoothstep(0.66, 1.0, bank)) * smoothstep(0.0, 0.90, fromEnd);
     }
     float3 displaced = output.WorldPosition.xyz;
     float3 tangentX = float3(1, 0, 0), tangentZ = float3(0, 0, 1);

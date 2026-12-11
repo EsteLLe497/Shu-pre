@@ -6,7 +6,6 @@
 Texture2D<float> PondMask : register(t1);
 Texture2D<float> SceneDepth : register(t2);
 Texture2D<float4> SceneColor : register(t4);
-Texture2D<float2> BasinMask : register(t6);
 Texture2DArray<float4> WaterDetail : register(t7);
 SamplerState PondSampler : register(s1);
 SamplerState DetailSampler : register(s3);
@@ -45,21 +44,12 @@ float noise(float2 position)
         lerp(hash(cell + float2(0, 1)), hash(cell + 1), blend.x), blend.y);
 }
 
-void groundAt(float2 world, out float height, out float filled)
-{
-    int2 cell = 0;
-    bool lower = false;
-    height = terrainAt(world, cell, lower);
-    float2 basin = BasinMask.Load(int3(cell, 0));
-    filled = lower ? basin.x : basin.y;
-}
-
-float pondCoverage(float2 world, float filled)
+float pondCoverage(float2 world, uint basin)
 {
     float2 uv = (world - WaterVolume.z) / WaterVolume.w;
     float mask = PondMask.SampleLevel(PondSampler, uv, 0);
     float painted = all(uv >= 0.0) && all(uv <= 1.0) ? smoothstep(0.32, 0.71, mask) : 0.0;
-    return max(filled, painted);
+    return basin != 0 ? 1.0 : painted;
 }
 
 float riverCoverage(float2 local, float width, float length)
@@ -178,11 +168,11 @@ float3 reflectedScene(float3 surface, float3 normal, float3 ray, float3 sky, flo
 
 bool inWaterVolume(float2 position)
 {
-    float bed = 0.0, filled = 0.0;
-    groundAt(position, bed, filled);
+    uint basin;
+    float bed = terrainAt(position, basin);
     float2 uv = (position - WaterChannel.xy) * WaterChannel.zw;
     float river = all(uv >= 0.0) && all(uv <= 1.0) ? PondMask.SampleLevel(PondSampler, uv, 0) : 0.0;
-    float coverage = WaterVolume.y != 0.0 ? pondCoverage(position, filled) : river;
+    float coverage = WaterVolume.y != 0.0 ? pondCoverage(position, basin) : river;
     return bed < WaterVolume.x && coverage > 0.02;
 }
 
@@ -192,9 +182,9 @@ float3 throughWater(float3 source, float distance)
     return source * transmission + waterMaterialColor(float3(0.017, 0.19, 0.23)) * waterSkyTint() * (1.0 - transmission);
 }
 
-float causticStrength()
+float causticStrength(float enabled)
 {
-    return Light.Enable ? lerp(1.0, SkySun.w, SkyCycle.w) : 0.0;
+    return Light.Enable ? enabled * lerp(1.0, SkySun.w, SkyCycle.w) : 0.0;
 }
 
 float4 underwaterView(float2 pixel)
@@ -235,7 +225,9 @@ float4 underwaterView(float2 pixel)
     float3 original = SceneColor.Load(int3(int2(pixel), 0)).rgb;
     float3 color = original;
     float depth = WaterVolume.x - scene.y;
-    float caustics = causticStrength();
+    uint basin = 0;
+    if (WaterVolume.y != 0.0) terrainAt(scene.xz, basin);
+    float caustics = causticStrength(WaterVolume.y != 0.0 ? PondAppearances[basin].y : Material.Specular.z);
     if (caustics > 0.0 && sceneDepth < 1.0 && depth > 0.0 && lengthInWater >= sceneDistance - 0.08)
     {
         float light = causticLight(scene.xz, Material.Emission.x, depth) * exp2(-depth * 0.68);
@@ -254,15 +246,16 @@ float4 main(PS_IN input) : SV_Target
     float elapsed = Material.Emission.x;
     float2 world = input.WorldPosition.xz;
     float2 worldDx = ddx(world), worldDy = ddy(world);
-    float bed = 0.0, filled = 0.0;
-    groundAt(world, bed, filled);
+    uint basin;
+    float bed = terrainAt(world, basin);
+    float2 appearance = Material.TextureEnable ? PondAppearances[basin].xy : Material.Specular.yz;
     float depth = Material.Specular.x - bed;
     float coastWidth = fwidth(depth);
     clip(depth - 0.00001);
     float coast = saturate(depth / max(0.0001, coastWidth));
     float shoreline = exp2(-max(depth, 0.0) * 9.0)
         * smoothstep(0.010, 0.085, coastWidth);
-    float coverage = Material.TextureEnable ? pondCoverage(world, filled)
+    float coverage = Material.TextureEnable ? pondCoverage(world, basin)
         : riverCoverage(input.TexCoord, Material.Emission.z, Material.Emission.w);
     clip(coverage - (Material.AlphaBlend ? 0.002 : 0.45));
     float2 ripple;
@@ -305,7 +298,7 @@ float4 main(PS_IN input) : SV_Target
         ripple = float2(-tangent.y, tangent.x) * local.x + tangent * local.y;
     }
 
-    ripple *= lerp(0.28, 1.0, smoothstep(0.02, 0.85, depth));
+    ripple *= appearance.x * lerp(0.28, 1.0, smoothstep(0.02, 0.85, depth));
     float3 toEye = normalize(CameraPosition.xyz - input.WorldPosition.xyz);
     float3 normal = normalize(input.Normal.xyz + float3(ripple.x, 0.0, ripple.y));
     bool belowSurface = toEye.y < 0.0;
@@ -340,14 +333,15 @@ float4 main(PS_IN input) : SV_Target
     }
     float3 towardLight = normalize(-Light.Direction.xyz);
     float3 halfVector = normalize(toEye + towardLight);
-    float glintAngle = saturate(dot(normal, halfVector));
-    float sunlight = Light.Enable ? (0.76 * pow(glintAngle, 136.0) + 0.16 * pow(glintAngle, 38.0)) : 0.0;
+    float3 flatNormal = float3(0.0, belowSurface ? -1.0 : 1.0, 0.0);
+    float glintAngle = saturate(dot(normalize(lerp(flatNormal, normal, appearance.x)), halfVector));
+    float sunlight = Light.Enable ? (appearance.x * 0.76 * pow(glintAngle, 136.0) + 0.16 * pow(glintAngle, 38.0)) : 0.0;
 
     float3 subsurface = lerp(float3(0.10, 0.37, 0.38), float3(0.013, 0.14, 0.23), 1.0 - exp2(-path * 0.85));
     subsurface = waterMaterialColor(subsurface);
     subsurface *= waterSkyTint();
     float foam = max(max(0.80 * shoreline, 0.86 * contact), 0.32 * bankFoam)
-        * smoothstep(0.48, 0.72, foamNoise);
+        * smoothstep(0.48, 0.72, foamNoise) * smoothstep(0.12, 0.6, appearance.x);
     float alpha = 1.0;
     if (Material.AlphaBlend)
     {
@@ -367,7 +361,7 @@ float4 main(PS_IN input) : SV_Target
                     opacity * lerp(0.035, 0.97, innerReflection)), alpha);
             }
             float backgroundDepth = clamp(Material.Specular.x - background.y, 0.0, depth + 0.20);
-            float caustics = causticStrength();
+            float caustics = causticStrength(appearance.y);
             float light = caustics > 0.0 ? causticLight(background.xz, elapsed, backgroundDepth) * caustics : 0.0;
             light *= smoothstep(0.02, 0.20, backgroundDepth) * exp2(-backgroundDepth * 0.55);
             subsurface = throughWater(transmitted + light * 0.22 * float3(0.48, 0.89, 0.94),

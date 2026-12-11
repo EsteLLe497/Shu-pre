@@ -217,3 +217,29 @@ void RuralWildlife::drawInsects(const MeshField& terrain, const Vector3& eye)
         for (std::size_t i = 0; i < std::size(butterflyHabitat); ++i)
             flight(*m_butterfly, *m_butterflyWing, butterflyHabitat[i], i, true);
 }
+
+void RuralWildlife::drawLampInsects(const XMFLOAT4& lamp, const XMFLOAT4& beam, float power, const Vector3& eye)
+{
+    if (!m_butterfly || !m_butterflyWing || power < 0.12f || !nearby(eye, lamp.x, lamp.z, 22.0f)) return;
+    const float seed = lamp.x * 0.39f + lamp.z * 0.91f;
+    const bool lowFixture = beam.y > -0.85f;
+    const float offset = lowFixture ? 0.53f : 0.32f;
+    const float radius = lowFixture ? 0.29f : 0.46f;
+    for (int i = 0; i < 6; ++i)
+    {
+        const float phase = seed + i * 2.40f;
+        const float angle = m_time * (3.4f + i * 0.38f) + phase;
+        const float drift = radius * (0.76f + 0.24f * std::sin(angle * 1.67f));
+        const float x = lamp.x + beam.x * offset + drift * std::cos(angle);
+        const float y = lamp.y + beam.y * offset + 0.17f * std::sin(angle * 1.37f + phase);
+        const float z = lamp.z + beam.z * offset + drift * std::sin(angle);
+        const float flap = 0.34f + 0.63f * std::sin(m_time * (65.0f + i * 5.0f) + phase);
+        const float size = 0.040f + 0.004f * i;
+        const auto world = XMMatrixRotationRollPitchYaw(0.22f * std::sin(angle * 1.37f), -angle, 0.18f * std::cos(angle))
+            * XMMatrixTranslation(x, y, z);
+        render(*m_butterfly, XMMatrixScaling(size * 0.55f, size * 0.55f, size * 0.55f) * world);
+        for (float side : { -1.0f, 1.0f })
+            render(*m_butterflyWing, wingTransform(*m_butterflyWing, side, flap)
+                * XMMatrixScaling(size, size, size) * world);
+    }
+}

@@ -28,11 +28,21 @@ namespace
         XMFLOAT4 terrainGrid;
         XMFLOAT4 volume;
         XMFLOAT4 channel;
+        std::array<XMFLOAT4, Wave::MaxBasins + 1> pondAppearances;
     };
 
     bool within(float value, float min, float max)
     {
         return value >= min && value <= max;
+    }
+
+    bool readAppearance(std::istream& input, Wave::Appearance& appearance)
+    {
+        int caustics = 0;
+        if (!(input >> appearance.waves >> caustics) || !within(appearance.waves, 0.0f, 1.0f)
+            || (caustics != 0 && caustics != 1)) return false;
+        appearance.caustics = caustics != 0;
+        return true;
     }
 
     bool validPoint(const XMFLOAT2& point)
@@ -255,7 +265,9 @@ bool Wave::Layout::edited() const
 {
     const Layout defaults;
     return pond.any() || !basins.empty() || !rivers.empty() || pondHeight != defaults.pondHeight
-        || opacity != defaults.opacity || reflection != defaults.reflection || alphaBlend != defaults.alphaBlend;
+        || opacity != defaults.opacity || reflection != defaults.reflection || alphaBlend != defaults.alphaBlend
+        || pondAppearance.waves != defaults.pondAppearance.waves
+        || pondAppearance.caustics != defaults.pondAppearance.caustics;
 }
 
 bool Wave::Layout::paintPond(float x, float z, float radius, bool paint)
@@ -288,21 +300,37 @@ bool Wave::Layout::editBasin(const MeshField& terrain, float x, float z, bool fi
     if (start < 0) return false;
     BasinVertices wet;
     const bool enclosed = traceBasin(heights, start, level, wet);
-    const auto sameBasin = [&](const XMFLOAT2& existing)
+    const auto sameBasin = [&](const Basin& existing)
     {
-        const int vertex = submergedVertex(terrain, heights, existing, level);
+        const int vertex = submergedVertex(terrain, heights, existing.seed, level);
         return vertex >= 0 && wet.test(vertex);
     };
     if (fill)
     {
         if (!enclosed || std::any_of(basins.begin(), basins.end(), sameBasin)) return false;
-        basins.push_back(seed);
+        basins.push_back({seed});
         return true;
     }
     const auto end = std::remove_if(basins.begin(), basins.end(), sameBasin);
     if (end == basins.end()) return false;
     basins.erase(end, basins.end());
     return true;
+}
+
+int Wave::Layout::basinAt(const MeshField& terrain, float x, float z) const
+{
+    if (basins.empty()) return -1;
+    const auto heights = worldHeights(terrain);
+    const int start = submergedVertex(terrain, heights, {x, z}, pondHeight);
+    if (start < 0) return -1;
+    BasinVertices wet;
+    if (!traceBasin(heights, start, pondHeight, wet)) return -1;
+    for (size_t i = 0; i < basins.size(); ++i)
+    {
+        const int seed = submergedVertex(terrain, heights, basins[i].seed, pondHeight);
+        if (seed >= 0 && wet.test(seed)) return static_cast<int>(i);
+    }
+    return -1;
 }
 
 bool Wave::Layout::read(std::istream& input)
@@ -312,11 +340,13 @@ bool Wave::Layout::read(std::istream& input)
     size_t count = 0;
     int version = 0, blend = 0;
     if (!(input >> signature >> version >> candidate.pondHeight >> candidate.opacity >> blend)
-        || signature != "Water" || version < 1 || version > 4
+        || signature != "Water" || version < 1 || version > 5
         || !within(candidate.pondHeight, -30.0f, 30.0f)
         || !within(candidate.opacity, 0.0f, 1.0f) || (blend != 0 && blend != 1)) return false;
     if (version >= 2 && (!(input >> candidate.reflection) || !within(candidate.reflection, 0.0f, 1.0f)))
         return false;
+    if (version >= 5 && !readAppearance(input, candidate.pondAppearance)) return false;
+    if (version < 5) candidate.pondAppearance = {};
     if (!(input >> count)
         || count > MaxRivers) return false;
     candidate.alphaBlend = blend != 0;
@@ -331,6 +361,7 @@ bool Wave::Layout::read(std::istream& input)
             if (!(input >> point.x >> point.y)) return false;
         if (!(input >> river.width >> river.height >> river.speed) || !river.valid())
             return false;
+        if (version >= 5 && !readAppearance(input, river.appearance)) return false;
     }
     if (!(input >> count) || count > candidate.pond.size()) return false;
     for (size_t i = 0; i < count; ++i)
@@ -343,8 +374,12 @@ bool Wave::Layout::read(std::istream& input)
     {
         if (!(input >> count) || count > MaxBasins) return false;
         candidate.basins.resize(count);
-        for (auto& seed : candidate.basins)
-            if (!(input >> seed.x >> seed.y) || !validPoint(seed)) return false;
+        for (auto& basin : candidate.basins)
+        {
+            if (!(input >> basin.seed.x >> basin.seed.y) || !validPoint(basin.seed)) return false;
+            if (version >= 5 && !readAppearance(input, basin.appearance)) return false;
+            if (version < 5) basin.appearance = {};
+        }
     }
     *this = std::move(candidate);
     return true;
@@ -352,25 +387,23 @@ bool Wave::Layout::read(std::istream& input)
 
 void Wave::Layout::write(std::ostream& output) const
 {
-    const bool curved = std::any_of(rivers.begin(), rivers.end(),
-        [](const River& river) { return river.points.size() > 2; });
-    output << "Water " << (curved ? 4 : basins.empty() ? 2 : 3) << '\n'
-        << pondHeight << ' ' << opacity << ' ' << alphaBlend << ' ' << reflection << '\n';
+    output << "Water 5\n" << pondHeight << ' ' << opacity << ' ' << alphaBlend << ' ' << reflection
+        << ' ' << pondAppearance.waves << ' ' << pondAppearance.caustics << '\n';
     output << rivers.size() << '\n';
     for (const auto& river : rivers)
     {
-        if (curved) output << river.points.size() << ' ';
+        output << river.points.size() << ' ';
         for (const auto& point : river.points) output << point.x << ' ' << point.y << ' ';
-        output << river.width << ' ' << river.height << ' ' << river.speed << '\n';
+        output << river.width << ' ' << river.height << ' ' << river.speed << ' '
+            << river.appearance.waves << ' ' << river.appearance.caustics << '\n';
     }
     output << pond.count() << '\n';
     for (size_t i = 0; i < pond.size(); ++i)
         if (pond.test(i)) output << i << '\n';
-    if (curved || !basins.empty())
-    {
-        output << basins.size() << '\n';
-        for (const auto& seed : basins) output << seed.x << ' ' << seed.y << '\n';
-    }
+    output << basins.size() << '\n';
+    for (const auto& basin : basins)
+        output << basin.seed.x << ' ' << basin.seed.y << ' ' << basin.appearance.waves
+            << ' ' << basin.appearance.caustics << '\n';
 }
 
 bool Wave::initialize()
@@ -488,14 +521,17 @@ bool Wave::rebuild(const Layout& settings, const MeshField& terrain)
 
     if (!settings.basins.empty())
     {
-        BasinVertices processed, filled;
+        BasinVertices processed;
+        std::vector<BYTE> basinIds(gridSize * gridSize);
         const float level = settings.pondHeight;
-        for (const auto& seed : settings.basins)
+        for (size_t i = 0; i < settings.basins.size(); ++i)
         {
-            const int start = submergedVertex(terrain, heights, seed, level);
+            const int start = submergedVertex(terrain, heights, settings.basins[i].seed, level);
             if (start < 0 || processed.test(start)) continue;
             BasinVertices wet;
-            if (traceBasin(heights, start, level, wet)) filled |= wet;
+            if (traceBasin(heights, start, level, wet))
+                for (size_t vertex = 0; vertex < basinIds.size(); ++vertex)
+                    if (wet.test(vertex)) basinIds[vertex] = static_cast<BYTE>(i + 1);
             processed |= wet;
         }
         for (int z = 0; z < terrainCells; ++z)
@@ -504,9 +540,9 @@ bool Wave::rebuild(const Layout& settings, const MeshField& terrain)
                 for (int triangle = 0; triangle < 2; ++triangle)
                 {
                     const auto corners = triangleVertices(x, z, triangle);
-                    if (std::none_of(corners.begin(), corners.end(), [&](int vertex) { return filled.test(vertex); }))
-                        continue;
-                    basinTriangles[(z * terrainCells + x) * 2 + triangle] = 255;
+                    const BYTE id = std::max({basinIds[corners[0]], basinIds[corners[1]], basinIds[corners[2]]});
+                    if (!id) continue;
+                    basinTriangles[(z * terrainCells + x) * 2 + triangle] = id;
                     extend(grid.x + x * grid.z, grid.y + z * grid.w);
                     extend(grid.x + (x + 1) * grid.z, grid.y + (z + 1) * grid.w);
                 }
@@ -526,8 +562,9 @@ bool Wave::rebuild(const Layout& settings, const MeshField& terrain)
         surfaces.push_back({ { (left + right) * 0.5f, settings.pondHeight,
             (front + back) * 0.5f }, 0, 0, 0, 0, static_cast<UINT>(indices.size()), true, {} });
     }
-    for (const auto& river : settings.rivers)
+    for (size_t i = 0; i < settings.rivers.size(); ++i)
     {
+        const auto& river = settings.rivers[i];
         auto sections = river.sections();
         if (sections.empty()) continue;
         const int columns = std::max(2, std::min(24, static_cast<int>(std::ceil(river.width / 0.9f))));
@@ -553,7 +590,7 @@ bool Wave::rebuild(const Layout& settings, const MeshField& terrain)
         const float length = sections.back().distance;
         surfaces.push_back({ { (bounds.x + bounds.z) * 0.5f, river.height, (bounds.y + bounds.w) * 0.5f },
             river.speed, river.width, length, firstIndex, static_cast<UINT>(indices.size()) - firstIndex,
-            false, std::move(sections), bounds });
+            false, std::move(sections), bounds, i });
     }
 
     ComPtr<ID3D11Buffer> buffer, indexBuffer;
@@ -747,6 +784,8 @@ void Wave::draw(const Layout& settings, const MeshField& terrain, const Vector3&
     ComPtr<ID3D11ShaderResourceView> previousBasins;
     ComPtr<ID3D11ShaderResourceView> previousDetail;
     ComPtr<ID3D11Buffer> previousFrame;
+    ComPtr<ID3D11ShaderResourceView> previousVertexBasins;
+    ComPtr<ID3D11Buffer> previousVertexFrame;
     ComPtr<ID3D11Buffer> previousIndices;
     ComPtr<ID3D11RenderTargetView> currentTarget;
     ComPtr<ID3D11DepthStencilView> previousDepthView;
@@ -766,6 +805,8 @@ void Wave::draw(const Layout& settings, const MeshField& terrain, const Vector3&
     context->PSGetShaderResources(6, 1, &previousBasins);
     context->PSGetShaderResources(7, 1, &previousDetail);
     context->PSGetConstantBuffers(7, 1, &previousFrame);
+    context->VSGetShaderResources(6, 1, &previousVertexBasins);
+    context->VSGetConstantBuffers(7, 1, &previousVertexFrame);
     context->IAGetIndexBuffer(&previousIndices, &previousIndexFormat, &previousIndexOffset);
 
     context->OMSetDepthStencilState(m_depthReadOnly.Get(), 0);
@@ -800,8 +841,16 @@ void Wave::draw(const Layout& settings, const MeshField& terrain, const Vector3&
     frame.settings = { settings.reflection, depth ? 1.0f : 0.0f, hasSceneColor ? 1.0f : 0.0f, 0.0f };
     frame.terrainGrid = terrain.worldGrid();
     frame.volume = { 0, 0, PondOrigin, PondSize };
+    const auto appearanceData = [](const Appearance& appearance) -> XMFLOAT4 {
+        return {appearance.waves, appearance.caustics ? 1.0f : 0.0f, 0, 0};
+    };
+    frame.pondAppearances[0] = appearanceData(settings.pondAppearance);
+    for (size_t i = 0; i < settings.basins.size(); ++i)
+        frame.pondAppearances[i + 1] = appearanceData(settings.basins[i].appearance);
     context->UpdateSubresource(m_frameBuffer.Get(), 0, nullptr, &frame, 0, 0);
     context->PSSetConstantBuffers(7, 1, m_frameBuffer.GetAddressOf());
+    context->VSSetConstantBuffers(7, 1, m_frameBuffer.GetAddressOf());
+    context->VSSetShaderResources(6, 1, m_basinMaskView.GetAddressOf());
     context->IASetInputLayout(m_inputLayout.Get());
     context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     const UINT stride = sizeof(VERTEX_3D), offset = 0;
@@ -820,13 +869,17 @@ void Wave::draw(const Layout& settings, const MeshField& terrain, const Vector3&
     {
         return distance(a) > distance(b);
     });
+    const auto setWaterMaterial = [&](MATERIAL& material, const Surface& surface) {
+        const auto appearance = surface.pond ? settings.pondAppearance : settings.rivers[surface.riverIndex].appearance;
+        material.Specular = {surface.center.y, appearance.waves, appearance.caustics ? 1.0f : 0.0f, 0};
+        material.Emission = {m_time, surface.speed, surface.width, surface.length};
+        material.TextureEnable = surface.pond;
+    };
     for (const auto& surface : m_surfaces)
     {
         MATERIAL material{};
         material.Diffuse.w = settings.opacity;
-        material.Specular.x = surface.center.y;
-        material.Emission = { m_time, surface.speed, surface.width, surface.length };
-        material.TextureEnable = surface.pond;
+        setWaterMaterial(material, surface);
         material.AlphaBlend = settings.alphaBlend;
         Renderer::SetMaterial(material);
         context->DrawIndexed(surface.indexCount, surface.firstIndex, 0);
@@ -854,7 +907,7 @@ void Wave::draw(const Layout& settings, const MeshField& terrain, const Vector3&
             MATERIAL material{};
             material.Shininess = 1.0f;
             material.Diffuse.w = settings.alphaBlend ? settings.opacity : 1.0f;
-            material.Emission.x = m_time;
+            setWaterMaterial(material, *volume);
             Renderer::SetMaterial(material);
             context->Draw(3, 0);
         }
@@ -867,6 +920,8 @@ void Wave::draw(const Layout& settings, const MeshField& terrain, const Vector3&
     context->PSSetShaderResources(6, 1, previousBasins.GetAddressOf());
     context->PSSetShaderResources(7, 1, previousDetail.GetAddressOf());
     context->PSSetConstantBuffers(7, 1, previousFrame.GetAddressOf());
+    context->VSSetShaderResources(6, 1, previousVertexBasins.GetAddressOf());
+    context->VSSetConstantBuffers(7, 1, previousVertexFrame.GetAddressOf());
     context->IASetIndexBuffer(previousIndices.Get(), previousIndexFormat, previousIndexOffset);
     if (readOnlyDepth)
         context->OMSetRenderTargets(1, currentTarget.GetAddressOf(), previousDepthView.Get());

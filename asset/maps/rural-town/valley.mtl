@@ -79,6 +79,9 @@ Kd .40 .54 .59
 newmtl glassDark
 Kd .22 .29 .29
 
+newmtl VendingDisplay
+Kd .20 .28 .31
+
 newmtl gravelGrey
 Kd .36 .39 .37
 map_Kd valley-weathered-stone.png

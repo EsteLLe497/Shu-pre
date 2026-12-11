@@ -13,6 +13,7 @@ public:
     void load();
     void invalidateRiver() { m_riverDirty = true; }
     void draw(const Wave::Layout& water, const MeshField& terrain, const Vector3& eye, float dt);
+    void drawLampInsects(const XMFLOAT4& lamp, const XMFLOAT4& beam, float power, const Vector3& eye);
 
 private:
     struct School

@@ -233,7 +233,8 @@ void AnimationModel::drawParts(const std::vector<DrawPart>& parts, bool alphaBle
         material.Ambient = part.diffuse;
         if (part.surfaceMaterialId) material.Ambient.w = static_cast<float>(part.surfaceMaterialId);
         material.TextureEnable = part.texture != nullptr;
-        material.Emission.w = static_cast<float>(part.characterMaterial);
+        material.Emission.w = part.nightSurface == NightSurface::none ? static_cast<float>(part.characterMaterial)
+            : -static_cast<float>(part.nightSurface);
         material.Specular = m_useCharacterMaterials ? part.irisUvBounds : part.wind;
         // 散策の静的モデルだけに材質マップを割り当てる。担当:ozawa souma        日付:2026/11/29
         if (part.pbr)
@@ -343,7 +344,9 @@ void AnimationModel::loadDrawParts(bool staticMesh, SurfaceMaterialClassifier cl
         m_windReach = std::max(m_windReach, (wind.x + wind.y) * wind.w);
         DrawPart part{
             meshIndex, { diffuse.r, diffuse.g, diffuse.b, opacity }, texture, profile, irisUvBounds, wind };
-        if (staticMesh && !transparent && wind.w <= 0.0f && mesh->HasTextureCoords(0))
+        if (staticMesh && std::strcmp(name.C_Str(), "StreetLampLens") == 0) part.nightSurface = NightSurface::lampLens;
+        else if (staticMesh && std::strcmp(name.C_Str(), "VendingDisplay") == 0) part.nightSurface = NightSurface::vendingDisplay;
+        if (staticMesh && part.nightSurface == NightSurface::none && !transparent && wind.w <= 0.0f && mesh->HasTextureCoords(0))
         {
             const auto surfaceMap = [&](aiTextureType type, unsigned int index)
             {

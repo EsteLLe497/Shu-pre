@@ -18,6 +18,18 @@ public:
     static constexpr size_t MaxBasins = 64;
     static constexpr size_t MaxRiverPoints = 32;
 
+    struct Appearance
+    {
+        float waves = 1.0f;
+        bool caustics = true;
+    };
+
+    struct Basin
+    {
+        XMFLOAT2 seed;
+        Appearance appearance{0.12f, false};
+    };
+
     struct River
     {
         struct Section
@@ -32,6 +44,7 @@ public:
         float width = 5.0f;
         float height = 0.25f;
         float speed = 1.5f;
+        Appearance appearance;
 
         bool valid() const;
         std::vector<Section> sections() const;
@@ -40,8 +53,9 @@ public:
     struct Layout
     {
         std::bitset<PondSize * PondSize> pond;
-        std::vector<XMFLOAT2> basins;
+        std::vector<Basin> basins;
         std::vector<River> rivers;
+        Appearance pondAppearance{0.12f, false};
         float pondHeight = 0.25f;
         float opacity = 0.65f;
         float reflection = 0.85f;
@@ -50,6 +64,7 @@ public:
         bool edited() const;
         bool paintPond(float x, float z, float radius, bool paint);
         bool editBasin(const MeshField& terrain, float x, float z, bool fill);
+        int basinAt(const MeshField& terrain, float x, float z) const;
         bool read(std::istream& input);
         void write(std::ostream& output) const;
     };
@@ -73,6 +88,7 @@ private:
         bool pond;
         std::vector<River::Section> sections;
         XMFLOAT4 bounds{};
+        size_t riverIndex = 0;
     };
 
     bool initialize();

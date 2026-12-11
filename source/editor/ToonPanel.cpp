@@ -235,6 +235,7 @@ bool ToonPanel::isOpen()
 {
     // Title always keeps the pointer free for gaze and its inspector.
     if (Manager::currentScene<Title>()) return true;
+    if (SceneEditor::isBenchRestOpen()) return true;
     if (Dialogue::EventPanel::isOpen()) return true;
     if (auto* c = Manager::GetGameObj<HeroineConversation>()) if (c->eventPlayer().active()) return true;
     return panelOpen || previewWorkspace || pauseMenuOpen || SceneEditor::isOpen() || DebugPanel::isOpen();
@@ -282,6 +283,8 @@ LRESULT ToonPanel::handleMessage(HWND window, UINT message, WPARAM wParam, LPARA
                 if (auto* c = Manager::GetGameObj<HeroineConversation>()) c->cancelEvent();
             }
             else if (auto* c = Manager::GetGameObj<HeroineConversation>(); c && c->eventPlayer().active()) c->cancelEvent();
+            else if (SceneEditor::isBenchRestOpen())
+                SceneEditor::closeBenchRest();
             else if (SceneEditor::isOpen())
                 SceneEditor::close();
             else if (panelOpen)
@@ -297,6 +300,12 @@ LRESULT ToonPanel::handleMessage(HWND window, UINT message, WPARAM wParam, LPARA
         }
         return 1;
     }
+    if (!previewWorkspace && message == WM_KEYDOWN && wParam == 'T' && !(lParam & previousKeyState)
+        && !isOpen() && SceneEditor::tryOpenBenchRest())
+    {
+        updateUiInput(window);
+        return 1;
+    }
     if (!previewWorkspace && message == WM_KEYDOWN && wParam == VK_F4)
     {
         if ((lParam & previousKeyState) == 0 && !pauseMenuOpen && !Dialogue::EventPanel::isOpen()
@@ -310,7 +319,7 @@ LRESULT ToonPanel::handleMessage(HWND window, UINT message, WPARAM wParam, LPARA
     if (!previewWorkspace && message == WM_KEYDOWN
         && (wParam == VK_F1 || ((wParam == VK_F2 || wParam == VK_F3) && SceneEditor::isAvailable())))
     {
-        if (pauseMenuOpen) return 1;
+        if (pauseMenuOpen || SceneEditor::isBenchRestOpen()) return 1;
         if ((lParam & previousKeyState) == 0)
         {
             if (wParam == VK_F2)
@@ -362,7 +371,8 @@ void ToonPanel::beginImGuiFrame()
 void ToonPanel::beginFrame()
 {
     beginImGuiFrame();
-    if (auto* c = Manager::GetGameObj<HeroineConversation>()) c->pauseVoice(pauseMenuOpen || SceneEditor::isOpen());
+    if (auto* c = Manager::GetGameObj<HeroineConversation>())
+        c->pauseVoice(pauseMenuOpen || SceneEditor::isOpen() || SceneEditor::isBenchRestOpen());
     static bool previousUiOpen = false;
     const bool currentUiOpen = isOpen();
     if (currentUiOpen != previousUiOpen) { updateUiInput(GetWindow()); previousUiOpen = currentUiOpen; }

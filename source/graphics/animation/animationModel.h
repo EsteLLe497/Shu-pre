@@ -92,6 +92,8 @@ private:
     // マテリアルを読み込み時に解決し、不透明と透過の描画順を分ける。
     enum class CharacterMaterial { generic, skin, hair, faceDetail, cloth, eyeIris, eyeWhite, eyeHighlight };
 
+    enum class NightSurface { none, lampLens, vendingDisplay };
+
     struct DrawPart
     {
         unsigned int meshIndex;
@@ -107,6 +109,7 @@ private:
         float normalScale = 0.0f;
         bool pbr = false;
         unsigned int surfaceMaterialId = 0;
+        NightSurface nightSurface = NightSurface::none;
     };
 
     std::unordered_map<const aiTexture*, ID3D11ShaderResourceView*> m_textures;

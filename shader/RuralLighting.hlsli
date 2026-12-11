@@ -5,6 +5,7 @@
 // =========================================================
 #include "LabLighting.hlsli"
 #include "SurfaceLighting.hlsli"
+#include "StreetLighting.hlsli"
 
 SamplerComparisonState RuralShadowSampler : register(s7);
 

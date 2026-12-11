@@ -19,7 +19,12 @@ namespace SceneEditor
     void close();
     void processPlayMode();
     void drawPlayMode();
+    bool tryOpenBenchRest();
+    bool isBenchRestOpen();
+    void closeBenchRest();
     void drawVegetation(const Vector3& eye);
+    void bindStreetLights(float sunHeight, const Vector3& eye);
+    void unbindStreetLights();
     enum class ShadowCasters { all, fixed, moving, baked, dynamic };
     bool hasDynamicShadowCasters();
     void drawShadowCasters(ShadowCasters casters = ShadowCasters::all);
@@ -29,7 +34,9 @@ namespace SceneEditor
     void updatePhysics(float dt);
     bool isShrineFootstepArea(const Vector3& position);
     bool isShrineStoneUnderfoot(const Vector3& position);
-    void resolvePlayerCollision(const Vector3& previous, Vector3& position, Vector3& velocity, bool& grounded);
+    float walkablePropHeight(const Vector3& feet, float stepFrom, float probeRadius);
+    void resolvePlayerCollision(const Vector3& previous, Vector3& position, Vector3& velocity,
+        bool wasGrounded, bool& grounded);
     bool blocksEnemy(const Vector3& position, float radius, const GameObject* exclude = nullptr);
     void draw();
 }
