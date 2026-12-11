@@ -147,7 +147,7 @@
       <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
     <ClCompile Include="source\title\Title.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
-    <ClCompile Include="source\title\TitleEditor.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleEditor.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\title\TitleSettings.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\title\TitleTrain.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\title\TitleLandscape.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
@@ -525,5 +525,21 @@
     <ClCompile Include="source\title\TitleTrainMotion.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClInclude Include="source\title\TitleTrainMotion.h"></ClInclude>
     <ClInclude Include="source\title\TitleTrainMotionSettings.h"></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="source\title\TitleLightingSettings.h"></ClInclude>
+    <None Include="shader\FaceFillLighting.hlsli"></None>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="source\title\TitleUi.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleUiAnimation.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleUiDraw.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleUiEditor.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleUiParticles.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleUiResources.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleUiSettings.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="source\title\TitleUi.h"></ClInclude>
+    <ClInclude Include="source\title\TitleUiAnimation.h"></ClInclude>
+    <ClInclude Include="source\title\TitleUiSettings.h"></ClInclude>
   </ItemGroup>
 </Project>

@@ -16,9 +16,11 @@ cbuffer ToonBuffer : register(b6)
     int shadingMode;
     int lightBands;
     int useBaseTextures;
-    float2 padding;
+    float faceFillStrength;
+    float faceFillWarmth;
     float4 outlineColor;
     float4 shadowTint;
     float4 rimColor;
     float4 lightDirection;
+    float4 faceFillCenter;
 }

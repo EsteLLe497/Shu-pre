@@ -23,14 +23,16 @@ namespace
         int shadingMode;
         int lightBands;
         int useBaseTextures;
-        float padding[2];
+        float faceFillStrength;
+        float faceFillWarmth;
         XMFLOAT4 outlineColor;
         XMFLOAT4 shadowTint;
         XMFLOAT4 rimColor;
         XMFLOAT4 lightDirection;
+        XMFLOAT4 faceFillCenter;
     };
 
-    static_assert(sizeof(ToonConstants) == 112, "HLSL constant buffer size mismatch.");
+    static_assert(sizeof(ToonConstants) == 128, "HLSL constant buffer size mismatch.");
     constexpr UINT settingsSlot = 6;
 }
 
@@ -107,12 +109,14 @@ void ToonShader::uploadSettings(float outlineWidth) const
     const ToonConstants constants{
         m_settings.lightThreshold, m_settings.edgeSoftness, m_settings.shadowBrightness, outlineWidth,
         m_settings.exposure, m_settings.rimStrength, m_settings.rimPower, m_settings.shadingMode,
-        m_settings.lightBands, m_settings.useBaseTextures, {},
+        m_settings.lightBands, m_settings.useBaseTextures, m_settings.faceFillStrength, m_settings.faceFillWarmth,
         { m_settings.outlineColor[0], m_settings.outlineColor[1], m_settings.outlineColor[2], 1.0f },
         { m_settings.shadowTint[0], m_settings.shadowTint[1], m_settings.shadowTint[2], 1.0f },
         { m_settings.rimColor[0], m_settings.rimColor[1], m_settings.rimColor[2], 1.0f },
         { sinf(m_settings.lightYaw) * horizontal, sinf(m_settings.lightPitch),
-            cosf(m_settings.lightYaw) * horizontal, 0.0f }
+            cosf(m_settings.lightYaw) * horizontal, 0.0f },
+        { m_settings.faceFillCenter[0], m_settings.faceFillCenter[1],
+            m_settings.faceFillCenter[2], m_settings.faceFillRadius }
     };
     auto* context = Renderer::GetDeviceContext();
     auto* buffer = m_settingsBuffer.Get();

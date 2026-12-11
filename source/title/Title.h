@@ -5,6 +5,7 @@
 #pragma once
 #include "framework/Scene.h"
 #include "title/TitleSettings.h"
+#include "title/TitleUi.h"
 #include "title/TitleShadow.h"
 #include "title/TitleAtmosphere.h"
 #include "title/TitleTrainMotion.h"
@@ -29,12 +30,13 @@ public:
     void drawShadows(const DirectX::XMFLOAT4& sun, LabLightingFrame* frame);
     void drawAtmosphere();
     void toggleEditor() { editorOpen = !editorOpen; }
-    void closeEditor() { editorOpen = false; }
+    void closeEditor() { editorOpen = false; ui.escape(); }
 
 private:
     void applySettings();
     void updateCursorLook();
     TitleSettings settings;
+    TitleUi ui;
     TitleShadow shadow;
     TitleAtmosphere atmosphere;
     TitleTrainMotion trainMotion;
@@ -43,9 +45,11 @@ private:
     TitleTrain* train = nullptr;
     TitleLandscape* landscape = nullptr;
     SkyDome* sky = nullptr;
-    bool editorOpen = true;
+    bool editorOpen = false;
     bool sittingReady = false;
     bool changingScene = false;
+    float startFadeSeconds = 0;
+    bool gameLoadRequested = false;
     std::string status;
     std::array<std::vector<float>, 4> routeFrameTimes;
     size_t previousRouteSection = 0;

@@ -238,6 +238,11 @@ void Heroine::Draw()
 {
     if (!m_ready) return;
     m_AnimationModel->setModelYawOffset(XM_PI + m_toonShader.settings().modelYaw);
+    // Use the animated eye midpoint so fill follows sitting, head tracking and sway.
+    auto& appearance = m_toonShader.settings();
+    appearance.faceFillCenter[0] = m_lookOrigin.x;
+    appearance.faceFillCenter[1] = m_lookOrigin.y;
+    appearance.faceFillCenter[2] = m_lookOrigin.z;
     m_toonShader.bindSurface();
     GameObject::Draw();
     if (!usesAlphaBlend() || opacity() >= 1)

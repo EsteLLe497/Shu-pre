@@ -67,6 +67,7 @@ namespace
 void Title::Init()
 {
     settings.load();
+    ui.init();
     camera = Manager::AddGameObj<Camera>();
     landscape = Manager::AddGameObj<TitleLandscape>();
     sky = Manager::AddGameObj<SkyDome>();
@@ -89,6 +90,7 @@ void Title::Init()
 
 void Title::Uninit()
 {
+    ui.shutdown();
     atmosphere.shutdown();
     shadow.shutdown();
     // 実体の破棄はManagerが担当する。ゲーム開始時は通常の入力へ戻す。
@@ -105,6 +107,10 @@ void Title::applySettings()
     applyTransform(*train, settings.train);
     applyTransform(*heroine, settings.heroine);
     heroine->hairWind().settings = settings.hairWind;
+    auto& appearance = heroine->toonSettings();
+    appearance.faceFillStrength = settings.lighting.faceFill;
+    appearance.faceFillWarmth = settings.lighting.faceWarmth;
+    appearance.faceFillRadius = settings.lighting.faceRadius;
     const auto& motion = trainMotion.pose();
     const auto cameraRotation = radians(settings.cameraRotation);
     const auto cameraBasis = XMMatrixRotationRollPitchYaw(cameraRotation.x, cameraRotation.y, cameraRotation.z);
@@ -183,6 +189,7 @@ void Title::updateCursorLook()
 
 void Title::Update()
 {
+    ui.update(Manager::animationDeltaSeconds());
     trainMotion.update(Manager::animationDeltaSeconds(),
         settings.landscapePaused ? 0 : settings.landscapeSpeed, settings.trainMotion);
     atmosphere.update(Manager::animationDeltaSeconds(), settings.atmosphere);
