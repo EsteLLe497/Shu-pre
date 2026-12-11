@@ -6,7 +6,9 @@ cbuffer TitleAir : register(b13)
 {
     float4x4 airInverseViewProjection, airViewProjection, airWorldToTrain, airTrainToWorld, airLightViewProjection;
     float4 airEyeTime, airVolumeCenter, airVolumeHalfExtents, airSunDirection, airSunColor;
-    float4 airShafts, airDust, airScreen, airSampling, airParticleStyle;
+    float4 airShafts, airDust, airScreen;
+    float4 airSampling; // Reduced resolution xy, max distance, edge sharpness.
+    float4 airParticleStyle;
 };
 Texture2D<float> airSceneDepth : register(t15);
 Texture2D<float4> airShaftImage : register(t16);

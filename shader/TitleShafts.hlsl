@@ -53,16 +53,38 @@ float4 composeShaftsPS(AirScreenVertex input) : SV_TARGET
     float2 fraction = frac(texel);
     float3 light = 0;
     float total = 0;
+    const float depthTolerance = max(0.08, sceneDistance * 0.02);
+    const int2 limit = int2(airSampling.xy) - 1;
     // 深度が違う隣の画素を混ぜず、窓枠や髪の輪郭へ光がにじむのを防ぐ。
     [unroll] for (int y=0; y<2; ++y) [unroll] for (int x=0; x<2; ++x)
     {
-        int2 coordinate = clamp(base+int2(x,y),int2(0,0),int2(airSampling.xy)-1);
+        int2 coordinate = clamp(base+int2(x,y),int2(0,0),limit);
         float4 tap = airShaftImage.Load(int3(coordinate,0));
         float2 weight2 = lerp(1-fraction,fraction,float2(x,y));
-        float edge = abs(tap.a-sceneDistance)/max(0.08,sceneDistance*0.02);
+        float edge = abs(tap.a-sceneDistance)/depthTolerance;
         float weight = weight2.x*weight2.y*exp2(-edge*edge*2);
         light += tap.rgb * weight;
         total += weight;
     }
-    return float4(light/max(total,0.15),0);
+    const float3 original = light / max(total, 0.15);
+    const float sharpness = airSampling.w * 2 - 1;
+    [branch]
+    if (abs(sharpness) < 0.001 || total < 0.15) return float4(original, 0);
+
+    // 平坦な光量は維持し、筋の縁だけを近傍との差で調整する。
+    const int2 center = int2(floor(texel + 0.5));
+    const int radius = max(1, int(round(8.0 * airSampling.x / airScreen.x)));
+    const int2 offsets[4] = { int2(-1, -1), int2(1, -1), int2(-1, 1), int2(1, 1) };
+    float3 nearby = original;
+    float nearbyWeight = 1.0;
+    [unroll] for (int i = 0; i < 4; ++i)
+    {
+        const float4 tap = airShaftImage.Load(int3(clamp(center + offsets[i] * radius, int2(0, 0), limit), 0));
+        const float edge = (tap.a - sceneDistance) / depthTolerance;
+        const float weight = exp2(-edge * edge * 2);
+        nearby += tap.rgb * weight;
+        nearbyWeight += weight;
+    }
+    const float3 adjusted = max(0.0, original + sharpness * (original - nearby / nearbyWeight));
+    return float4(adjusted, 0);
 }

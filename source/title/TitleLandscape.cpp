@@ -42,7 +42,8 @@ void TitleLandscape::Update()
     if (scrollPaused) return;
     const auto seconds = Manager::animationDeltaSeconds();
     travel = advanceTravel(travel, scrollSpeed, seconds);
-    routeDistance = std::max(0.0, std::min(300.0, routeDistance + scrollSpeed * seconds));
+    if (debugRouteMode == DebugRoute::automatic)
+        routeDistance = std::max(0.0, std::min(300.0, routeDistance + scrollSpeed * seconds));
 }
 
 TitleLandscape::Section TitleLandscape::section() const
@@ -57,6 +58,19 @@ void TitleLandscape::jumpTo(Section target)
 {
     constexpr double starts[] = { 0, 166, 212, 260 };
     routeDistance = travel = starts[static_cast<size_t>(target)];
+}
+
+void TitleLandscape::setDebugRoute(DebugRoute mode)
+{
+    if (debugRouteMode == mode) return;
+    debugRouteMode = mode;
+    switch (mode)
+    {
+    case DebugRoute::automatic: jumpTo(Section::fields); break;
+    case DebugRoute::fields: routeDistance = 0; break;
+    case DebugRoute::coast: routeDistance = 260; break;
+    case DebugRoute::tunnel: routeDistance = 195; break;
+    }
 }
 
 float TitleLandscape::tunnelShade() const

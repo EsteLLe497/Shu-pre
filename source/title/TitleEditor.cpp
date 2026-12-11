@@ -130,8 +130,16 @@ void Title::drawEditor()
             ImGui::Text(u8"速度  %.1f km/h", fabsf(settings.landscapeSpeed) * 3.6f);
             if (landscape)
             {
+                int mode = static_cast<int>(landscape->debugRoute());
+                if (ImGui::Combo(u8"区間固定（デバッグ）", &mode, u8"自動走行\0田園のみ\0海辺のみ\0トンネルのみ\0"))
+                {
+                    landscape->setDebugRoute(static_cast<TitleLandscape::DebugRoute>(mode));
+                    previousRouteSection = static_cast<size_t>(landscape->section());
+                }
+                const bool automatic = landscape->debugRoute() == TitleLandscape::DebugRoute::automatic;
                 const char* sections[] = { u8"田園", u8"トンネル", u8"出口の光フェード", u8"海岸" };
                 ImGui::Text(u8"現在の区間  %s", sections[static_cast<size_t>(landscape->section())]);
+                ImGui::BeginDisabled(!automatic);
                 for (size_t i = 0; i < 4; ++i)
                 {
                     if (i) ImGui::SameLine();
@@ -141,14 +149,15 @@ void Title::drawEditor()
                         previousRouteSection = i;
                     }
                 }
+                ImGui::EndDisabled();
                 if (ImGui::Button(measuringRoute ? u8"計測を終了" : u8"区間ごとのFPSを計測"))
                 {
                     measuringRoute = !measuringRoute;
                     if (measuringRoute)
                     {
                         for (auto& samples : routeFrameTimes) { samples.clear(); samples.reserve(2400); }
-                        previousRouteSection = 0;
-                        landscape->jumpTo(TitleLandscape::Section::fields);
+                        if (automatic) landscape->jumpTo(TitleLandscape::Section::fields);
+                        previousRouteSection = static_cast<size_t>(landscape->section());
                     }
                     else
                         for (auto& samples : routeFrameTimes) std::sort(samples.begin(), samples.end());
@@ -190,6 +199,7 @@ void Title::drawEditor()
             ImGui::Checkbox(u8"高画質（解像度1/2）", &air.highQuality);
             ImGui::Checkbox(u8"効果を一時停止", &air.paused);
             ImGui::SliderFloat(u8"光の筋の強さ", &air.shaftStrength, 0, 4, "%.2f");
+            ImGui::SliderFloat(u8"光の筋のくっきりさ", &air.shaftSharpness, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderFloat(u8"空気の密度", &air.airDensity, 0.01f, 0.3f, "%.3f");
             ImGui::SliderFloat(u8"前方散乱", &air.forwardScattering, 0, 0.8f, "%.2f");
             ImGui::SliderFloat(u8"光の届く距離", &air.maxDistance, 2, 20, "%.1f m");

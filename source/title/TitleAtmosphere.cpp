@@ -59,7 +59,8 @@ void TitleAtmosphere::draw(Camera& camera, TitleTrain& train, const TitleShadow&
     frame.dust = { settings.dustSize,settings.dustBrightness,0,settings.dustSoftness };
     const auto projection = camera.projectionMatrix();
     frame.screen = { float(renderWidth()),float(renderHeight()),XMVectorGetZ(projection.r[2]),XMVectorGetZ(projection.r[3]) };
-    frame.sampling = { float((renderWidth()+divisor-1)/divisor),float((renderHeight()+divisor-1)/divisor),settings.maxDistance,0 };
+    frame.sampling = { float((renderWidth()+divisor-1)/divisor),float((renderHeight()+divisor-1)/divisor),
+        settings.maxDistance,settings.shaftSharpness };
     frame.particleStyle = { settings.nearBlur,0,shadowBias,XMVectorGetY(projection.r[1]) };
 
     auto* context = Renderer::GetDeviceContext();
