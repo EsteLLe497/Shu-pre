@@ -37,25 +37,30 @@ namespace
         auto& light = clock.lighting;
         light.shadows = light.groveRays = false;
         light.ambientOcclusion = true;
-        light.aoStrength = 0.58f;
-        light.aoRadius = 0.28f;
+        light.aoStrength = 0.76f;
+        light.aoRadius = 0.21f;
         light.aoDistance = 15.0f;
-        light.exposure = 0.45f;
-        light.ambient[0] = 0.95f;
-        light.ambient[1] = 0.65f;
-        light.ambient[2] = 0.38f;
-        light.ambientPower = 1.5f;
+        light.exposure = -0.12f;
+        light.contrast = 1.035f;
+        light.saturation = 1.02f;
+        light.bloomThreshold = 1.12f;
+        light.bloomStrength = 0.14f;
+        light.vignette = 0.19f;
+        light.ambient[0] = 0.69f;
+        light.ambient[1] = 0.77f;
+        light.ambient[2] = 0.96f;
+        light.ambientPower = 1.15f;
         light.sun[0] = 1.0f;
         light.sun[1] = 0.57f;
         light.sun[2] = 0.23f;
         light.fog[0] = 0.92f;
         light.fog[1] = 0.36f;
         light.fog[2] = 0.12f;
-        // 田畑の強い緑を黄みへ寄せ、画面全体をオレンジの夕暮れにする。
-        light.olive = 0.80f;
-        light.colorBalance[0] = 1.10f;
-        light.colorBalance[1] = 0.86f;
-        light.colorBalance[2] = 0.64f;
+        // 夕日の色は直射光で表現し、窓から入る空の青みを暗部に残す。
+        light.olive = 0.36f;
+        light.colorBalance[0] = 1.035f;
+        light.colorBalance[1] = 0.975f;
+        light.colorBalance[2] = 0.94f;
         light.fogStart = 80;
         light.fogDensity = 0.0015f;
     }

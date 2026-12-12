@@ -1,6 +1,7 @@
 
 #include "common.hlsl"
 #include "SkyFrame.hlsli"
+#include "SkyColor.hlsli"
 #include "RuralLighting.hlsli"
 #include "TreeLighting.hlsli"
 
@@ -83,11 +84,33 @@ void main(in PS_IN In, out float4 outDiffuse : SV_Target)
         const float3 position = In.WorldPosition.xyz;
         const float distance = length(CameraPosition.xyz - position);
         const float direct = saturate(dot(normal, SkySun.xyz));
-        const float3 ambient = lerp(float3(0.25, 0.31, 0.40), float3(0.41, 0.48, 0.55), saturate(normal.y));
-        const float3 sun = float3(0.89, 0.43, 0.14) * direct;
+        const float3 ambient = lerp(float3(0.115, 0.16, 0.235), float3(0.37, 0.46, 0.63), saturate(normal.y));
+        const float3 sun = float3(1.12, 0.47, 0.13) * direct;
         const float3 albedo = srgbToLinear(saturate(outDiffuse.rgb));
-        const float mist = 0.42 * smoothstep(70.0, 685.0, distance) * exp2(-max(0.0, position.y) * 0.010);
-        outDiffuse.rgb = lerp(albedo * (ambient + sun), float3(0.17, 0.14, 0.132), mist);
+        const float facing = saturate(dot(normalize(position - CameraPosition.xyz), SkySun.xyz));
+        const float glow = pow(facing, 12.0);
+        const float mist = (1.0 - exp2(-0.0036 * max(0.0, distance - 40.0)))
+            * exp2(-max(0.0, position.y) * 0.012);
+        const float3 air = lerp(float3(0.128, 0.139, 0.21), float3(0.46, 0.19, 0.091), glow);
+        const float roots = smoothstep(-0.55, 0.16, position.y);
+        const float leaf = saturate((albedo.g - albedo.b) * 4.0) * saturate(-dot(normal, SkySun.xyz));
+        const float3 transmitted = float3(0.78, 0.39, 0.085) * leaf * (0.18 + 0.82 * glow);
+        outDiffuse.rgb = lerp(albedo * (ambient + sun + transmitted) * (0.64 + 0.36 * roots), air, mist);
+        // Break up the distant slopes with broad gullies and smaller tree crowns.
+        const float ridge = smoothstep(95.0, 150.0, distance) * smoothstep(1.0, 12.0, position.y);
+        const float2 slope = position.zy + position.x * float2(0.71, 0.38);
+        const float resolve = 1.0 - smoothstep(0.45, 1.5, length(fwidth(slope)));
+        [branch]
+        if (ridge > 0.0)
+        {
+            const float valley = skyNoise(slope * float2(0.045, 0.023));
+            const float grove = skyNoise(slope * 0.19 + valley * 2.2);
+            const float crowns = (skyNoise(slope * 0.79 + grove) - 0.5) * resolve;
+            const float cover = saturate(valley * 0.56 + grove * 0.44 + crowns * 0.36);
+            const float3 forest = lerp(float3(0.008, 0.018, 0.027), float3(0.093, 0.112, 0.076), cover);
+            const float3 canopy = forest * (0.63 + direct * float3(1.2, 0.64, 0.26));
+            outDiffuse.rgb = lerp(outDiffuse.rgb, lerp(canopy, air, mist * 0.77), ridge * 0.86);
+        }
         outDiffuse.a *= objectOpacity();
         return;
     }

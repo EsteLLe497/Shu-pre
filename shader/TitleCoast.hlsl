@@ -98,7 +98,14 @@ float3 coastWater(float3 ray, float2 position, float2 dx, float2 dy, float foam)
 {
     const float resolved = smoothstep(0.001, 0.008, -ray.y);
     const float3 detail = lerp(float3(0.0, 0.0, 0.5), waveDetail(position, dx, dy), resolved);
-    const float3 normal = normalize(float3(-detail.x, 1, -detail.y));
+    // 長いうねりの上に異なる方向の細波を重ね、反射の帯を波頭で分断する。
+    const float t = SkyCycle.z;
+    const float2 swell = float2(dot(position, float2(0.83, 0.24)) - 1.17 * t,
+        dot(position, float2(0.37, -1.23)) + 1.48 * t);
+    const float rippleFade = 1.0 - smoothstep(0.25, 2.8, max(length(dx), length(dy)));
+    const float2 slopes = detail.xy + rippleFade * (cos(swell.x) * float2(0.049, 0.014)
+        + cos(swell.y) * float2(0.009, -0.029));
+    const float3 normal = normalize(float3(-slopes.x, 1, -slopes.y));
     const float3 reflected = reflect(ray, normal);
     const float facing = saturate(dot(normal, -ray));
     const float grazing = 1.0 - facing;
@@ -128,7 +135,9 @@ float3 coastWater(float3 ray, float2 position, float2 dx, float2 dy, float foam)
     const float alignment = 1.0 - smoothstep(0.055, 0.22, abs(dot(ray.xz, acrossSun)));
     const float visibleSun = smoothstep(-0.025, 0.027, SkySun.y)
         * smoothstep(0.54, 0.94, dot(reflected.xz, SkySun.xz));
-    const float intensity = lobe * lerp(3.2, 0.78, distant) + horizonGlow * 0.15;
+    const float glint = exp2(-4800.0 * across * across - 1740.0 * elevation * elevation);
+    const float intensity = lobe * lerp(2.75, 0.78, distant) + horizonGlow * 0.15
+        + glint * 5.4 * (1.0 - distant);
     const float3 sunlight = lerp(float3(1.73, 0.71, 0.16), float3(1.54, 1.24, 0.74),
         smoothstep(0.08, 0.29, SkySun.y));
     water += sunlight * visibleSun * alignment * intensity;

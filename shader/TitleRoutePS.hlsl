@@ -93,7 +93,10 @@ float3 paddyColor(PS_IN pixel, float3 toEye, float distance)
     const float streak = exp2(-240.0 * across * across - 38.0 * elevation * elevation) * pow(facing, 24.0);
     const float shaft = exp2(-1250.0 * across * across - 110.0 * elevation * elevation) * pow(facing, 24.0);
     const float3 sun = float3(1.9, 0.65, 0.087) * (0.13 * streak + (0.32 + 0.63 * glitter) * shaft);
-    return lerp(mud * 0.37, sky * float3(0.65, 0.56, 0.47), reflectance)
+    const float bank = 1.0 - smoothstep(0.015, 0.134, reflected.y);
+    const float3 reflection = lerp(sky * float3(0.74, 0.78, 0.83), float3(0.063, 0.055, 0.080),
+        bank * (0.77 - 0.31 * broad));
+    return lerp(mud * 0.29, reflection, reflectance)
         + sun * (0.28 + 0.72 * reflectance) * smoothstep(-0.02, 0.06, SkySun.y);
 }
 

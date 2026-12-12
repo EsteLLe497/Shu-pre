@@ -135,6 +135,27 @@ float4 main(PS_IN pixel) : SV_Target
         color.rgb = applyFaceFill(color.rgb, srgbToLinear(surfaceColor),
             normalize(pixel.Normal.xyz), pixel.WorldPosition.xyz, windowLight);
 
+    // Keep the cabin's cool skylight and the low sun separate on the character.
+    if (cabin && shadingMode != 2)
+    {
+        const float3 n = normalize(pixel.Normal.xyz);
+        const float3 v = normalize(CameraPosition.xyz - pixel.WorldPosition.xyz);
+        const float3 base = srgbToLinear(saturate(surfaceColor));
+        const float luma = dot(base, float3(0.2126, 0.7152, 0.0722));
+        const float edge = 1.0 - saturate(dot(n, v));
+        const float skyFacing = saturate(0.5 + 0.5 * n.y);
+        const float facing = saturate(0.5 + 0.5 * dot(n, SkySun.xyz));
+        const float darkFiber = 1.0 - smoothstep(0.018, 0.125, luma);
+        const float crown = smoothstep(0.0, 0.13, pixel.WorldPosition.y - faceFillCenter.y);
+        const float glint = saturate(1.0 - abs(n.y - 0.32) * 2.8);
+        const float silk = glint * glint * darkFiber * crown;
+        const float3 bounce = lerp(float3(0.19, 0.105, 0.065), float3(0.095, 0.17, 0.29), skyFacing);
+        color.rgb *= lerp(0.76, 0.96, skyFacing);
+        color.rgb += base * bounce * cabinAmbient;
+        color.rgb += windowLight * (float3(0.13, 0.092, 0.079) * silk * (0.3 + 0.7 * facing)
+            + float3(0.47, 0.206, 0.072) * edge * edge * facing * facing);
+    }
+
     if (FogSettings.z > 0.5)
         return float4(labFog(shadingMode == 2 ? srgbToLinear(color.rgb) : color.rgb, pixel.WorldPosition.xyz), color.a);
     if (rural)
