@@ -14,7 +14,9 @@ private:
     IXAudio2SourceVoice* m_SourceVoice = nullptr;
     std::vector<BYTE> m_SoundData;
     unsigned int m_SampleRate = 0;
+    unsigned int m_BlockAlign = 0;
     UINT64 m_StartSample = 0;
+    bool playAt(bool loop, UINT32 firstSample);
 
 public:
     static void InitMaster();
@@ -27,6 +29,7 @@ public:
     bool Load(const char* fileName);
     bool Load(const wchar_t* fileName);
     bool Play(bool loop = false);
+    bool PlayFrom(float seconds);
     bool LoadPcm(const WAVEFORMATEX& format, const std::vector<BYTE>& data);
     bool Playing() const;
     float PlaybackSeconds() const;

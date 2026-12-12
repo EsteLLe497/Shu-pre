@@ -42,51 +42,47 @@ void TitleLandscape::Update()
     if (scrollPaused) return;
     const auto seconds = Manager::animationDeltaSeconds();
     travel = advanceTravel(travel, scrollSpeed, seconds);
-    if (debugRouteMode == DebugRoute::automatic)
-        routeDistance = std::max(0.0, std::min(300.0, routeDistance + scrollSpeed * seconds));
+    if (debugRouteMode == DebugRoute::automatic) route.advance(seconds);
 }
 
 TitleLandscape::Section TitleLandscape::section() const
 {
-    if (routeDistance < 150) return Section::fields;
-    if (routeDistance < 212) return Section::tunnel;
-    if (routeDistance < 250) return Section::exit;
-    return Section::lake;
+    if (debugRouteMode == DebugRoute::fields) return Section::fields;
+    if (debugRouteMode == DebugRoute::coast) return Section::lake;
+    if (debugRouteMode == DebugRoute::tunnel) return Section::tunnel;
+    return route.section();
 }
 
 void TitleLandscape::jumpTo(Section target)
 {
-    constexpr double starts[] = { 0, 166, 212, 260 };
-    routeDistance = travel = starts[static_cast<size_t>(target)];
+    route.jumpTo(target, route.towardCoast());
 }
 
 void TitleLandscape::setDebugRoute(DebugRoute mode)
 {
     if (debugRouteMode == mode) return;
     debugRouteMode = mode;
-    switch (mode)
-    {
-    case DebugRoute::automatic: jumpTo(Section::fields); break;
-    case DebugRoute::fields: routeDistance = 0; break;
-    case DebugRoute::coast: routeDistance = 260; break;
-    case DebugRoute::tunnel: routeDistance = 195; break;
-    }
+    if (mode == DebugRoute::automatic) route.jumpTo(Section::fields);
 }
 
 float TitleLandscape::tunnelShade() const
 {
-    if (!ground.routeReady() || routeDistance < 150 || routeDistance >= 250) return 0;
-    const float ramp = routeDistance < 212 ? static_cast<float>(routeDistance - 150) / 14
-        : static_cast<float>(250 - routeDistance) / 38;
-    const float t = std::min(1.0f, ramp);
+    if (!ground.routeReady()) return 0;
+    if (debugRouteMode == DebugRoute::tunnel) return 1;
+    const auto current = section();
+    const float t = current == Section::tunnel ? std::min(1.0f, route.progress() / 0.23f)
+        : current == Section::exit ? 1.0f - route.progress() : 0.0f;
     return t * t * (3 - 2 * t);
 }
 
 float TitleLandscape::coastalLightBlend() const
 {
     if (!ground.coastReady()) return 0;
-    const float t = std::clamp(static_cast<float>((routeDistance - 212) / 14), 0.0f, 1.0f);
-    return t * t * (3 - 2 * t);
+    if (section() == Section::lake) return 1;
+    if (section() == Section::fields || debugRouteMode == DebugRoute::tunnel) return 0;
+    const float t = section() == Section::exit ? std::min(1.0f, route.progress() / 0.37f) : 0.0f;
+    const float blend = t * t * (3 - 2 * t);
+    return route.towardCoast() ? blend : 1 - blend;
 }
 
 void TitleLandscape::drawPlacement(const Placement& placement, float zOffset)
@@ -137,8 +133,14 @@ void TitleLandscape::Draw()
         * XMMatrixRotationX(-XMConvertToRadians(horizonPitch));
     Renderer::SetViewMatrix(exteriorView);
     Scenery::begin(exteriorView, camera->projectionMatrix(), 0);
-    const bool fields = !ground.routeReady() || routeDistance < 166;
-    const bool coast = ground.routeReady() && routeDistance >= 226;
+    const auto current = section();
+    const float phase = route.progress();
+    const bool approach = current == Section::tunnel && phase < 0.26f && debugRouteMode == DebugRoute::automatic;
+    const bool emerged = current == Section::exit && phase >= 0.37f;
+    const bool exterior = current == Section::fields || current == Section::lake || approach || emerged;
+    const bool coastalExterior = current == Section::lake || (approach && !route.towardCoast()) || (emerged && route.towardCoast());
+    const bool fields = !ground.routeReady() || (exterior && !coastalExterior);
+    const bool coast = ground.routeReady() && exterior && coastalExterior;
     if (fields)
     {
         const auto eye = XMMatrixInverse(nullptr, exteriorView).r[3];
@@ -157,7 +159,7 @@ void TitleLandscape::Draw()
         const auto eye = XMMatrixInverse(nullptr, exteriorView).r[3];
         Renderer::SetCameraPosition({ XMVectorGetX(eye), XMVectorGetY(eye), XMVectorGetZ(eye) });
         coastDrawn = ground.drawCoast(static_cast<float>(travel));
-        if (!coastDrawn) ground.drawLake(static_cast<float>(routeDistance - 226));
+        if (!coastDrawn) ground.drawLake(static_cast<float>(travel));
         Renderer::SetCameraPosition(camera->renderPosition());
     }
     if (!coastDrawn && (fields || coast)) drawMountains();
@@ -165,12 +167,14 @@ void TitleLandscape::Draw()
     Scenery::flush();
     if (!coastDrawn && (fields || coast))
         if (auto* sky = Manager::GetGameObj<SkyDome>()) sky->Draw();
-    if (routeDistance >= 150 && !coast)
-        ground.drawTunnel(std::max(-80.0f, 14.0f - 2.2f * static_cast<float>(routeDistance - 150)), static_cast<float>(travel));
-    if (section() == Section::exit)
+    if (current == Section::tunnel || (current == Section::exit && !emerged))
     {
-        const float distance = static_cast<float>(routeDistance);
-        const float t = distance < 226 ? (distance - 212) / 14 : (250 - distance) / 24;
+        const float distance = current == Section::exit || debugRouteMode == DebugRoute::tunnel ? 62.0f : phase * 62.0f;
+        ground.drawTunnel(std::max(-80.0f, 14.0f - 2.2f * distance), static_cast<float>(travel));
+    }
+    if (current == Section::exit)
+    {
+        const float t = phase < 0.37f ? phase / 0.37f : (1.0f - phase) / 0.63f;
         ground.drawExitLight(t * t * (3 - 2 * t));
     }
     Renderer::SetViewMatrix(originalView);

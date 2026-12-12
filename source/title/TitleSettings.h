@@ -10,6 +10,7 @@
 #include "title/TitleTrainMotionSettings.h"
 #include "heroine/HeroineHairWind.h"
 #include "title/TitleLightingSettings.h"
+#include "title/TitleRoute.h"
 
 // 回転はインスペクターで扱いやすい度数法で保存する。
 struct TitleTransform
@@ -57,6 +58,7 @@ struct TitleSettings
     HeroineHairWindSettings hairWind;
     TitleLightingSettings lighting;
     TitleAudioSettings audio;
+    TitleRouteSettings route;
 
     bool valid() const;
     bool load();

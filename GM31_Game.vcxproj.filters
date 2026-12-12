@@ -293,7 +293,10 @@
   <ItemGroup>
     <ClCompile Include="source\title\TitleUi.cpp"><Filter>source\title</Filter></ClCompile>
     <ClCompile Include="source\title\TitleAudio.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleLipSync.cpp"><Filter>source\title</Filter></ClCompile>
     <ClInclude Include="source\title\TitleAudio.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleLipSync.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleRoute.h"><Filter>source\title</Filter></ClInclude>
     <ClCompile Include="source\title\TitleUiAnimation.cpp"><Filter>source\title</Filter></ClCompile>
     <ClCompile Include="source\title\TitleUiDraw.cpp"><Filter>source\title</Filter></ClCompile>
     <ClCompile Include="source\title\TitleUiEditor.cpp"><Filter>source\title</Filter></ClCompile>

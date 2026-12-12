@@ -44,8 +44,8 @@ private:
     Vector3 m_lookOrigin{ 0, 1.4f, 3 };
     Vector3 m_mouthPosition{ 0, 1.34f, 3 };
     Vector3 m_mouthSide{ 1, 0, 0 }, m_mouthUp{ 0, 1, 0 }, m_mouthForward{ 0, 0, 1 };
-    float m_speechMouth = 0;
-    std::string m_speechMouthMorph;
+    std::array<float, 5> m_speechMouth{};
+    std::array<std::string, 5> m_vowelMorphs;
     Vector3 m_lookDirection{ 0, 0, 1 };
     Vector3 m_lookForward{ 0, 0, 1 }; // Face direction before procedural eye rotation.
     float m_poseDeltaSeconds = 0;
@@ -98,7 +98,8 @@ public:
     {
         return m_mouthPosition + m_mouthSide * offset.x + m_mouthUp * offset.y + m_mouthForward * offset.z;
     }
-    void setSpeechMouth(float weight) { m_speechMouth = weight; }
+    void setSpeechMouth(const std::array<float, 5>& weights) { m_speechMouth = weights; }
+    bool hasVowelMorph(size_t vowel) const { return vowel < m_vowelMorphs.size() && !m_vowelMorphs[vowel].empty(); }
     const Vector3& lookDirection() const { return m_lookDirection; }
     const Vector3& lookForward() const { return m_lookForward; }
     ToonSettings& toonSettings() { return m_toonShader.settings(); }

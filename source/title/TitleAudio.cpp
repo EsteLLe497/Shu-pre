@@ -19,7 +19,7 @@
 namespace
 {
     using Microsoft::WRL::ComPtr;
-    constexpr float mouthRate = 60;
+    constexpr char lipSyncPath[] = "asset/Audio/Voice/UI/lip-sync.cfg";
     constexpr const char* voiceFiles[] = {
         "asset/Audio/Voice/UI/start.wav", "asset/Audio/Voice/UI/load.wav", "asset/Audio/Voice/UI/end.wav"
     };
@@ -95,24 +95,9 @@ void TitleAudio::init()
         const std::vector<BYTE> bytes{ std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>() };
         if (!Speech::parseWave(bytes, wave) || wave.format != WAVE_FORMAT_PCM || wave.bits != 16 || wave.channels != 1
             || !voice.sound.LoadPcm(pcmFormat(wave.rate, 1), wave.data)) continue;
-        const size_t frame = wave.rate / static_cast<unsigned int>(mouthRate);
-        const size_t samples = wave.data.size() / sizeof(short);
-        for (size_t start = 0; start < samples; start += frame)
-        {
-            const size_t end = std::min(start + frame, samples);
-            float energy = 0;
-            for (size_t n = start; n < end; ++n)
-            {
-                short sample;
-                memcpy(&sample, wave.data.data() + n * sizeof(sample), sizeof(sample));
-                const float normalized = sample / 32768.0f;
-                energy += normalized * normalized;
-            }
-            const float rms = sqrtf(energy / static_cast<float>(end - start));
-            voice.mouth.push_back(std::clamp((rms - 0.010f) * 8.0f, 0.0f, 1.0f));
-        }
-        voice.mouth.push_back(0);
+        voice.mouth.analyze(wave.data, wave.rate);
     }
+    loadLipSync();
     startLoop(train, L"asset/Audio/BGM/trainInside.mp3");
     startLoop(bgm, L"asset/Audio/BGM/Title.mp3");
 }
@@ -122,12 +107,15 @@ void TitleAudio::shutdown()
     for (auto& voice : voices)
     {
         voice.sound.Uninit();
-        voice.mouth.clear();
+        voice.mouth = {};
     }
     train.Uninit();
     bgm.Uninit();
-    current = -1;
-    mouthOpen = 0;
+    current = previewItem = -1;
+    menuVoice = false;
+    heldShape = TitleLipSync::automatic;
+    sampleOffset = previewCursor = 0;
+    mouthPoseWeights = {};
 }
 
 void TitleAudio::positionVoice(Audio& sound, Camera& camera, Heroine& heroine, const TitleAudioSettings& settings) const
@@ -140,33 +128,159 @@ void TitleAudio::positionVoice(Audio& sound, Camera& camera, Heroine& heroine, c
     sound.SetVolume(settings.voiceVolume / (1.0f + settings.distanceFalloff * distance));
 }
 
-void TitleAudio::select(int item, Camera& camera, Heroine& heroine, const TitleAudioSettings& settings)
+void TitleAudio::select(int item, Camera& camera, Heroine& heroine, const TitleAudioSettings& settings, VoiceSource source)
 {
-    if (item < 0 || item >= static_cast<int>(voices.size()) || (item == current && speaking())) return;
+    closePreview();
+    const bool fromMenu = source == VoiceSource::menu;
+    if (item < 0 || item >= static_cast<int>(voices.size())
+        || (item == current && menuVoice == fromMenu && speaking())) return;
+    playVoice(item, 0, camera, heroine, settings);
+    menuVoice = fromMenu && current >= 0;
+}
+
+void TitleAudio::cancelMenuVoice()
+{
+    if (menuVoice) stopVoice();
+}
+
+void TitleAudio::stopVoice()
+{
     if (current >= 0) voices[current].sound.Stop();
     current = -1;
+    menuVoice = false;
+}
+
+void TitleAudio::playVoice(int item, float seconds, Camera& camera, Heroine& heroine, const TitleAudioSettings& settings)
+{
+    stopVoice();
     auto& voice = voices[item];
-    if (voice.mouth.empty()) return;
+    if (voice.mouth.duration <= 0) return;
     positionVoice(voice.sound, camera, heroine, settings);
-    if (voice.sound.Play()) current = item;
+    if (voice.sound.PlayFrom(seconds))
+    {
+        current = item;
+        sampleOffset = seconds;
+    }
 }
 
 void TitleAudio::update(Camera& camera, Heroine& heroine, float seconds, const TitleAudioSettings& settings)
 {
-    float target = 0;
+    TitleMouthPose target{};
     if (speaking())
     {
         auto& voice = voices[current];
         positionVoice(voice.sound, camera, heroine, settings);
-        const float frame = voice.sound.PlaybackSeconds() * mouthRate;
-        const size_t low = std::min(static_cast<size_t>(frame), voice.mouth.size() - 1);
-        const size_t high = std::min(low + 1, voice.mouth.size() - 1);
-        const float amount = voice.mouth[low] + (voice.mouth[high] - voice.mouth[low]) * (frame - floorf(frame));
-        target = std::min(1.0f, amount * settings.lipSyncStrength);
+        target = voice.mouth.sample(sampleOffset + voice.sound.PlaybackSeconds(), settings.lipSyncStrength);
     }
-    else current = -1;
-    mouthOpen += (target - mouthOpen) * (1.0f - expf(-32.0f * std::clamp(seconds, 0.0f, 0.1f)));
-    heroine.setSpeechMouth(mouthOpen);
+    else
+    {
+        if (current >= 0 && current == previewItem) previewCursor = voices[current].mouth.duration;
+        current = -1;
+        menuVoice = false;
+        if (previewItem >= 0 && heldShape == TitleLipSync::automatic)
+            target = voices[previewItem].mouth.sample(previewCursor, settings.lipSyncStrength);
+        else if (previewItem >= 0 && heldShape > TitleLipSync::closed)
+            target[heldShape - 1] = 1.0f;
+    }
+    const float blend = previewItem >= 0 && !speaking() ? 1.0f
+        : 1.0f - expf(-55.0f * std::clamp(seconds, 0.0f, 0.1f));
+    for (size_t i = 0; i < target.size(); ++i) mouthPoseWeights[i] += (target[i] - mouthPoseWeights[i]) * blend;
+    heroine.setSpeechMouth(mouthPoseWeights);
+}
+
+void TitleAudio::previewAt(int item, float seconds)
+{
+    stopVoice();
+    previewItem = item;
+    previewCursor = std::clamp(seconds, 0.0f, voices[item].mouth.duration);
+    heldShape = TitleLipSync::automatic;
+}
+
+void TitleAudio::previewPose(int shape)
+{
+    if (previewItem < 0) return;
+    previewAt(previewItem, previewSeconds());
+    heldShape = shape;
+}
+
+void TitleAudio::playPreview(Camera& camera, Heroine& heroine, const TitleAudioSettings& settings)
+{
+    if (previewItem < 0) return;
+    heldShape = TitleLipSync::automatic;
+    const float end = voices[previewItem].mouth.duration;
+    playVoice(previewItem, previewCursor < end ? previewCursor : 0.0f, camera, heroine, settings);
+}
+
+void TitleAudio::closePreview()
+{
+    if (previewItem < 0) return;
+    if (current == previewItem) stopVoice();
+    previewItem = -1;
+    heldShape = TitleLipSync::automatic;
+    previewCursor = 0;
+}
+
+float TitleAudio::previewSeconds() const
+{
+    return previewPlaying() ? sampleOffset + voices[current].sound.PlaybackSeconds() : previewCursor;
+}
+
+void TitleAudio::editLipRange(int item, float first, float last, int shape)
+{
+    auto& track = voices[item].mouth;
+    if (track.overrides.empty() || !std::isfinite(first) || !std::isfinite(last)) return;
+    if (last < first) std::swap(first, last);
+    const auto frame = [&](float time) { return std::round(std::clamp(time, 0.0f, track.duration) * TitleLipSync::framesPerSecond); };
+    const size_t begin = std::min(static_cast<size_t>(frame(first)), track.overrides.size() - 1);
+    const size_t end = std::max(begin + 1, std::min(static_cast<size_t>(frame(last)), track.overrides.size()));
+    std::fill(track.overrides.begin() + begin, track.overrides.begin() + end, shape);
+}
+
+bool TitleAudio::loadLipSync()
+{
+    std::ifstream input(lipSyncPath);
+    int version = 0;
+    std::string signature;
+    if (!(input >> signature >> version) || signature != "titleLipSync" || version != 1) return false;
+    std::array<std::vector<int>, 3> candidate;
+    for (size_t i = 0; i < candidate.size(); ++i)
+        candidate[i].assign(voices[i].mouth.overrides.size(), TitleLipSync::automatic);
+    while (!(input >> std::ws).eof())
+    {
+        size_t item = 0, first = 0, last = 0;
+        int shape = 0;
+        if (!(input >> item >> first >> last >> shape) || item >= candidate.size() || first >= last
+            || last > candidate[item].size() || shape < TitleLipSync::closed || shape > TitleLipSync::o) return false;
+        auto& frames = candidate[item];
+        if (std::any_of(frames.begin() + first, frames.begin() + last,
+            [](int cue) { return cue != TitleLipSync::automatic; })) return false;
+        std::fill(frames.begin() + first, frames.begin() + last, shape);
+    }
+    for (size_t i = 0; i < candidate.size(); ++i) voices[i].mouth.overrides.swap(candidate[i]);
+    return true;
+}
+
+bool TitleAudio::saveLipSync() const
+{
+    const std::string temporary = std::string(lipSyncPath) + ".tmp";
+    std::ofstream output(temporary);
+    output << "titleLipSync 1\n";
+    for (size_t item = 0; item < voices.size(); ++item)
+    {
+        const auto& frames = voices[item].mouth.overrides;
+        for (size_t first = 0; first < frames.size();)
+        {
+            size_t last = first + 1;
+            while (last < frames.size() && frames[last] == frames[first]) ++last;
+            if (frames[first] != TitleLipSync::automatic)
+                output << item << ' ' << first << ' ' << last << ' ' << frames[first] << '\n';
+            first = last;
+        }
+    }
+    output.close();
+    if (!output.fail() && MoveFileExA(temporary.c_str(), lipSyncPath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return true;
+    DeleteFileA(temporary.c_str());
+    return false;
 }
 
 void TitleAudio::setBackgroundGain(float gain, const TitleAudioSettings& settings)

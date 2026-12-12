@@ -58,7 +58,7 @@ bool TitleSettings::valid() const
         && lighting.valid() && validVector(audio.mouthOffset, 1)
         && inRange(audio.voiceVolume, 1) && inRange(audio.trainVolume, 1)
         && inRange(audio.panStrength, 1) && inRange(audio.distanceFalloff, 1)
-        && inRange(audio.lipSyncStrength, 2) && inRange(audio.bgmVolume, 1);
+        && inRange(audio.lipSyncStrength, 2) && inRange(audio.bgmVolume, 1) && route.valid();
 }
 
 // =========================================================
@@ -71,7 +71,7 @@ bool TitleSettings::load()
     TitleSettings candidate;
     std::string signature;
     int version = 0, look = 0;
-    if (!(input >> signature >> version) || signature != "titleScene" || version < 1 || version > 14) return false;
+    if (!(input >> signature >> version) || signature != "titleScene" || version < 1 || version > 15) return false;
     for (auto* transform : { &candidate.train, &candidate.heroine })
     {
         readVector(input, transform->position);
@@ -158,6 +158,8 @@ bool TitleSettings::load()
         if (!input) return false;
     }
     if (version >= 14 && !(input >> candidate.audio.bgmVolume)) return false;
+    if (version >= 15 && !(input >> candidate.route.fields >> candidate.route.coast
+        >> candidate.route.tunnel >> candidate.route.exit)) return false;
     if (!candidate.valid() || !(input >> std::ws).eof()) return false;
     candidate.cursorLook = look != 0;
     *this = candidate;
@@ -173,7 +175,7 @@ bool TitleSettings::save() const
     const std::string temporaryPath = std::string(settingsPath) + ".tmp";
     std::ofstream output(temporaryPath);
     output.imbue(std::locale::classic());
-    output << std::setprecision(std::numeric_limits<float>::max_digits10) << "titleScene 14\n";
+    output << std::setprecision(std::numeric_limits<float>::max_digits10) << "titleScene 15\n";
     for (const auto* transform : { &train, &heroine })
     {
         writeVector(output, transform->position);
@@ -209,6 +211,7 @@ bool TitleSettings::save() const
         << audio.distanceFalloff << ' ' << audio.lipSyncStrength << '\n';
     writeVector(output, audio.mouthOffset);
     output << audio.bgmVolume << '\n';
+    output << route.fields << ' ' << route.coast << ' ' << route.tunnel << ' ' << route.exit << '\n';
     output.close();
     // 書き込み完了後に置き換え、途中失敗で保存済みの構図を壊さない。
     const bool saved = !output.fail() && MoveFileExA(temporaryPath.c_str(), settingsPath,

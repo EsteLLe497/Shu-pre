@@ -70,10 +70,10 @@ void TitleUi::drawText(ImDrawList& list,const TitleUiItem& item,const TextLayout
     }
 }
 
-// 白い輪郭のひし形がフェードし、細い下線が左から伸びる。
+// 選択を確定待ちにするとひし形を塗り、台詞の再生中は暖色で表示する。
 // 文字サイズ・個別配置の編集に追従し、選択が外れると滑らかに消える。
 void TitleUi::drawMenuSelection(ImDrawList& list,const TitleUiItem& item,
-    const TextLayout& layout,float phase,float amount) const
+    const TextLayout& layout,float phase,float amount,bool armed,bool playing) const
 {
     const float appear=TitleUiAnimation::smooth((phase-0.75f)/0.25f);
     const float opacity=amount*appear*item.color[3];
@@ -81,13 +81,16 @@ void TitleUi::drawMenuSelection(ImDrawList& list,const TitleUiItem& item,
     const float textSize=item.size*scale;
     const float radius=textSize*0.18f;
     const ImVec2 center{layout.bounds.low.x-textSize*0.6f,layout.bounds.low.y+textSize*0.54f};
-    const auto white=IM_COL32(255,255,255,static_cast<int>(opacity*255));
+    const int alpha=static_cast<int>(opacity*255);
+    const auto tint=playing ? IM_COL32(255,221,157,alpha) : IM_COL32(255,255,255,alpha);
     const float thickness=std::max(1.0f,scale);
-    list.AddQuad({center.x,center.y-radius},{center.x+radius,center.y},
-        {center.x,center.y+radius},{center.x-radius,center.y},white,thickness);
+    const ImVec2 top{center.x,center.y-radius}, right{center.x+radius,center.y};
+    const ImVec2 bottom{center.x,center.y+radius}, left{center.x-radius,center.y};
+    if (armed) list.AddQuadFilled(top,right,bottom,left,tint);
+    else list.AddQuad(top,right,bottom,left,tint,thickness);
     const float y=layout.bounds.high.y+textSize*0.08f;
     const float width=(layout.bounds.high.x-layout.bounds.low.x)*TitleUiAnimation::smooth(amount);
-    list.AddLine({layout.bounds.low.x,y},{layout.bounds.low.x+width,y},white,thickness);
+    list.AddLine({layout.bounds.low.x,y},{layout.bounds.low.x+width,y},tint,thickness);
 }
 
 void TitleUi::drawLogoRegion(ImDrawList& list,Bounds target,ImVec2 uvLow,ImVec2 uvHigh,float phase,float alpha) const

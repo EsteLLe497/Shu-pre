@@ -35,7 +35,8 @@ public:
 
 private:
     void applySettings();
-    void updateCursorLook();
+    void updateGaze();
+    void drawLipSyncEditor();
     TitleSettings settings;
     TitleUi ui;
     TitleAudio audio;
@@ -57,5 +58,10 @@ private:
     std::array<std::vector<float>, 4> routeFrameTimes;
     size_t previousRouteSection = 0;
     bool measuringRoute = false;
+    bool lipTabActive = false;
+    bool lipZoom = false;
+    int lipItem = 0;
+    float lipRangeStart = 0;
+    float lipRangeEnd = 0.10f;
 };
 

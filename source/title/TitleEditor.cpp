@@ -54,10 +54,117 @@ namespace
         for (int i = 0; i < 3; ++i)
         {
             if (i) ImGui::SameLine();
-            if (ImGui::Button(items[i])) audio.select(i, *camera, *heroine, settings);
+            if (ImGui::Button(items[i])) audio.select(i, *camera, *heroine, settings, TitleAudio::VoiceSource::audition);
         }
         ImGui::EndDisabled();
         if (ImGui::Button(u8"音声を初期値に戻す")) settings = TitleAudioSettings{};
+    }
+}
+
+void Title::drawLipSyncEditor()
+{
+    if (!camera || !heroine) return;
+    if (!lipTabActive) audio.previewAt(lipItem, 0);
+    ImGui::Checkbox(u8"口元を拡大", &lipZoom);
+    const char* clips[] = { u8"はじめる", u8"つづきから", u8"おわる" };
+    if (ImGui::Combo(u8"台詞", &lipItem, clips, IM_ARRAYSIZE(clips)))
+    {
+        audio.previewAt(lipItem, 0);
+        lipRangeStart = 0;
+        lipRangeEnd = 0.10f;
+    }
+    const auto& track = audio.lipTrack(lipItem);
+    if (track.duration <= 0)
+    {
+        ImGui::TextUnformatted(u8"台詞のWAVを読み込めませんでした。");
+        return;
+    }
+    constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
+    constexpr const char* shapes[] = { u8"閉", u8"あ", u8"い", u8"う", u8"え", u8"お" };
+    constexpr ImU32 colors[] = { IM_COL32(82, 83, 90, 255), IM_COL32(213, 89, 89, 255),
+        IM_COL32(99, 173, 242, 255), IM_COL32(95, 188, 154, 255), IM_COL32(222, 173, 85, 255),
+        IM_COL32(159, 110, 220, 255) };
+    float time = std::min(audio.previewSeconds(), track.duration);
+    if (ImGui::Button(audio.previewPlaying() ? u8"一時停止" : u8"ここから再生"))
+    {
+        if (audio.previewPlaying()) audio.previewAt(lipItem, time);
+        else audio.playPreview(*camera, *heroine, settings.audio);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(u8"先頭へ")) { time = 0; audio.previewAt(lipItem, time); }
+    ImGui::SameLine();
+    ImGui::Text(u8"%.2f / %.2f 秒", time, track.duration);
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::SliderFloat("##LipTime", &time, 0, track.duration, u8"%.2f 秒", clamp))
+        audio.previewAt(lipItem, time);
+
+    const auto& levels = track.envelope();
+    const float width = std::max(1.0f, ImGui::GetContentRegionAvail().x);
+    ImGui::PlotLines("##LipWaveform", levels.data(), static_cast<int>(levels.size()), 0, u8"音量",
+        0, 1, { width, 42 });
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    ImGui::InvisibleButton("##LipTimeline", { width, 22 });
+    if (ImGui::IsItemActive() && ImGui::IsMouseDown(ImGuiMouseButton_Left))
+    {
+        time = track.duration * std::clamp((ImGui::GetIO().MousePos.x - origin.x) / width, 0.0f, 1.0f);
+        audio.previewAt(lipItem, time);
+    }
+    auto* timeline = ImGui::GetWindowDrawList();
+    const float frameWidth = width / levels.size();
+    for (size_t frame = 0; frame < levels.size(); ++frame)
+    {
+        const int manual = track.overrides[frame];
+        const int shape = manual == TitleLipSync::automatic ? track.automaticShapes()[frame] : manual;
+        const float x = origin.x + frameWidth * frame;
+        timeline->AddRectFilled({ x, origin.y }, { x + frameWidth, origin.y + 17 }, colors[shape]);
+        if (manual != TitleLipSync::automatic)
+            timeline->AddRectFilled({ x, origin.y + 18 }, { x + frameWidth, origin.y + 22 }, IM_COL32_WHITE);
+    }
+    const float playhead = origin.x + width * time / track.duration;
+    const float rangeLeft = origin.x + width * std::clamp(std::min(lipRangeStart, lipRangeEnd) / track.duration, 0.0f, 1.0f);
+    const float rangeRight = origin.x + width * std::clamp(std::max(lipRangeStart, lipRangeEnd) / track.duration, 0.0f, 1.0f);
+    timeline->AddRect({ rangeLeft, origin.y }, { rangeRight, origin.y + 17 }, IM_COL32(255, 221, 140, 255));
+    timeline->AddLine({ playhead, origin.y - 3 }, { playhead, origin.y + 22 }, IM_COL32_WHITE, 2);
+    ImGui::TextWrapped(u8"色は母音です。下に白線がある範囲は手動補正済みです。");
+
+    if (ImGui::CollapsingHeader(u8"口形を確認", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        const auto& pose = audio.mouthPose();
+        for (int shape = TitleLipSync::closed; shape <= TitleLipSync::o; ++shape)
+        {
+            if (shape != TitleLipSync::closed) ImGui::SameLine();
+            if (shape != TitleLipSync::closed) ImGui::PushStyleColor(ImGuiCol_Text, colors[shape]);
+            if (ImGui::Button(shapes[shape])) audio.previewPose(shape);
+            if (shape != TitleLipSync::closed) ImGui::PopStyleColor();
+            if (shape > TitleLipSync::closed && ImGui::IsItemHovered() && !heroine->hasVowelMorph(shape - 1))
+                ImGui::SetTooltip(u8"モデルに専用の口形がないため開口モーフで代用します。");
+        }
+        if (ImGui::Button(u8"台詞の口形に戻す")) audio.previewAt(lipItem, time);
+        ImGui::Text(u8"あ %.2f  い %.2f  う %.2f  え %.2f  お %.2f", pose[0], pose[1], pose[2], pose[3], pose[4]);
+    }
+    if (ImGui::CollapsingHeader(u8"母音の範囲を補正", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        ImGui::DragFloat(u8"開始", &lipRangeStart, 0.01f, 0, track.duration, u8"%.2f 秒", clamp);
+        ImGui::SameLine();
+        if (ImGui::SmallButton(u8"現在位置を開始に")) lipRangeStart = time;
+        ImGui::DragFloat(u8"終了", &lipRangeEnd, 0.01f, 0, track.duration, u8"%.2f 秒", clamp);
+        ImGui::SameLine();
+        if (ImGui::SmallButton(u8"現在位置を終了に")) lipRangeEnd = time;
+        ImGui::PushID("LipCorrection");
+        for (int shape = TitleLipSync::closed; shape <= TitleLipSync::o; ++shape)
+        {
+            if (shape != TitleLipSync::closed) ImGui::SameLine();
+            if (ImGui::Button(shapes[shape])) audio.editLipRange(lipItem, lipRangeStart, lipRangeEnd, shape);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(u8"自動に戻す"))
+            audio.editLipRange(lipItem, lipRangeStart, lipRangeEnd, TitleLipSync::automatic);
+        ImGui::PopID();
+        if (ImGui::Button(u8"母音の補正を保存"))
+            status = audio.saveLipSync() ? u8"母音の補正を保存しました。" : u8"母音の補正を保存できませんでした。";
+        ImGui::SameLine();
+        if (ImGui::Button(u8"補正を再読込"))
+            status = audio.loadLipSync() ? u8"母音の補正を読み込みました。" : u8"有効な補正ファイルがありません。";
     }
 }
 
@@ -76,9 +183,12 @@ void Title::drawEditor()
     constexpr float introDuration = 1.45f;
     const float dt = std::clamp(io.DeltaTime, 0.0f, 0.1f);
     const bool entering = introSeconds < introDuration;
-    const auto action = ui.draw(editorOpen, !entering && pendingAction == TitleUi::Action::none);
+    const int voiceItem = audio.playingMenuItem();
+    const auto action = ui.draw(editorOpen, !entering && !lipTabActive && pendingAction == TitleUi::Action::none, voiceItem);
     if (camera && heroine && ui.spokenItem() >= 0)
-        audio.select(ui.spokenItem(), *camera, *heroine, settings.audio);
+        audio.select(ui.spokenItem(), *camera, *heroine, settings.audio, TitleAudio::VoiceSource::menu);
+    else if (pendingAction == TitleUi::Action::none && action == TitleUi::Action::none && voiceItem != ui.chosenItem())
+        audio.cancelMenuVoice();
     if (entering)
     {
         const float visible = TitleUiAnimation::smooth(introSeconds / introDuration);
@@ -92,11 +202,13 @@ void Title::drawEditor()
     {
         pendingAction = action;
         editorOpen = false;
+        lipTabActive = false;
+        audio.closePreview();
     }
     if (pendingAction != TitleUi::Action::none)
     {
         // 返事を聞き終えてから、環境音とBGMを画面と一緒にフェードアウトする。
-        if (audio.speaking()) return;
+        if (audio.playingMenuItem() >= 0) return;
         constexpr float fadeDuration = 0.65f;
         exitFadeSeconds += dt;
         const float opacity = TitleUiAnimation::smooth(exitFadeSeconds / fadeDuration);
@@ -112,12 +224,18 @@ void Title::drawEditor()
         return;
     }
     audio.setBackgroundGain(1, settings.audio);
-    if (!editorOpen) return;
+    if (!editorOpen)
+    {
+        lipTabActive = false;
+        audio.closePreview();
+        return;
+    }
     ImGui::GetForegroundDrawList()->AddText({ 16, io.DisplaySize.y - 28 },
         IM_COL32(245, 245, 245, 255), u8"F1  タイトル設定を閉じる");
     ImGui::SetNextWindowPos({ std::max(16.0f, io.DisplaySize.x - 440), 16 }, ImGuiCond_FirstUseEver);
     static ResizablePanel panel({ 410, 690 });
     ImGui::SetNextWindowSizeConstraints({ 300, 180 }, { FLT_MAX, FLT_MAX });
+    bool showingLipTab = false;
     if (panel.begin(u8"タイトル設定###Title Inspector", &editorOpen))
     {
         ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.48f);
@@ -166,6 +284,12 @@ void Title::drawEditor()
                 {
                     ImGui::SliderFloat(u8"走行速度", &settings.landscapeSpeed, -40, 40, "%.1f m/s");
                     ImGui::Checkbox(u8"車窓のスクロールを停止", &settings.landscapePaused);
+                    constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
+                    auto& route = settings.route;
+                    ImGui::DragFloat(u8"田園の長さ", &route.fields, 0.5f, 2, 180, u8"%.1f 秒", clamp);
+                    ImGui::DragFloat(u8"海辺の長さ", &route.coast, 0.5f, 2, 180, u8"%.1f 秒", clamp);
+                    ImGui::DragFloat(u8"トンネルの長さ", &route.tunnel, 0.1f, 1, 30, u8"%.1f 秒", clamp);
+                    ImGui::DragFloat(u8"出口の光フェード", &route.exit, 0.1f, 0.5f, 10, u8"%.1f 秒", clamp);
                     ImGui::SliderFloat(u8"夕景の時刻", &settings.eveningHour, 16, 19.5f, u8"%.2f 時");
                     ImGui::SliderFloat(u8"夕日のブルームの強さ", &settings.lighting.sunsetBloom, 0, 3, u8"%.2f 倍");
                     ImGui::SliderFloat(u8"夕日のにじみの広がり", &settings.lighting.sunsetSpread, 0.25f, 3, u8"%.2f 倍");
@@ -182,6 +306,9 @@ void Title::drawEditor()
                         const bool automatic = landscape->debugRoute() == TitleLandscape::DebugRoute::automatic;
                         const char* sections[] = { u8"田園", u8"トンネル", u8"出口の光フェード", u8"海岸" };
                         ImGui::Text(u8"現在の区間  %s", sections[static_cast<size_t>(landscape->section())]);
+                        const auto& timing = landscape->routeTiming();
+                        if (automatic)
+                            ImGui::Text(u8"経過 %.1f / %.1f 秒", timing.elapsedSeconds(), timing.duration());
                         ImGui::BeginDisabled(!automatic);
                         for (size_t i = 0; i < 4; ++i)
                         {
@@ -313,6 +440,12 @@ void Title::drawEditor()
                 editAudio(settings.audio, audio, camera, heroine);
                 ImGui::EndTabItem();
             }
+            if (ImGui::BeginTabItem(u8"リップシンク"))
+            {
+                drawLipSyncEditor();
+                showingLipTab = true;
+                ImGui::EndTabItem();
+            }
             ImGui::EndTabBar();
         }
         if (ImGui::Button(u8"設定を保存")) status = settings.save() ? u8"設定を保存しました。" : u8"設定を保存できませんでした。";
@@ -327,5 +460,7 @@ void Title::drawEditor()
         ImGui::PopItemWidth();
     }
     panel.end();
+    lipTabActive = showingLipTab;
+    if (!lipTabActive) audio.closePreview();
     applySettings();
 }
