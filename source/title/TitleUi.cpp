@@ -6,18 +6,24 @@
 #include "title/TitleUi.h"
 #include "title/TitleUiAnimation.h"
 #include <cmath>
-#include <cfloat>
 
 void TitleUi::init()
 {
     settings.load();
     if (!loadLogo()) status=u8"ロゴ画像を読み込めません。文字モードで表示します。";
-    elapsed=0; selected=0; modal=-1;
+    elapsed=0; selected=0; chosen=false;
     selectionTime=0;
     selectionAmounts={};
 }
 
 void TitleUi::shutdown() { logo.Reset(); }
+
+bool TitleUi::hasMenuSelection() const
+{
+    const auto& item=settings.items[static_cast<size_t>(selected)+2];
+    return settings.enabled && item.visible && elapsed>=item.start+item.duration;
+}
+
 void TitleUi::update(float seconds)
 {
     if (!std::isfinite(seconds) || seconds<=0) return;
@@ -36,9 +42,10 @@ void TitleUi::update(float seconds)
 // =========================================================
 // 共通ImGuiへ描画を積む。背景リストなので設定ウィンドウを遮らない
 // =========================================================
-TitleUi::Action TitleUi::draw(bool editorOpen,bool interactive)
+TitleUi::Action TitleUi::draw(bool editorOpen,bool interactive,int voiceItem)
 {
-    if (!settings.enabled || !settings.valid()) return Action::none;
+    voiceSelection=-1;
+    if (!settings.enabled || !settings.valid()) { chosen=false; return Action::none; }
     auto& io=ImGui::GetIO();
     scale=std::max(0.1f,std::min(io.DisplaySize.x/1920.0f,io.DisplaySize.y/1080.0f));
     origin={(io.DisplaySize.x-1920*scale)*0.5f,(io.DisplaySize.y-1080*scale)*0.5f};
@@ -51,7 +58,13 @@ TitleUi::Action TitleUi::draw(bool editorOpen,bool interactive)
     const bool keyboard=interactive && GetFocus()==GetWindow() && !editorOpen && !io.WantTextInput && !io.WantCaptureKeyboard;
     // 編集で非表示にした項目へキーボード選択を残さない。
     if (!settings.items[static_cast<size_t>(selected)+2].visible)
-        selected=settings.items[2].visible ? 0 : 2;
+    {
+        chosen=false;
+        for (int i=0;i<3;++i)
+            if (settings.items[static_cast<size_t>(i)+2].visible) { selected=i; break; }
+    }
+    const bool click=mouse && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+    const bool pointerMoved=mouse && (io.MouseDelta.x!=0 || io.MouseDelta.y!=0);
     int activate=-1;
     for (size_t i=0;i<settings.items.size();++i)
     {
@@ -75,19 +88,25 @@ TitleUi::Action TitleUi::draw(bool editorOpen,bool interactive)
                 bounds[i].high.y+=item.size*scale*0.12f;
             }
             drawText(list,item,layout,phase,alpha);
-            if (i>=2) drawMenuSelection(list,item,layout,phase,selectionAmounts[i-2]);
+            if (i>=2)
+            {
+                const int itemIndex=static_cast<int>(i)-2;
+                drawMenuSelection(list,item,layout,phase,selectionAmounts[i-2],
+                    itemIndex==chosenItem(),itemIndex==voiceItem);
+            }
         }
         drawParticles(list,bounds[i],item,31u+static_cast<unsigned int>(i)*139u);
         if (showBounds && editorOpen)
             list.AddRect(bounds[i].low,bounds[i].high,IM_COL32(155,204,225,160));
-        if (i>=2 && modal<0 && mouse && phase>=1 && bounds[i].contains(io.MousePos))
+        if (i>=2 && (click || (pointerMoved && !chosen)) && phase>=1 && bounds[i].contains(io.MousePos))
         {
-            selected=static_cast<int>(i)-2;
-            if (i!=3 && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) activate=selected;
+            const int itemIndex=static_cast<int>(i)-2;
+            if (itemIndex!=selected) chosen=false;
+            selected=itemIndex;
+            if (click) activate=selected;
         }
     }
-    if (modal>=0) return drawConfirmation(list,keyboard);
-    if (keyboard)
+    if (keyboard && activate<0)
     {
         if (ImGui::IsKeyPressed(ImGuiKey_UpArrow,false) || ImGui::IsKeyPressed(ImGuiKey_DownArrow,false))
         {
@@ -95,46 +114,28 @@ TitleUi::Action TitleUi::draw(bool editorOpen,bool interactive)
             for (int step=1;step<=3;++step)
             {
                 const int next=(selected+direction*step+3)%3;
-                if (settings.items[static_cast<size_t>(next)+2].visible) { selected=next; break; }
+                const auto& candidate=settings.items[static_cast<size_t>(next)+2];
+                if (candidate.visible && elapsed>=candidate.start+candidate.duration)
+                {
+                    if (next!=selected) chosen=false;
+                    selected=next;
+                    break;
+                }
             }
         }
         const auto& item=settings.items[static_cast<size_t>(selected)+2];
         if (item.visible && elapsed>=item.start+item.duration && ImGui::IsKeyPressed(ImGuiKey_Enter,false))
             activate=selected;
     }
-    if (activate==0 || activate==2) { modal=activate; confirmChoice=1; }
-    return Action::none;
-}
-
-TitleUi::Action TitleUi::drawConfirmation(ImDrawList& list,bool keyboard)
-{
-    const auto size=ImGui::GetIO().DisplaySize;
-    list.AddRectFilled({0,0},size,IM_COL32(10,12,14,140));
-    const auto low=screen(610,390), high=screen(1310,650);
-    list.AddRectFilled(low,high,IM_COL32(31,31,32,247),4*scale);
-    list.AddRect({low.x,low.y},{high.x,high.y},IM_COL32(225,221,211,50),4*scale);
-    auto* font=fontFor(0);
-    const char* message=modal==0 ? u8"はじめから始めますか？" : u8"ゲームを終了しますか？";
-    const float fontSize=31*scale;
-    const auto textSize=font->CalcTextSizeA(fontSize,FLT_MAX,0,message);
-    list.AddText(font,fontSize,{(size.x-textSize.x)*0.5f,low.y+54*scale},IM_COL32(243,241,235,255),message);
-    if (keyboard && (ImGui::IsKeyPressed(ImGuiKey_LeftArrow,false)
-        || ImGui::IsKeyPressed(ImGuiKey_RightArrow,false))) confirmChoice=1-confirmChoice;
-    int activate=-1;
-    for (int i=0;i<2;++i)
+    Action action=Action::none;
+    if (activate>=0)
     {
-        const Bounds area{screen(735+i*260.0f,544),screen(925+i*260.0f,608)};
-        const bool hover=GetFocus()==GetWindow() && !ImGui::GetIO().WantCaptureMouse && area.contains(ImGui::GetIO().MousePos);
-        if (hover) { confirmChoice=i; if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) activate=i; }
-        const bool chosen=confirmChoice==i;
-        list.AddRectFilled(area.low,area.high,chosen ? IM_COL32(230,226,216,24) : IM_COL32(230,226,216,0),2*scale);
-        const char* label=i==0 ? u8"はい" : u8"いいえ";
-        const auto labelSize=font->CalcTextSizeA(28*scale,FLT_MAX,0,label);
-        list.AddText(font,28*scale,{(area.low.x+area.high.x-labelSize.x)*0.5f,area.low.y+12*scale},
-            chosen ? IM_COL32(249,247,239,255) : IM_COL32(180,182,184,255),label);
+        if (chosen && activate!=1) action=activate==0 ? Action::start : Action::quit;
+        else
+        {
+            chosen=true;
+            voiceSelection=activate;
+        }
     }
-    if (keyboard && ImGui::IsKeyPressed(ImGuiKey_Enter,false)) activate=confirmChoice;
-    if (activate==0) { const auto action=modal==0 ? Action::start : Action::quit; modal=-1; return action; }
-    if (activate==1) modal=-1;
-    return Action::none;
+    return action;
 }

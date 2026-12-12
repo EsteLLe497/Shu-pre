@@ -18,9 +18,9 @@ void TitleUi::drawEditor()
     ImGui::Checkbox(u8"タイトルUIを表示",&settings.enabled);
     ImGui::Checkbox(u8"採用した画像ロゴを使う",&settings.imageLogo);
     ImGui::Checkbox(u8"編集用の範囲枠",&showBounds);
-    if (ImGui::Button(u8"登場演出を再生")) { elapsed=0; paused=false; modal=-1; }
+    if (ImGui::Button(u8"登場演出を再生")) { elapsed=0; paused=false; escape(); }
     ImGui::SameLine();
-    if (ImGui::Button(u8"登場完了の状態")) { elapsed=60; paused=true; modal=-1; }
+    if (ImGui::Button(u8"登場完了の状態")) { elapsed=60; paused=true; escape(); }
     ImGui::Checkbox(u8"演出を一時停止",&paused);
     const char* names[]={u8"ロゴ",u8"英語サブタイトル",u8"はじめる",u8"つづきから",u8"おわる"};
     if (ImGui::Combo(u8"編集する項目",&editorItem,names,5)) editorCharacter=0;

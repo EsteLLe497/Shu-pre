@@ -18,9 +18,12 @@ public:
     void init();
     void shutdown();
     void update(float seconds);
-    Action draw(bool editorOpen,bool interactive=true);
+    Action draw(bool editorOpen,bool interactive,int voiceItem);
+    int spokenItem() const { return voiceSelection; }
+    int chosenItem() const { return chosen ? selected : -1; }
+    bool hasMenuSelection() const;
     void drawEditor();
-    void escape() { modal=-1; }
+    void escape() { chosen=false; }
 
 private:
     struct Bounds
@@ -46,11 +49,11 @@ private:
     bool loadLogo();
     TextLayout layoutText(const TitleUiItem& item) const;
     void drawText(ImDrawList& list,const TitleUiItem& item,const TextLayout& layout,float progress,float alpha) const;
-    void drawMenuSelection(ImDrawList& list,const TitleUiItem& item,const TextLayout& layout,float progress,float amount) const;
+    void drawMenuSelection(ImDrawList& list,const TitleUiItem& item,const TextLayout& layout,float progress,
+        float amount,bool armed,bool playing) const;
     void drawLogo(ImDrawList& list,float progress);
     void drawLogoRegion(ImDrawList& list,Bounds target,ImVec2 uvLow,ImVec2 uvHigh,float progress,float alpha) const;
     void drawParticles(ImDrawList& list,const Bounds& bounds,const TitleUiItem& item,unsigned int seed) const;
-    Action drawConfirmation(ImDrawList& list,bool keyboard);
     ImVec2 screen(float x,float y) const { return { origin.x+x*scale,origin.y+y*scale }; }
 
     TitleUiSettings settings;
@@ -61,7 +64,8 @@ private:
     double selectionTime=0;
     std::array<float,3> selectionAmounts{}; // 選択の切替を滑らかに補間する。
     float scale=1;
-    int selected=0, modal=-1, confirmChoice=1, editorItem=0, editorCharacter=0;
-    bool paused=false, showBounds=false, lockAspect=true;
+    int selected=0, editorItem=0, editorCharacter=0;
+    int voiceSelection=-1;
+    bool chosen=false, paused=false, showBounds=false, lockAspect=true;
     std::string status;
 };

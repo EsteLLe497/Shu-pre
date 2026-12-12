@@ -7,6 +7,7 @@
 #include "title/TitleLandscapeLayout.h"
 #include "title/TitleLandscapeGround.h"
 #include "title/TitleMountainSettings.h"
+#include "title/TitleRoute.h"
 #include <array>
 #include <memory>
 #include <DirectXMath.h>
@@ -25,7 +26,7 @@ public:
     { scrollSpeed = speed; scrollPaused = paused; horizonPitch = pitch; }
     unsigned int missingModels() const { return failedModels; }
     float travelDistance() const { return static_cast<float>(travel); }
-    enum class Section { fields, tunnel, exit, lake };
+    using Section = TitleRoute::Section;
     enum class DebugRoute { automatic, fields, coast, tunnel };
     Section section() const;
     void jumpTo(Section section);
@@ -33,6 +34,8 @@ public:
     void setDebugRoute(DebugRoute mode);
     float tunnelShade() const;
     float coastalLightBlend() const;
+    void setRoute(const TitleRouteSettings& settings) { route.configure(settings); }
+    const TitleRoute& routeTiming() const { return route; }
     void setMountains(const TitleMountainSettings& settings) { if (settings.valid()) mountains = settings; }
     void setRideMotion(DirectX::FXMMATRIX inverseMotion) { DirectX::XMStoreFloat4x4(&rideInverse, inverseMotion); }
 
@@ -43,7 +46,7 @@ private:
     std::vector<TitleLandscapeLayout::Placement> placements;
     TitleLandscapeGround ground;
     double travel = 0;
-    double routeDistance = 0;
+    TitleRoute route;
     DebugRoute debugRouteMode = DebugRoute::automatic;
     float scrollSpeed = 12;
     bool scrollPaused = false;

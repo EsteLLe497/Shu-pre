@@ -10,6 +10,7 @@
 #include "title/TitleTrainMotionSettings.h"
 #include "heroine/HeroineHairWind.h"
 #include "title/TitleLightingSettings.h"
+#include "title/TitleRoute.h"
 
 // 回転はインスペクターで扱いやすい度数法で保存する。
 struct TitleTransform
@@ -17,6 +18,17 @@ struct TitleTransform
     Vector3 position{ 0, 0, 0 };
     Vector3 rotation{ 0, 0, 0 };
     Vector3 scale{ 1, 1, 1 };
+};
+
+struct TitleAudioSettings
+{
+    Vector3 mouthOffset{ 0, 0, 0 };
+    float voiceVolume = 0.88f;
+    float trainVolume = 0.31f;
+    float panStrength = 1.0f;
+    float distanceFalloff = 0.095f;
+    float lipSyncStrength = 1.0f;
+    float bgmVolume = 0.24f;
 };
 
 struct TitleSettings
@@ -45,6 +57,8 @@ struct TitleSettings
     TitleTrainMotionSettings trainMotion;
     HeroineHairWindSettings hairWind;
     TitleLightingSettings lighting;
+    TitleAudioSettings audio;
+    TitleRouteSettings route;
 
     bool valid() const;
     bool load();

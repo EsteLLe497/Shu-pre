@@ -535,6 +535,11 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="source\title\TitleUi.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleAudio.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
+    <ClCompile Include="source\title\TitleLipSync.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="source\title\TitleAudio.h" />
+    <ClInclude Include="source\title\TitleLipSync.h" />
+    <ClInclude Include="source\title\TitleRoute.h" />
     <ClCompile Include="source\title\TitleUiAnimation.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\title\TitleUiDraw.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\title\TitleUiEditor.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>

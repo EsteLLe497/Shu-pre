@@ -68,6 +68,14 @@ void Title::Init()
 {
     settings.load();
     ui.init();
+    audio.init();
+    introSeconds = exitFadeSeconds = 0;
+    lipTabActive = lipZoom = false;
+    lipItem = 0;
+    lipRangeStart = 0;
+    lipRangeEnd = 0.10f;
+    pendingAction = TitleUi::Action::none;
+    transitionRequested = false;
     camera = Manager::AddGameObj<Camera>();
     landscape = Manager::AddGameObj<TitleLandscape>();
     sky = Manager::AddGameObj<SkyDome>();
@@ -90,6 +98,7 @@ void Title::Init()
 
 void Title::Uninit()
 {
+    audio.shutdown();
     ui.shutdown();
     atmosphere.shutdown();
     shadow.shutdown();
@@ -120,6 +129,15 @@ void Title::applySettings()
     camera->setFixedView(settings.cameraPosition + Vector3{ eyeOffset.x,eyeOffset.y,eyeOffset.z },
         cameraRotation + radians(motion.eyeRotation),
         XMConvertToRadians(settings.fieldOfView));
+    if (editorOpen && lipTabActive && lipZoom && heroine->gesturesReady())
+    {
+        const auto focus = heroine->mouthPosition({ 0, 0.015f, 0 });
+        const auto view = focus - settings.cameraPosition;
+        const float horizontal = std::hypot(view.x, view.z);
+        if (horizontal > 0.1f)
+            camera->setFixedView(focus - view * 0.55f,
+                { std::atan2(-view.y, horizontal), std::atan2(view.x, view.z), 0 }, XMConvertToRadians(23.0f));
+    }
     // 描画時のモデル回転を含めて、カメラの右を髪のモデル空間へ移す。
     const auto heroineWorld = XMMatrixRotationY(XM_PI + heroine->toonSettings().modelYaw) * heroine->GetMatrx();
     const auto viewToHeroine = XMMatrixInverse(nullptr, heroineWorld * camera->GetViewMatrix());
@@ -135,7 +153,11 @@ void Title::applySettings()
     look.headPitchDegrees = settings.headPitchDegrees;
     look.headResponse = settings.headResponse;
     look.neckWeight = settings.neckWeight;
-    if (landscape) landscape->setScroll(settings.landscapeSpeed, settings.landscapePaused, settings.landscapeHorizonPitch);
+    if (landscape)
+    {
+        landscape->setScroll(settings.landscapeSpeed, settings.landscapePaused, settings.landscapeHorizonPitch);
+        landscape->setRoute(settings.route);
+    }
     if (landscape) landscape->setMountains(settings.mountains);
     if (landscape)
     {
@@ -167,11 +189,16 @@ void Title::applySettings()
 }
 
 // =========================================================
-// カーソルをカメラ平面の注視点へ変換。画面外や非アクティブ時は維持
+// メニュー操作と口元の拡大中は、プレイヤーのカメラを注視する。
 // =========================================================
-void Title::updateCursorLook()
+void Title::updateGaze()
 {
-    if (!settings.cursorLook || GetFocus() != GetWindow()) return;
+    if (!camera || !heroine || !settings.cursorLook || GetFocus() != GetWindow()) return;
+    if ((!editorOpen && ui.hasMenuSelection()) || (editorOpen && lipTabActive && lipZoom))
+    {
+        heroine->setLookTarget(camera->renderPosition());
+        return;
+    }
     RECT client{};
     POINT cursor{};
     if (!GetClientRect(GetWindow(), &client) || !GetCursorPos(&cursor)
@@ -197,7 +224,8 @@ void Title::Update()
         settings.landscapePaused ? 0 : settings.landscapeSpeed, settings.trainMotion);
     atmosphere.update(Manager::animationDeltaSeconds(), settings.atmosphere);
     applySettings();
-    updateCursorLook();
+    if (camera && heroine) audio.update(*camera, *heroine, Manager::animationDeltaSeconds(), settings.audio);
+    updateGaze();
 }
 
 void Title::Draw()

@@ -107,6 +107,13 @@ bool Heroine::setModel(const std::string& path)
     m_ready = true;
     if (previous) releaseModel(previous);
     m_expression.bind(m_AnimationModel->morphNames());
+    m_speechMouth = {};
+    constexpr const char* vowels[] = { "Fcl_MTH_A", "Fcl_MTH_I", "Fcl_MTH_U", "Fcl_MTH_E", "Fcl_MTH_O" };
+    for (size_t i = 0; i < m_vowelMorphs.size(); ++i)
+        m_vowelMorphs[i] = m_expression.available(vowels[i]) ? vowels[i] : "";
+    if (m_vowelMorphs[0].empty())
+        for (const auto* name : { "Fcl_MTH_Large", "JawOpen" })
+            if (m_expression.available(name)) { m_vowelMorphs[0] = name; break; }
     m_skirt.bind(*m_AnimationModel,path);
     m_hairWind.bind(*m_AnimationModel);
     m_skirtBlend = 0;
@@ -175,7 +182,20 @@ void Heroine::samplePose(float time, float dt, bool loop)
 {
     if (!m_ready) return;
     m_poseDeltaSeconds = dt;
-    m_AnimationModel->setExpressionMorphs(m_expression.weights(), m_expression.blendWeight());
+    if (std::any_of(m_speechMouth.begin(), m_speechMouth.end(), [](float weight) { return weight > 0.001f; }))
+    {
+        auto weights = m_expression.weights();
+        for (size_t i = 0; i < m_speechMouth.size(); ++i)
+        {
+            const auto& name = hasVowelMorph(i) ? m_vowelMorphs[i] : m_vowelMorphs[0];
+            if (name.empty() || m_speechMouth[i] <= 0.001f) continue;
+            const auto match = std::find_if(weights.begin(), weights.end(), [&](const auto& entry) { return entry.first == name; });
+            if (match == weights.end()) weights.insert(weights.begin(), { name, m_speechMouth[i] });
+            else match->second = std::min(1.0f, match->second + m_speechMouth[i]);
+        }
+        m_AnimationModel->setExpressionMorphs(weights, m_expression.blendWeight());
+    }
+    else m_AnimationModel->setExpressionMorphs(m_expression.weights(), m_expression.blendWeight());
     m_actionEyeClosure = 0;
     if (m_action.faceEnabled)
     {
@@ -389,6 +409,33 @@ void Heroine::initLookAt()
     m_AnimationModel->setPoseModifier([this](AnimationModel& model)
     {
         updateLookAt(model);
+        aiMatrix4x4 head, left, right;
+        if (Manager::GetGameObj<TitleTrain>())
+            if (model.boneModelTransform(m_lookBones[1].c_str(), head))
+            {
+                auto mouth = aiVector3D(head.a4, head.b4, head.c4);
+                if (eyesReady() && model.boneModelTransform(m_lookBones[2].c_str(), left)
+                    && model.boneModelTransform(m_lookBones[3].c_str(), right))
+                {
+                    mouth = aiVector3D(left.a4 + right.a4, left.b4 + right.b4, left.c4 + right.c4) * 0.5f;
+                    mouth -= aiVector3D(head.a2, head.b2, head.c2).Normalize() * 0.059f;
+                }
+                mouth -= aiVector3D(head.a3, head.b3, head.c3).Normalize() * 0.022f;
+                const auto world = XMMatrixRotationY(XM_PI + m_toonShader.settings().modelYaw) * GetMatrx();
+                XMFLOAT3 position;
+                XMStoreFloat3(&position, XMVector3TransformCoord(XMVectorSet(mouth.x, mouth.y, mouth.z, 1), world));
+                m_mouthPosition = { position.x, position.y, position.z };
+                // 発音位置の補正軸も頭に追従させる。
+                const auto direction = [&](float x, float y, float z)
+                {
+                    XMFLOAT3 axis;
+                    XMStoreFloat3(&axis, XMVector3Normalize(XMVector3TransformNormal(XMVectorSet(x, y, z, 0), world)));
+                    return Vector3{ axis.x, axis.y, axis.z };
+                };
+                m_mouthSide = direction(head.a1, head.b1, head.c1);
+                m_mouthUp = direction(head.a2, head.b2, head.c2);
+                m_mouthForward = direction(-head.a3, -head.b3, -head.c3);
+            }
         m_hairWind.apply(model);
     });
 }

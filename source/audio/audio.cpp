@@ -84,6 +84,7 @@ bool Audio::Load(const wchar_t* fileName)
     m_SourceVoice = voice;
     m_SoundData.swap(data);
     m_SampleRate = format.Format.nSamplesPerSec;
+    m_BlockAlign = format.Format.nBlockAlign;
     return true;
 }
 
@@ -93,6 +94,7 @@ bool Audio::LoadPcm(const WAVEFORMATEX& format, const std::vector<BYTE>& data)
     IXAudio2SourceVoice* voice = nullptr;
     if (FAILED(m_Xaudio->CreateSourceVoice(&voice, &format))) return false;
     Uninit(); m_SourceVoice = voice; m_SoundData = data; m_SampleRate = format.nSamplesPerSec;
+    m_BlockAlign = format.nBlockAlign;
     return true;
 }
 
@@ -123,10 +125,20 @@ void Audio::Uninit()
         m_SourceVoice = nullptr;
     }
     std::vector<BYTE>().swap(m_SoundData);
-    m_SampleRate = 0; m_StartSample = 0;
+    m_SampleRate = 0; m_BlockAlign = 0; m_StartSample = 0;
 }
 
-bool Audio::Play(bool loop)
+bool Audio::Play(bool loop) { return playAt(loop, 0); }
+
+bool Audio::PlayFrom(float seconds)
+{
+    if (!m_BlockAlign || !(seconds >= 0)) return false;
+    const double sample = static_cast<double>(seconds) * m_SampleRate;
+    if (sample >= m_SoundData.size() / m_BlockAlign) return false;
+    return playAt(false, static_cast<UINT32>(sample));
+}
+
+bool Audio::playAt(bool loop, UINT32 firstSample)
 {
     if (!m_SourceVoice) return false;
     Stop();
@@ -135,6 +147,7 @@ bool Audio::Play(bool loop)
     buffer.Flags = XAUDIO2_END_OF_STREAM;
     buffer.AudioBytes = static_cast<UINT32>(m_SoundData.size());
     buffer.pAudioData = m_SoundData.data();
+    buffer.PlayBegin = firstSample;
     buffer.LoopCount = loop ? XAUDIO2_LOOP_INFINITE : 0;
     return SUCCEEDED(m_SourceVoice->SubmitSourceBuffer(&buffer)) && SUCCEEDED(m_SourceVoice->Start());
 }
@@ -149,4 +162,21 @@ void Audio::Stop()
 void Audio::SetVolume(float volume)
 {
     if (m_SourceVoice) m_SourceVoice->SetVolume(volume);
+}
+
+void Audio::SetMonoPan(float pan)
+{
+    if (!m_SourceVoice || !m_MasteringVoice) return;
+    XAUDIO2_VOICE_DETAILS source{}, output{};
+    m_SourceVoice->GetVoiceDetails(&source);
+    m_MasteringVoice->GetVoiceDetails(&output);
+    DWORD speakers = 0;
+    if (source.InputChannels != 1 || output.InputChannels < 2 || output.InputChannels > 32
+        || FAILED(m_MasteringVoice->GetChannelMask(&speakers))
+        || (speakers & (SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT)) != (SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT))
+        return;
+    // Channel masks put front left and front right first. Other speakers stay silent for this source.
+    const float angle = (std::max(-1.0f, std::min(pan, 1.0f)) + 1.0f) * DirectX::XM_PIDIV4;
+    float gains[32]{ cosf(angle), sinf(angle) };
+    m_SourceVoice->SetOutputMatrix(m_MasteringVoice, 1, output.InputChannels, gains);
 }
