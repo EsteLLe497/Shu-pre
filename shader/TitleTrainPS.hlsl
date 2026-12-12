@@ -121,7 +121,9 @@ float4 main(PS_IN input) : SV_TARGET
     {
         float2 slope;
         const float3 yarn = wovenSeat(uv, slope);
-        albedo = (albedo * 1.43 + float3(0.014, 0.020, 0.013)) * yarn;
+        const float nap = grain(uv * float2(2.7, 4.6)) - 0.5;
+        albedo = (albedo * float3(1.12, 1.31, 1.44) + float3(0.008, 0.016, 0.015))
+            * yarn * (1.0 + 0.16 * nap);
         mapped = ruralMappedNormal(normal, world, uv, float3(slope, 1.0));
         roughness = 0.82;
     }
@@ -189,8 +191,11 @@ float4 main(PS_IN input) : SV_TARGET
     const float coastalLight = CabinScaleAndCoastalLight.w;
     float3 reflectedLight = ambient + bounce;
     [branch]
-    if (coastalLight > 0.0)
-        reflectedLight += coastalIrradiance(position, cabinNormal, height, underSeat) * coastalLight;
+    if (CabinHalfExtents.w > 0.0)
+    {
+        const float3 windowBounce = coastalIrradiance(position, cabinNormal, height, underSeat);
+        reflectedLight += windowBounce * (0.30 * CabinHalfExtents.w + 0.56 * coastalLight);
+    }
     float3 color = albedo * reflectedLight * (handrail ? 1.0 - metallic : 1.0);
 
     const float3 view = normalize(CameraPosition.xyz - world);
@@ -204,11 +209,12 @@ float4 main(PS_IN input) : SV_TARGET
     if (surface == GreenFabric)
         color += reflectedLight * float3(0.079, 0.118, 0.058) * (0.13 + 0.87 * glancing * glancing) * glancing;
     [branch]
-    if (handrail)
+    if (handrail || surface == Metal || surface == Paint || surface == Floor)
     {
         const float3 cabinView = normalize(mul(float4(view, 0.0), WorldToCabin).xyz * CabinScaleAndCoastalLight.xyz);
         const float3 reflection = reflect(-cabinView, cabinNormal);
-        color += handrailReflection(position, reflection, roughness, glancing);
+        const float reflectivity = handrail ? 1.0 : (surface == Metal ? 0.32 : 0.028 + 0.084 * glancing * glancing);
+        color += handrailReflection(position, reflection, roughness, glancing) * reflectivity;
     }
 
     const float3 toSun = SkySun.xyz;

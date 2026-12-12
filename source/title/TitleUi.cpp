@@ -21,7 +21,7 @@ void TitleUi::shutdown() { logo.Reset(); }
 bool TitleUi::hasMenuSelection() const
 {
     const auto& item=settings.items[static_cast<size_t>(selected)+2];
-    return settings.enabled && item.visible && elapsed>=item.start+item.duration;
+    return chosen && settings.enabled && item.visible && elapsed>=item.start+item.duration;
 }
 
 void TitleUi::update(float seconds)
