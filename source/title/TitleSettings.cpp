@@ -20,6 +20,8 @@ namespace
             && fabsf(value.x) <= limit && fabsf(value.y) <= limit && fabsf(value.z) <= limit;
     }
 
+    bool inRange(float value, float maximum) { return value >= 0 && value <= maximum; }
+
     bool validTransform(const TitleTransform& value)
     {
         return validVector(value.position, 10000) && validVector(value.rotation, 36000)
@@ -53,7 +55,10 @@ bool TitleSettings::valid() const
         && std::isfinite(eveningHour) && eveningHour >= 16 && eveningHour <= 19.5f
         && std::isfinite(landscapeHorizonPitch) && landscapeHorizonPitch >= -5 && landscapeHorizonPitch <= 25
         && mountains.valid() && shadows.valid() && atmosphere.valid() && trainMotion.valid() && hairWind.valid()
-        && lighting.valid();
+        && lighting.valid() && validVector(audio.mouthOffset, 1)
+        && inRange(audio.voiceVolume, 1) && inRange(audio.trainVolume, 1)
+        && inRange(audio.panStrength, 1) && inRange(audio.distanceFalloff, 1)
+        && inRange(audio.lipSyncStrength, 2) && inRange(audio.bgmVolume, 1);
 }
 
 // =========================================================
@@ -66,7 +71,7 @@ bool TitleSettings::load()
     TitleSettings candidate;
     std::string signature;
     int version = 0, look = 0;
-    if (!(input >> signature >> version) || signature != "titleScene" || version < 1 || version > 12) return false;
+    if (!(input >> signature >> version) || signature != "titleScene" || version < 1 || version > 14) return false;
     for (auto* transform : { &candidate.train, &candidate.heroine })
     {
         readVector(input, transform->position);
@@ -144,6 +149,15 @@ bool TitleSettings::load()
         >> candidate.lighting.faceRadius)) return false;
     if (version >= 11 && !(input >> candidate.lighting.sunsetBloom >> candidate.lighting.sunsetSpread)) return false;
     if (version >= 12 && !(input >> candidate.atmosphere.shaftSharpness)) return false;
+    if (version >= 13)
+    {
+        auto& audio = candidate.audio;
+        if (!(input >> audio.voiceVolume >> audio.trainVolume >> audio.panStrength
+            >> audio.distanceFalloff >> audio.lipSyncStrength)) return false;
+        readVector(input, audio.mouthOffset);
+        if (!input) return false;
+    }
+    if (version >= 14 && !(input >> candidate.audio.bgmVolume)) return false;
     if (!candidate.valid() || !(input >> std::ws).eof()) return false;
     candidate.cursorLook = look != 0;
     *this = candidate;
@@ -159,7 +173,7 @@ bool TitleSettings::save() const
     const std::string temporaryPath = std::string(settingsPath) + ".tmp";
     std::ofstream output(temporaryPath);
     output.imbue(std::locale::classic());
-    output << std::setprecision(std::numeric_limits<float>::max_digits10) << "titleScene 12\n";
+    output << std::setprecision(std::numeric_limits<float>::max_digits10) << "titleScene 14\n";
     for (const auto* transform : { &train, &heroine })
     {
         writeVector(output, transform->position);
@@ -191,6 +205,10 @@ bool TitleSettings::save() const
     output << lighting.faceFill << ' ' << lighting.faceWarmth << ' ' << lighting.faceRadius << '\n';
     output << lighting.sunsetBloom << ' ' << lighting.sunsetSpread << '\n';
     output << atmosphere.shaftSharpness << '\n';
+    output << audio.voiceVolume << ' ' << audio.trainVolume << ' ' << audio.panStrength << ' '
+        << audio.distanceFalloff << ' ' << audio.lipSyncStrength << '\n';
+    writeVector(output, audio.mouthOffset);
+    output << audio.bgmVolume << '\n';
     output.close();
     // 書き込み完了後に置き換え、途中失敗で保存済みの構図を壊さない。
     const bool saved = !output.fail() && MoveFileExA(temporaryPath.c_str(), settingsPath,

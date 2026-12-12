@@ -6,6 +6,7 @@
 #include "framework/Scene.h"
 #include "title/TitleSettings.h"
 #include "title/TitleUi.h"
+#include "title/TitleAudio.h"
 #include "title/TitleShadow.h"
 #include "title/TitleAtmosphere.h"
 #include "title/TitleTrainMotion.h"
@@ -37,6 +38,7 @@ private:
     void updateCursorLook();
     TitleSettings settings;
     TitleUi ui;
+    TitleAudio audio;
     TitleShadow shadow;
     TitleAtmosphere atmosphere;
     TitleTrainMotion trainMotion;
@@ -47,9 +49,10 @@ private:
     SkyDome* sky = nullptr;
     bool editorOpen = false;
     bool sittingReady = false;
-    bool changingScene = false;
-    float startFadeSeconds = 0;
-    bool gameLoadRequested = false;
+    TitleUi::Action pendingAction = TitleUi::Action::none;
+    float introSeconds = 0;
+    float exitFadeSeconds = 0;
+    bool transitionRequested = false;
     std::string status;
     std::array<std::vector<float>, 4> routeFrameTimes;
     size_t previousRouteSection = 0;

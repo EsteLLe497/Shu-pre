@@ -38,6 +38,7 @@ void TitleUi::update(float seconds)
 // =========================================================
 TitleUi::Action TitleUi::draw(bool editorOpen,bool interactive)
 {
+    voiceSelection=-1;
     if (!settings.enabled || !settings.valid()) return Action::none;
     auto& io=ImGui::GetIO();
     scale=std::max(0.1f,std::min(io.DisplaySize.x/1920.0f,io.DisplaySize.y/1080.0f));
@@ -52,6 +53,8 @@ TitleUi::Action TitleUi::draw(bool editorOpen,bool interactive)
     // 編集で非表示にした項目へキーボード選択を残さない。
     if (!settings.items[static_cast<size_t>(selected)+2].visible)
         selected=settings.items[2].visible ? 0 : 2;
+    const bool click=mouse && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+    const bool pointerMoved=mouse && (io.MouseDelta.x!=0 || io.MouseDelta.y!=0);
     int activate=-1;
     for (size_t i=0;i<settings.items.size();++i)
     {
@@ -80,10 +83,10 @@ TitleUi::Action TitleUi::draw(bool editorOpen,bool interactive)
         drawParticles(list,bounds[i],item,31u+static_cast<unsigned int>(i)*139u);
         if (showBounds && editorOpen)
             list.AddRect(bounds[i].low,bounds[i].high,IM_COL32(155,204,225,160));
-        if (i>=2 && modal<0 && mouse && phase>=1 && bounds[i].contains(io.MousePos))
+        if (i>=2 && modal<0 && (pointerMoved || click) && phase>=1 && bounds[i].contains(io.MousePos))
         {
             selected=static_cast<int>(i)-2;
-            if (i!=3 && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) activate=selected;
+            if (click) voiceSelection=activate=selected;
         }
     }
     if (modal>=0) return drawConfirmation(list,keyboard);
@@ -95,7 +98,8 @@ TitleUi::Action TitleUi::draw(bool editorOpen,bool interactive)
             for (int step=1;step<=3;++step)
             {
                 const int next=(selected+direction*step+3)%3;
-                if (settings.items[static_cast<size_t>(next)+2].visible) { selected=next; break; }
+                const auto& candidate=settings.items[static_cast<size_t>(next)+2];
+                if (candidate.visible && elapsed>=candidate.start+candidate.duration) { selected=next; break; }
             }
         }
         const auto& item=settings.items[static_cast<size_t>(selected)+2];

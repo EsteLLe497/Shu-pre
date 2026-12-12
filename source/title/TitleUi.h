@@ -19,6 +19,7 @@ public:
     void shutdown();
     void update(float seconds);
     Action draw(bool editorOpen,bool interactive=true);
+    int spokenItem() const { return voiceSelection; }
     void drawEditor();
     void escape() { modal=-1; }
 
@@ -62,6 +63,7 @@ private:
     std::array<float,3> selectionAmounts{}; // 選択の切替を滑らかに補間する。
     float scale=1;
     int selected=0, modal=-1, confirmChoice=1, editorItem=0, editorCharacter=0;
+    int voiceSelection=-1;
     bool paused=false, showBounds=false, lockAspect=true;
     std::string status;
 };

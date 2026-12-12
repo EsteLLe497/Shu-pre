@@ -19,6 +19,17 @@ struct TitleTransform
     Vector3 scale{ 1, 1, 1 };
 };
 
+struct TitleAudioSettings
+{
+    Vector3 mouthOffset{ 0, 0, 0 };
+    float voiceVolume = 0.88f;
+    float trainVolume = 0.31f;
+    float panStrength = 1.0f;
+    float distanceFalloff = 0.095f;
+    float lipSyncStrength = 1.0f;
+    float bgmVolume = 0.24f;
+};
+
 struct TitleSettings
 {
     // 静的モデルは最長辺が1に正規化されるため、車両の全長を指定する。
@@ -45,6 +56,7 @@ struct TitleSettings
     TitleTrainMotionSettings trainMotion;
     HeroineHairWindSettings hairWind;
     TitleLightingSettings lighting;
+    TitleAudioSettings audio;
 
     bool valid() const;
     bool load();

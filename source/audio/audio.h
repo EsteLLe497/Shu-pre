@@ -33,4 +33,5 @@ public:
     void Pause(bool paused);
     void Stop();
     void SetVolume(float volume);
+    void SetMonoPan(float pan);
 };

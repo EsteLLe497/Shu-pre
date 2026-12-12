@@ -107,6 +107,10 @@ bool Heroine::setModel(const std::string& path)
     m_ready = true;
     if (previous) releaseModel(previous);
     m_expression.bind(m_AnimationModel->morphNames());
+    m_speechMouthMorph.clear();
+    m_speechMouth = 0;
+    for (const auto* name : { "Fcl_MTH_A", "Fcl_MTH_Large", "JawOpen" })
+        if (m_expression.available(name)) { m_speechMouthMorph = name; break; }
     m_skirt.bind(*m_AnimationModel,path);
     m_hairWind.bind(*m_AnimationModel);
     m_skirtBlend = 0;
@@ -175,7 +179,13 @@ void Heroine::samplePose(float time, float dt, bool loop)
 {
     if (!m_ready) return;
     m_poseDeltaSeconds = dt;
-    m_AnimationModel->setExpressionMorphs(m_expression.weights(), m_expression.blendWeight());
+    if (m_speechMouth > 0.001f && !m_speechMouthMorph.empty())
+    {
+        auto weights = m_expression.weights();
+        weights.insert(weights.begin(), { m_speechMouthMorph, m_speechMouth });
+        m_AnimationModel->setExpressionMorphs(weights, m_expression.blendWeight());
+    }
+    else m_AnimationModel->setExpressionMorphs(m_expression.weights(), m_expression.blendWeight());
     m_actionEyeClosure = 0;
     if (m_action.faceEnabled)
     {
@@ -389,6 +399,33 @@ void Heroine::initLookAt()
     m_AnimationModel->setPoseModifier([this](AnimationModel& model)
     {
         updateLookAt(model);
+        aiMatrix4x4 head, left, right;
+        if (m_speechMouth > 0 || Manager::GetGameObj<TitleTrain>())
+            if (model.boneModelTransform(m_lookBones[1].c_str(), head))
+            {
+                auto mouth = aiVector3D(head.a4, head.b4, head.c4);
+                if (eyesReady() && model.boneModelTransform(m_lookBones[2].c_str(), left)
+                    && model.boneModelTransform(m_lookBones[3].c_str(), right))
+                {
+                    mouth = aiVector3D(left.a4 + right.a4, left.b4 + right.b4, left.c4 + right.c4) * 0.5f;
+                    mouth -= aiVector3D(head.a2, head.b2, head.c2).Normalize() * 0.059f;
+                }
+                mouth -= aiVector3D(head.a3, head.b3, head.c3).Normalize() * 0.022f;
+                const auto world = XMMatrixRotationY(XM_PI + m_toonShader.settings().modelYaw) * GetMatrx();
+                XMFLOAT3 position;
+                XMStoreFloat3(&position, XMVector3TransformCoord(XMVectorSet(mouth.x, mouth.y, mouth.z, 1), world));
+                m_mouthPosition = { position.x, position.y, position.z };
+                // 発音位置の補正軸も頭に追従させる。
+                const auto direction = [&](float x, float y, float z)
+                {
+                    XMFLOAT3 axis;
+                    XMStoreFloat3(&axis, XMVector3Normalize(XMVector3TransformNormal(XMVectorSet(x, y, z, 0), world)));
+                    return Vector3{ axis.x, axis.y, axis.z };
+                };
+                m_mouthSide = direction(head.a1, head.b1, head.c1);
+                m_mouthUp = direction(head.a2, head.b2, head.c2);
+                m_mouthForward = direction(-head.a3, -head.b3, -head.c3);
+            }
         m_hairWind.apply(model);
     });
 }

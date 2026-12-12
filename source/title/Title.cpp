@@ -68,6 +68,10 @@ void Title::Init()
 {
     settings.load();
     ui.init();
+    audio.init();
+    introSeconds = exitFadeSeconds = 0;
+    pendingAction = TitleUi::Action::none;
+    transitionRequested = false;
     camera = Manager::AddGameObj<Camera>();
     landscape = Manager::AddGameObj<TitleLandscape>();
     sky = Manager::AddGameObj<SkyDome>();
@@ -90,6 +94,7 @@ void Title::Init()
 
 void Title::Uninit()
 {
+    audio.shutdown();
     ui.shutdown();
     atmosphere.shutdown();
     shadow.shutdown();
@@ -197,6 +202,7 @@ void Title::Update()
         settings.landscapePaused ? 0 : settings.landscapeSpeed, settings.trainMotion);
     atmosphere.update(Manager::animationDeltaSeconds(), settings.atmosphere);
     applySettings();
+    if (camera && heroine) audio.update(*camera, *heroine, Manager::animationDeltaSeconds(), settings.audio);
     updateCursorLook();
 }
 
