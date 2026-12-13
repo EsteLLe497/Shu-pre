@@ -11,7 +11,12 @@ void TitleUi::init()
 {
     settings.load();
     if (!loadLogo()) status=u8"ロゴ画像を読み込めません。文字モードで表示します。";
-    elapsed=0; selected=0; chosen=false;
+    restart();
+}
+
+void TitleUi::restart()
+{
+    elapsed=0; selected=0; chosen=false; paused=false;
     selectionTime=0;
     selectionAmounts={};
 }

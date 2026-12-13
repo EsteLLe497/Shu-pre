@@ -30,6 +30,7 @@ public:
     enum class DebugRoute { automatic, fields, coast, tunnel };
     Section section() const;
     void jumpTo(Section section);
+    void restart() { travel = 0; route.jumpTo(Section::fields); }
     DebugRoute debugRoute() const { return debugRouteMode; }
     void setDebugRoute(DebugRoute mode);
     float tunnelShade() const;

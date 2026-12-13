@@ -16,6 +16,7 @@ public:
     static void initFonts();
     static void resetFonts();
     void init();
+    void restart();
     void shutdown();
     void update(float seconds);
     Action draw(bool editorOpen,bool interactive,int voiceItem);
