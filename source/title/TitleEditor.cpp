@@ -174,6 +174,18 @@ void Title::drawLipSyncEditor()
 void Title::drawEditor()
 {
     const auto& io = ImGui::GetIO();
+    // 調整中の設定と読み込み済みの素材を残して、タイトル演出を最初から再生する。
+    if (pendingAction == TitleUi::Action::none && GetFocus() == GetWindow()
+        && !io.WantTextInput && !io.WantCaptureKeyboard && !ImGui::IsAnyItemActive()
+        && !io.KeyCtrl && !io.KeyAlt && !io.KeyShift && !io.KeySuper && ImGui::IsKeyPressed(ImGuiKey_R, false))
+    {
+        editorOpen = lipTabActive = false;
+        introSeconds = 0;
+        trainMotion = {};
+        if (landscape) landscape->restart();
+        ui.restart();
+        audio.restart();
+    }
     if (landscape && measuringRoute)
     {
         auto& samples = routeFrameTimes[previousRouteSection];

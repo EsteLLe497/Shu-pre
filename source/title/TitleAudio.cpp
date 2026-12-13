@@ -102,6 +102,17 @@ void TitleAudio::init()
     startLoop(bgm, L"asset/Audio/BGM/Title.mp3");
 }
 
+void TitleAudio::restart()
+{
+    closePreview();
+    stopVoice();
+    mouthPoseWeights = {};
+    train.SetVolume(0);
+    bgm.SetVolume(0);
+    train.Play(true);
+    bgm.Play(true);
+}
+
 void TitleAudio::shutdown()
 {
     for (auto& voice : voices)

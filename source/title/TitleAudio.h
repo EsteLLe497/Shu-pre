@@ -12,6 +12,7 @@ class TitleAudio
 public:
     enum class VoiceSource { menu, audition };
     void init();
+    void restart();
     void shutdown();
     void select(int item, Camera& camera, Heroine& heroine, const TitleAudioSettings& settings, VoiceSource source);
     int playingMenuItem() const { return menuVoice && speaking() ? current : -1; }
