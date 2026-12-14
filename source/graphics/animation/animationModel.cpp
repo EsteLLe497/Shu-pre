@@ -19,6 +19,7 @@
 #include "graphics/animation/MorphOverlay.h"
 #include "graphics/animation/PoseMetrics.h"
 #include "graphics/animation/UpperBodyBlend.h"
+#include "graphics/animation/JointPose.h"
 #include <chrono>
 
 #include "framework/Collision.h"
@@ -1169,6 +1170,31 @@ void AnimationModel::refreshPose()
     m_poseRestore.clear();
 }
 
+void AnimationModel::captureJoints(std::vector<JointPose>& joints) const
+{
+    if (!m_AiScene || !m_AiScene->mRootNode) { joints.clear(); return; }
+    // Reuse strings and evaluate the hierarchy once, while local corrections are live.
+    int count = 0;
+    const auto visit = [&](auto&& self, const aiNode* node, int parent, const aiMatrix4x4& parentPose) -> void {
+        const auto found = m_Bone.find(node->mName.C_Str());
+        if (found == m_Bone.end()) return;
+        const auto transform = parentPose * found->second.AnimationMatrix;
+        if (count == static_cast<int>(joints.size())) joints.emplace_back();
+        const int index = count++;
+        auto& joint = joints[index];
+        joint.name = found->first;
+        joint.parent = parent;
+        joint.x = transform.a4 * m_skeletonUnitScale;
+        joint.y = transform.b4 * m_skeletonUnitScale;
+        joint.z = transform.c4 * m_skeletonUnitScale;
+        joint.weighted = found->second.isSkinBone;
+        for (unsigned i = 0; i < node->mNumChildren; ++i)
+            self(self, node->mChildren[i], index, transform);
+    };
+    visit(visit, m_AiScene->mRootNode, -1, aiMatrix4x4{});
+    joints.resize(count);
+}
+
 bool AnimationModel::boneModelTransform(const char* name, aiMatrix4x4& transform) const
 {
     if (!m_AiScene || !name) return false;
@@ -1192,6 +1218,20 @@ bool AnimationModel::rotateBoneModelSpace(const char* name, const aiMatrix4x4& r
     const auto parent = poseMatrix(node->mParent);
     bone.AnimationMatrix = BonePoseRotation::apply(parent, bone.AnimationMatrix, rotation);
     return true;
+}
+
+// Retargeted transforms are local to the destination skeleton.
+void AnimationModel::applyLocalPose(const std::vector<std::pair<std::string, aiMatrix4x4>>& pose)
+{
+    if (!m_AiScene) return;
+    m_correctiveWeight = 0;
+    for (auto& entry : m_Bone) entry.second.AnimationMatrix = entry.second.BindMatrix;
+    for (const auto& entry : pose)
+    {
+        const auto bone = m_Bone.find(entry.first);
+        if (bone != m_Bone.end()) bone->second.AnimationMatrix = entry.second;
+    }
+    uploadPose();
 }
 
 void AnimationModel::applyBindPose()

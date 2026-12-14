@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "editor/preview/PreviewWorkspace.h"
+#include "editor/preview/PoseOverlay.h"
 #include "title/TitleAudio.h"
 #include "editor/EditHistory.h"
 #include "ai/events/PerformanceTimeline.h"
@@ -42,6 +43,7 @@ public:
     void captureEdits();
     void restoreEdit(bool redo);
     void transport(int command);
+    void pauseVoice() { if (audio.previewPlaying()) audio.previewAt(lipItem, audio.previewSeconds()); }
     void markLoop(bool start);
     void toggleLoop() { loopEnabled = !loopEnabled; if (loopEnabled) validateLoop(); }
     void copyKeys();
@@ -62,6 +64,8 @@ public:
     void update(AnimationModel& model, float seconds, DirectX::FXMMATRIX modelView, PreviewWorkspace::Rect viewport);
     void locateFace(AnimationModel& model, DirectX::FXMMATRIX world);
     void apply(AnimationModel& model);
+    PoseOverlay overlay;
+    void drawOverlay(DirectX::FXMMATRIX transform, PreviewWorkspace::Rect viewport, bool interactive);
     bool openLipTab = false;
     bool lipActive = false;
     bool focusFace = false;
@@ -105,6 +109,7 @@ private:
     std::vector<std::string> motions;
     int selectedLayer = 0;
     bool maskMissing = false;
+    std::vector<bool> highlighted;
     Dialogue::Timeline timeline;
     bool editingKeys = false;
     bool keysDirty = false;

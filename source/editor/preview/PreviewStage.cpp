@@ -23,6 +23,7 @@ namespace PreviewStage
             ImGui::SetNextItemWidth(-72);
             ImGui::SliderFloat(u8"間隔", &controls.gridSpacing, 0.05f, 1.0f, "%.2f m", sliderFlags);
             ImGui::EndDisabled();
+            controls.performance.overlay.controls();
             ImGui::SeparatorText(u8"カメラ");
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
                 ImGui::SetTooltip(u8"右ドラッグで回転 / 中ドラッグで移動\nホイールで拡縮 / F で全身表示");

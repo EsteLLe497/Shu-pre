@@ -16,6 +16,8 @@
 #include "editor/preview/PreviewGrid.h"
 #include "editor/preview/PreviewRecovery.h"
 #include "editor/preview/PreviewProfiler.h"
+#include "editor/preview/PoseGhost.h"
+#include "editor/preview/RigEditor.h"
 #include "editor/preview/timeline/TimelineData.h"
 
 class PreviewScene : public Scene
@@ -31,6 +33,9 @@ private:
     PreviewGrid m_grid;
     PreviewRecovery m_recovery;
     PreviewProfiler m_profiler;
+    PoseGhost m_ghost;
+    RigEditor m_rig;
+    bool m_samplingBase = false;
     std::string m_lastClip;
     float m_lastTime = -1;
 

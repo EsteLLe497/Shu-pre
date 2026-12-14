@@ -49,6 +49,7 @@
     <ClInclude Include="source\ai\events\EventPanel.h"><Filter>source\ai\events</Filter></ClInclude>
     <ClInclude Include="source\ai\events\PerformanceTimeline.h"><Filter>source\ai\events</Filter></ClInclude>
     <ClInclude Include="source\ai\events\LayerPanel.h"><Filter>source\ai\events</Filter></ClInclude>
+    <ClInclude Include="source\ai\events\LayerCurve.h"><Filter>source\ai\events</Filter></ClInclude>
     <ClInclude Include="source\ai\events\TimelineEdit.h"><Filter>source\ai\events</Filter></ClInclude>
     <ClInclude Include="source\ai\events\PerformanceEvaluator.h"><Filter>source\ai\events</Filter></ClInclude>
     <ClInclude Include="source\ai\events\LayerMixer.h"><Filter>source\ai\events</Filter></ClInclude>
@@ -91,6 +92,7 @@
     <ClInclude Include="source\graphics\animation\BonePoseRotation.h"><Filter>source\graphics\animation</Filter></ClInclude>
     <ClInclude Include="source\graphics\animation\MorphOverlay.h"><Filter>source\graphics\animation</Filter></ClInclude>
     <ClInclude Include="source\graphics\animation\UpperBodyBlend.h"><Filter>source\graphics\animation</Filter></ClInclude>
+    <ClInclude Include="source\graphics\animation\JointPose.h"><Filter>source\graphics\animation</Filter></ClInclude>
     <ClInclude Include="source\graphics\animation\PoseMetrics.h"><Filter>source\graphics\animation</Filter></ClInclude>
     <ClCompile Include="source\editor\DebugPanel.cpp"><Filter>source\editor</Filter></ClCompile>
     <ClInclude Include="source\heroine\HeroineMovement.h"><Filter>source\heroine</Filter></ClInclude>
@@ -138,6 +140,11 @@
     <ClCompile Include="source\editor\preview\PreviewGrid.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\editor\preview\PreviewRecovery.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\editor\preview\PreviewProfiler.cpp"><Filter>source\editor\preview</Filter></ClCompile>
+    <ClCompile Include="source\animation\rig\HumanoidRig.cpp"><Filter>source\editor\preview</Filter></ClCompile>
+    <ClCompile Include="source\animation\rig\RigProfile.cpp"><Filter>source\editor\preview</Filter></ClCompile>
+    <ClCompile Include="source\editor\preview\RigEditor.cpp"><Filter>source\editor\preview</Filter></ClCompile>
+    <ClCompile Include="source\editor\preview\PoseOverlay.cpp"><Filter>source\editor\preview</Filter></ClCompile>
+    <ClCompile Include="source\editor\preview\PoseGhost.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\framework\RuntimeProfiler.cpp"><Filter>source\framework</Filter></ClCompile>
     <ClCompile Include="source\editor\preview\PreviewWorkspace.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\editor\preview\PreviewPerformance.cpp"><Filter>source\editor\preview</Filter></ClCompile>
@@ -238,6 +245,11 @@
     <ClInclude Include="source\editor\preview\PreviewGrid.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\PreviewRecovery.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\PreviewProfiler.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\animation\rig\HumanoidRig.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\animation\rig\RigProfile.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\editor\preview\RigEditor.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\editor\preview\PoseOverlay.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\editor\preview\PoseGhost.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\framework\RuntimeProfiler.h"><Filter>source\framework</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\PreviewBackup.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\PreviewWorkspace.h"><Filter>source\editor\preview</Filter></ClInclude>

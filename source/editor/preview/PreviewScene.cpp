@@ -76,7 +76,14 @@ void PreviewScene::Init()
 {
     char benchmark[2]{};
     if (GetEnvironmentVariableA("SHUPRE_SKIN_BENCHMARK", benchmark, sizeof(benchmark)) == 1 && benchmark[0] == '1')
+    {
         m_profiler.startBenchmark();
+        if (GetEnvironmentVariableA("SHUPRE_PREVIEW_OVERLAY", benchmark, sizeof(benchmark)) == 1 && benchmark[0] == '1')
+        {
+            m_controls.performance.overlay.bones = true;
+            m_controls.performance.overlay.ghost = true;
+        }
+    }
     m_controls.characterPaths = HeroineAnimationAssets::listCharacters();
     m_controls.motionNames = HeroineAnimationAssets::listMotions();
     m_grid.init();
@@ -126,7 +133,7 @@ void PreviewScene::Uninit()
 
 void PreviewScene::Update()
 {
-    m_timeline.advance(Manager::animationDeltaSeconds());
+    if (!m_controls.openRig) m_timeline.advance(Manager::animationDeltaSeconds());
 }
 
 // =========================================================
@@ -187,12 +194,19 @@ bool PreviewScene::loadModel(const char* path)
 
     if (m_model)
         m_model->Uninit();
+    m_rig.reset();
     m_model = std::move(candidate);
     m_lastClip.clear();
     m_controls.actions.reset();
     m_controls.performance.bind(*m_model, path);
     m_controls.skirt.bind(*m_model,path);
     m_model->setPoseModifier([this](AnimationModel& model) {
+        if (m_samplingBase)
+        {
+            // The skirt morph persists across frames, unlike temporary bone rotations.
+            model.setCorrectiveMorphWeight(0.0f);
+            return;
+        }
         const auto mix = Sequence::sample(m_timeline.clips,false,m_timeline.trackEnabled(0) ? m_timeline.time : 0);
         const auto seated = [&](int i) {
             const auto& name = i < 0 ? m_controls.clipName : m_timeline.clips[i].name;
@@ -273,6 +287,17 @@ void PreviewScene::Draw()
     D3D11_VIEWPORT original{};
     UINT count = 1;
     const bool showUi = ImGui::GetCurrentContext() != nullptr;
+    if (showUi && m_controls.openRig && m_model && !m_profiler.benchmarking())
+    {
+        ToonPanel::beginFrame();
+        const float yaw = XM_PI + m_toonShader.settings().modelYaw;
+        m_model->setModelYawOffset(yaw);
+        m_controls.openRig = m_rig.draw(*m_model, m_controls.loadedCharacterPath, m_toonShader,
+            m_grid, XMMatrixRotationY(yaw) * m_modelAnchor.GetMatrx());
+        m_lastClip.clear();
+        ToonPanel::draw();
+        return;
+    }
     m_profiler.beginFrame(showUi && (m_controls.showProfiler || m_profiler.benchmarking()));
     if (showUi)
     {
@@ -331,16 +356,36 @@ void PreviewScene::Draw()
         performance.syncActionAudio(m_timeline);
         performance.update(*m_model, Manager::animationDeltaSeconds(), world * view, m_controls.workspace.view());
         m_profiler.finishPerformance();
+        m_model->setModelYawOffset(XM_PI + m_toonShader.settings().modelYaw);
+        auto& overlay = performance.overlay;
+        const bool bindPose = m_controls.bindPose || m_timeline.muted[PreviewTimeline::Motion] || m_controls.clipName.empty();
+        m_samplingBase = showUi && overlay.ghost && !bindPose;
         m_model->setPoseMetrics(m_profiler.poseMetrics());
         sampleModel();
+        if (m_samplingBase)
+        {
+            // Sample the clip once. Reuse its FK for both passes, without advancing time.
+            m_samplingBase = false;
+            m_model->captureJoints(overlay.before);
+            m_toonShader.bindSurface();
+            overlay.meshAvailable = m_ghost.draw(*m_model, overlay.opacity);
+            m_model->refreshPose();
+        }
+        if (bindPose && (overlay.bones || overlay.ghost))
+        {
+            m_model->captureJoints(overlay.after);
+            overlay.before.clear();
+        }
         m_model->setPoseMetrics(nullptr);
         performance.locateFace(*m_model, world);
-        m_model->setModelYawOffset(XM_PI + m_toonShader.settings().modelYaw);
         m_profiler.finishPose();
         m_toonShader.bindSurface();
         m_model->Draw();
         m_toonShader.drawOutline(*m_model);
         m_profiler.finishModel();
+        if (showUi && (overlay.bones || overlay.ghost))
+            performance.drawOverlay(world * view * PreviewCamera::projection(), m_controls.workspace.view(),
+                !m_camera.dragging() && PreviewCamera::mouseOverViewport());
     }
 
 

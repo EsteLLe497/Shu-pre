@@ -12,6 +12,7 @@
 
 class MeshCollider;
 struct PoseMetrics;
+struct JointPose;
 namespace Dialogue { struct LayerPose; }
 
 #include "assimp/cimport.h"
@@ -206,10 +207,13 @@ public:
     std::vector<std::string> dominantSkinBones(size_t limit) const;
     bool loadEmbeddedClip(const char* name);
     void applyBindPose();
+    const aiScene* skeletonScene() const { return m_AiScene; }
+    void applyLocalPose(const std::vector<std::pair<std::string, aiMatrix4x4>>& pose);
     void setPoseMetrics(PoseMetrics* metrics) { m_metrics = metrics; }
     bool applyUpperBody(const Dialogue::LayerPose& layer);
     void refreshPose();
     void setPoseModifier(const std::function<void(AnimationModel&)>& modifier) { m_poseModifier = modifier; }
+    void captureJoints(std::vector<JointPose>& joints) const;
     bool boneModelTransform(const char* name, aiMatrix4x4& transform) const;
     bool rotateBoneModelSpace(const char* name, const aiMatrix4x4& rotation);
     XMMATRIX capsulePose(const BoneCapsule& capsule) const;

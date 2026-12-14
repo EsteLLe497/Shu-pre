@@ -37,6 +37,7 @@ struct PreviewControls
     bool actionLoaded = false;
     bool showAssets = true;
     bool openMotionTab = false;
+    bool openRig = false;
     bool showStage = true;
     char assetSearch[128] = {};
     bool refreshAudio = true;
