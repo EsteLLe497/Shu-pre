@@ -75,10 +75,6 @@ void Title::Init()
     ui.init();
     audio.init();
     introSeconds = exitFadeSeconds = 0;
-    lipTabActive = lipZoom = false;
-    lipItem = 0;
-    lipRangeStart = 0;
-    lipRangeEnd = 0.10f;
     pendingAction = TitleUi::Action::none;
     transitionRequested = false;
     camera = Manager::AddGameObj<Camera>();
@@ -134,15 +130,6 @@ void Title::applySettings()
     camera->setFixedView(settings.cameraPosition + Vector3{ eyeOffset.x,eyeOffset.y,eyeOffset.z },
         cameraRotation + radians(motion.eyeRotation),
         XMConvertToRadians(settings.fieldOfView));
-    if (editorOpen && lipTabActive && lipZoom && heroine->gesturesReady())
-    {
-        const auto focus = heroine->mouthPosition({ 0, 0.015f, 0 });
-        const auto view = focus - settings.cameraPosition;
-        const float horizontal = std::hypot(view.x, view.z);
-        if (horizontal > 0.1f)
-            camera->setFixedView(focus - view * 0.55f,
-                { std::atan2(-view.y, horizontal), std::atan2(view.x, view.z), 0 }, XMConvertToRadians(23.0f));
-    }
     // 描画時のモデル回転を含めて、カメラの右を髪のモデル空間へ移す。
     const auto heroineWorld = XMMatrixRotationY(XM_PI + heroine->toonSettings().modelYaw) * heroine->GetMatrx();
     const auto viewToHeroine = XMMatrixInverse(nullptr, heroineWorld * camera->GetViewMatrix());
@@ -194,12 +181,12 @@ void Title::applySettings()
 }
 
 // =========================================================
-// メニュー操作と口元の拡大中は、プレイヤーのカメラを注視する。
+// メニュー選択中は、プレイヤーのカメラを注視する。
 // =========================================================
 void Title::updateGaze()
 {
     if (!camera || !heroine || !settings.cursorLook || GetFocus() != GetWindow()) return;
-    if ((!editorOpen && ui.hasMenuSelection()) || (editorOpen && lipTabActive && lipZoom))
+    if (!editorOpen && ui.hasMenuSelection())
     {
         heroine->setLookTarget(camera->renderPosition());
         return;

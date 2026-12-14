@@ -29,10 +29,11 @@ public:
     float distance = 4.2f;
     float lookHeight = 0.62f;
 
+    static void setViewport(float x, float y, float width, float height);
     static bool mouseOverViewport();
     void handleMouse();
     bool dragging() const { return m_drag != Drag::none; }
     void reset();
     static DirectX::XMMATRIX projection();
-    DirectX::XMMATRIX bind(const DirectX::XMFLOAT3& targetOffset) const;
+    DirectX::XMMATRIX bind(const DirectX::XMFLOAT3& targetOffset, const DirectX::XMFLOAT3* face = nullptr) const;
 };

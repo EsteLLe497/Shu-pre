@@ -110,6 +110,14 @@ void HeroineLookAt::update(float yaw, float pitch, float distance, bool targetAv
     if (!settings.valid()) { reset(); return; }
     if (!std::isfinite(dt) || dt <= 0) return;
     dt = std::min(dt, 0.1f);
+    using Dialogue::Gaze;
+    if (dialogueGaze != Gaze::player)
+    {
+        targetAvailable = true;
+        distance = 1;
+        yaw = (dialogueGaze == Gaze::left ? 19 : dialogueGaze == Gaze::right ? -19 : 0) * radians;
+        pitch = (dialogueGaze == Gaze::up ? 10 : dialogueGaze == Gaze::down ? -10 : 0) * radians;
+    }
     const float headYawLimit = settings.headEnabled ? settings.headYawDegrees * radians : 0;
     const float headPitchLimit = settings.headEnabled ? settings.headPitchDegrees * radians : 0;
     const float eyeYawLimit = settings.eyesEnabled ? settings.eyeYawDegrees * radians : 0;

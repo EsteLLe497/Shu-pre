@@ -1,5 +1,6 @@
 #pragma once
 #include "ai/speech/SpeechSession.h"
+#include "title/TitleLipSync.h"
 #include <memory>
 class Audio;
 class GameObject;
@@ -14,6 +15,8 @@ namespace Speech
         void load(const std::string& profile);
         bool save();
         bool speak(const std::string& text);
+        bool playRecording(const std::string& name);
+        TitleMouthPose mouth(float dt);
         Tick update();
         void stop();
         void skip();
@@ -29,6 +32,10 @@ namespace Speech
         const std::vector<Voice>& voices() const { return m_voices; }
         Config config;
     private:
+        bool playWave(const Wave& wave);
+        TitleLipSync m_track;
+        TitleMouthPose m_pose{};
+        float m_strength = 1;
         Session m_session;
         std::unique_ptr<Audio> m_audio;
         std::string m_profile, m_status;

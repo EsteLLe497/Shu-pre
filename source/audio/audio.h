@@ -36,5 +36,6 @@ public:
     void Pause(bool paused);
     void Stop();
     void SetVolume(float volume);
+    void SetPlaybackRate(float rate) { if (m_SourceVoice) m_SourceVoice->SetFrequencyRatio(rate); }
     void SetMonoPan(float pan);
 };

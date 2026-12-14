@@ -5,16 +5,30 @@
 // =========================================================
 #pragma once
 
+#include "graphics/animation/ClipSequence.h"
 #include <array>
 #include <string>
 #include <vector>
 #include "graphics/animation/MorphTarget.h"
+
+struct ActionMarker
+{
+    float time = 0;
+    std::string comment;
+    bool operator==(const ActionMarker& other) const { return time == other.time && comment == other.comment; }
+};
 
 struct ActionSequence
 {
     float duration = 3.0f;
     float speed = 1.0f;
     bool motionEnabled = true;
+    float motionStart = 0;
+    float audioStart = 0;
+    Sequence::List clips;
+    std::vector<ActionMarker> markers;
+    bool legacyLayout = false;
+    std::string audioClip;
     std::string clip = "Walk";
     bool faceEnabled = false;
     std::string baseMorph;
@@ -24,7 +38,7 @@ struct ActionSequence
     float facePeak = 0.72f;
     float faceEnd = 0.84f;
     float faceStrength = 1.0f;
-    bool smoothFaceBlend = true;
+    BlendCurve faceCurve{BlendCurve::Mode::Smooth};
     bool effectEnabled = true;
     float effectStart = 1.0f;
     float effectX = 0.75f;
@@ -34,7 +48,7 @@ struct ActionSequence
 };
 
 bool hasExpressionMorphs(const ActionSequence& action, const std::vector<std::string>& names);
-float sampleExpression(float time, float start, float peak, float end, float strength, bool smooth);
+float sampleExpression(float time, float start, float peak, float end, float strength, const BlendCurve& curve);
 
 class ActionPlayback
 {

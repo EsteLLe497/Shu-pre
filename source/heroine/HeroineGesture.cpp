@@ -61,15 +61,17 @@ bool HeroineGesture::playDialogue(HeroineGestureKind kind)
 
 void HeroineGesture::preview(HeroineGestureKind kind)
 {
+    m_timelineDriven = false;
     m_manual = true;
     begin(kind);
 }
 
-void HeroineGesture::stopDialogue() { if (!m_manual) stop(); }
+void HeroineGesture::stopDialogue() { m_timelineDriven = false; if (!m_manual) stop(); }
 
 void HeroineGesture::stop()
 {
     if (m_releasing || !active()) return;
+    m_timelineDriven = false;
     m_start = m_pose;
     m_kind = HeroineGestureKind::none;
     m_time = 0;
@@ -84,7 +86,7 @@ void HeroineGesture::reset()
     m_kind = HeroineGestureKind::none;
     m_pose = m_start = {};
     m_time = 0;
-    m_manual = m_releasing = false;
+    m_timelineDriven = m_manual = m_releasing = false;
 }
 
 float HeroineGesture::progress() const { return active() ? std::min(1.0f, m_time / m_duration) : 0; }
@@ -93,8 +95,13 @@ void HeroineGesture::update(float dt)
 {
     if (!std::isfinite(dt) || dt <= 0) return;
     if (!enabled && !m_manual) stop();
-    if (!active()) return;
-    m_time = std::min(m_duration, m_time + std::min(0.1f, dt));
+    if (!m_timelineDriven) sampleAt(m_time + std::min(0.1f, dt));
+}
+
+void HeroineGesture::sampleAt(float elapsed)
+{
+    if (!active() || !std::isfinite(elapsed)) return;
+    m_time = std::max(0.0f, std::min(m_duration, elapsed));
     if (m_time >= m_duration)
     {
         m_kind = HeroineGestureKind::none;
@@ -114,15 +121,15 @@ void HeroineGesture::update(float dt)
     m_pose.roll = m_start.roll + (target.roll - m_start.roll) * blend;
 }
 
-HeroineGesture::Pose HeroineGesture::compose(float lookYaw, float lookPitch, float yawLimit, float pitchLimit) const
+HeroineGesture::Pose HeroineGesture::compose(float lookYaw, float lookPitch, float yawLimit, float pitchLimit, float weight) const
 {
     if (!std::isfinite(lookYaw) || !std::isfinite(lookPitch) || !std::isfinite(yawLimit) || !std::isfinite(pitchLimit)) return {};
     yawLimit = std::max(0.0f, std::min(35.0f * radians, yawLimit));
     pitchLimit = std::max(0.0f, std::min(20.0f * radians, pitchLimit));
     Pose result;
     result.yaw = std::max(-yawLimit, std::min(yawLimit, lookYaw));
-    result.pitch = std::max(-pitchLimit, std::min(pitchLimit, lookPitch + m_pose.pitch));
-    result.roll = std::max(-10.0f * radians, std::min(10.0f * radians, m_pose.roll));
+    result.pitch = std::max(-pitchLimit, std::min(pitchLimit, lookPitch + m_pose.pitch * weight));
+    result.roll = std::max(-10.0f * radians, std::min(10.0f * radians, m_pose.roll * weight));
     const float length = std::sqrt(result.yaw * result.yaw + result.pitch * result.pitch + result.roll * result.roll);
     const float scale = length > maxCombinedDegrees * radians ? maxCombinedDegrees * radians / length : 1;
     result.yaw *= scale; result.pitch *= scale; result.roll *= scale;

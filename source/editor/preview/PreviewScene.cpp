@@ -28,15 +28,14 @@ namespace
             { { 0.0f, 0.0f, 1.0f }, IM_COL32(103, 172, 255, 255), "Z" }
     };
 
-    ImVec2 toScreen(FXMVECTOR point)
+    ImVec2 toScreen(FXMVECTOR point, PreviewWorkspace::Rect r)
     {
-        const auto* viewport = ImGui::GetMainViewport();
         const float w = XMVectorGetW(point);
-        return { viewport->Pos.x + (0.5f + 0.5f * XMVectorGetX(point) / w) * viewport->Size.x,
-            viewport->Pos.y + (0.5f - 0.5f * XMVectorGetY(point) / w) * viewport->Size.y };
+        return { r.x + (0.5f + 0.5f * XMVectorGetX(point) / w) * r.w,
+            r.y + (0.5f - 0.5f * XMVectorGetY(point) / w) * r.h };
     }
 
-    void drawWorldAxes(FXMMATRIX view)
+    void drawWorldAxes(FXMMATRIX view, PreviewWorkspace::Rect r)
     {
         const auto transform = view * PreviewCamera::projection();
         const auto origin = XMVector4Transform(XMVectorSet(0, 0, 0, 1), transform);
@@ -54,8 +53,8 @@ namespace
             if (endZ < 0.0f)
                 end = XMVectorLerp(end, start, endZ / (endZ - startZ));
 
-            const ImVec2 from = toScreen(start);
-            const ImVec2 tip = toScreen(end);
+            const ImVec2 from = toScreen(start,r);
+            const ImVec2 tip = toScreen(end,r);
             draw->AddLine(from, tip, IM_COL32(12, 15, 22, 230), 4.0f);
             draw->AddLine(from, tip, axis.color, 2.0f);
             if (endZ >= 0.0f)
@@ -66,7 +65,7 @@ namespace
         }
 
         if (XMVectorGetZ(origin) >= 0.0f)
-            draw->AddCircleFilled(toScreen(origin), 3.0f, IM_COL32_WHITE);
+            draw->AddCircleFilled(toScreen(origin,r), 3.0f, IM_COL32_WHITE);
     }
 }
 
@@ -75,8 +74,14 @@ namespace
 // =========================================================
 void PreviewScene::Init()
 {
+    char benchmark[2]{};
+    if (GetEnvironmentVariableA("SHUPRE_SKIN_BENCHMARK", benchmark, sizeof(benchmark)) == 1 && benchmark[0] == '1')
+        m_profiler.startBenchmark();
     m_controls.characterPaths = HeroineAnimationAssets::listCharacters();
     m_controls.motionNames = HeroineAnimationAssets::listMotions();
+    m_grid.init();
+    m_controls.performance.init();
+    m_timeline.effectEnabled = false;
     m_toonShader.init();
 
     // 本編と同じ外観設定を使い、プレビューのカメラは独立させる。
@@ -85,6 +90,17 @@ void PreviewScene::Init()
     m_effect.Init();
     m_effect.SetScale({ ActionSequence::effectScale, ActionSequence::effectScale, ActionSequence::effectScale });
 
+    if (loadModel("asset/model/Player_Movement/heroine.fbx"))
+    {
+        if (!selectMotion("Sitting") && m_profiler.benchmarking())
+            PostQuitMessage(2);
+        return;
+    }
+    if (m_profiler.benchmarking())
+    {
+        PostQuitMessage(2);
+        return;
+    }
     const bool exportExists = GetFileAttributesA(HeroineAnimationAssets::previewModel) != INVALID_FILE_ATTRIBUTES;
     if (exportExists && loadModel(HeroineAnimationAssets::previewModel))
         return;
@@ -97,10 +113,13 @@ void PreviewScene::Uninit()
 {
     if (m_model)
     {
+        if (!m_profiler.benchmarking())
+            m_recovery.close(m_timeline, m_controls, m_model->morphNames());
         m_model->Uninit();
         m_model.reset();
     }
 
+    m_controls.performance.shutdown();
     m_effect.Uninit();
     m_toonShader.uninit();
 }
@@ -137,6 +156,15 @@ bool PreviewScene::loadModel(const char* path)
         for (const auto& clip : HeroineAnimationAssets::clips)
             if (candidate->hasAnimation(clip.name)) { selectedClip = clip.name; break; }
     }
+    for (const auto& clip : m_timeline.clips)
+    {
+        if (!clip.voice && !HeroineAnimationAssets::loadMotion(*candidate,clip.name,path))
+        {
+            m_controls.assetStatus = u8"配置済みのモーションを読み込めません。";
+            candidate->Uninit();
+            return false;
+        }
+    }
     m_controls.clipName = selectedClip;
     m_controls.bindPose = selectedClip.empty();
 
@@ -160,14 +188,22 @@ bool PreviewScene::loadModel(const char* path)
     if (m_model)
         m_model->Uninit();
     m_model = std::move(candidate);
+    m_lastClip.clear();
+    m_controls.actions.reset();
+    m_controls.performance.bind(*m_model, path);
     m_controls.skirt.bind(*m_model,path);
     m_model->setPoseModifier([this](AnimationModel& model) {
-        m_controls.skirt.apply(model,!m_controls.bindPose && _stricmp(m_controls.clipName.c_str(),"Sitting") == 0 ? 1.0f : 0.0f);
+        const auto mix = Sequence::sample(m_timeline.clips,false,m_timeline.trackEnabled(0) ? m_timeline.time : 0);
+        const auto seated = [&](int i) {
+            const auto& name = i < 0 ? m_controls.clipName : m_timeline.clips[i].name;
+            return _stricmp(name.c_str(),"Sitting") == 0 ? 1.f : 0.f;
+        };
+        m_controls.skirt.apply(model,m_controls.bindPose ? 0.f :
+            seated(mix.first)*(1-mix.weight) + seated(mix.second)*mix.weight);
+        m_controls.performance.apply(model);
     });
     m_controls.motionNames = HeroineAnimationAssets::listMotions(path);
     m_controls.motionStatus = m_controls.bindPose ? "No compatible motion. Showing bind pose." : nullptr;
-    m_sampledClip.clear();
-    m_sampledTime = m_sampledWeight = m_sampledExtraTime = -1.0f;
     const std::string loadedPath = path;
     strcpy_s(m_controls.characterPath, loadedPath.c_str());
     m_controls.loadedCharacterPath = loadedPath;
@@ -184,34 +220,23 @@ bool PreviewScene::selectMotion(const std::string& name)
         return false;
 
     const auto canonical = HeroineAnimationAssets::canonicalMotionName(name);
-    if (canonical != m_controls.clipName && !HeroineAnimationAssets::isBuiltInMotion(m_controls.clipName))
-        m_model->unloadAnimation(m_controls.clipName.c_str());
-
     m_controls.clipName = canonical;
     m_controls.bindPose = false;
     return true;
 }
 
 // =========================================================
-// 現在時刻から姿勢と表情を求め、停止中の同じ姿勢は再計算しない
+// モーション停止中も発話、視線、髪揺れの補正を反映する
 // =========================================================
 void PreviewScene::sampleModel()
 {
-    const float motionTime = m_timeline.trackEnabled(0) ? m_timeline.time : 0.0f;
-    const std::string clip = m_controls.bindPose ? std::string{} : m_controls.clipName;
+    const float motionTime = m_timeline.trackEnabled(0) ? fmaxf(0, m_timeline.time - m_timeline.motionStart) : 0.0f;
+    const std::string clip = (m_controls.bindPose || m_timeline.muted[PreviewTimeline::Motion]) ? std::string{} : m_controls.clipName;
     const float weight = m_timeline.faceWeight();
     const auto& morphs = m_model->morphNames();
     const bool faceEnabled = m_timeline.trackEnabled(1) && !morphs.empty();
     const int morph = faceEnabled ? m_controls.morphIndex : -1;
     const int baseMorph = faceEnabled ? m_controls.baseMorphIndex : -1;
-    const float extraTime = faceEnabled && !m_controls.extraMorphs.empty() ? m_timeline.time : -1.0f;
-    if (m_sampledClip == clip
-        && m_sampledMorph == morph &&
-        m_sampledBaseMorph == baseMorph && m_sampledTime == motionTime && m_sampledWeight == weight
-        && m_sampledExtraTime == extraTime && m_sampledExtraMorphs == m_controls.extraMorphs
-        && m_sampledSkirtRevision == m_controls.skirt.revision())
-        return;
-
     static const std::string neutral;
     if (faceEnabled)
         m_model->setMorphBlend(baseMorph < 0 ? neutral : morphs[baseMorph], morphs[morph], weight,
@@ -219,24 +244,36 @@ void PreviewScene::sampleModel()
     else
         m_model->setMorph(neutral, 0.0f);
 
+    const float time = m_timeline.trackEnabled(0) ? m_timeline.time : 0;
+    const auto mix = Sequence::sample(m_timeline.clips,false,time);
+    if (!clip.empty() && mix.first >= 0)
+    {
+        const auto& a = m_timeline.clips[mix.first];
+        if (mix.second >= 0)
+        {
+            const auto& b = m_timeline.clips[mix.second];
+            m_model->sampleCrossfade(a.name.c_str(),a.local(time),b.name.c_str(),b.local(time),mix.weight);
+        }
+        else m_model->sampleBlendedClip(a.name.c_str(),a.local(time),0,AnimationModel::RootTravel::authored,false,false);
+        m_lastClip.clear();
+        return;
+    }
     if (clip.empty()) m_model->applyBindPose();
+    else if (m_lastClip == clip && m_lastTime == motionTime)
+        m_model->refreshPose();
     else m_model->sampleBlendedClip(clip.c_str(), motionTime, 0.0f,
         AnimationModel::RootTravel::authored, false, true);
-    m_sampledClip = clip;
-    m_sampledMorph = morph;
-    m_sampledBaseMorph = baseMorph;
-    if (m_sampledExtraMorphs != m_controls.extraMorphs)
-        m_sampledExtraMorphs = m_controls.extraMorphs;
-    m_sampledTime = motionTime;
-    m_sampledWeight = weight;
-    m_sampledExtraTime = extraTime;
-    m_sampledSkirtRevision = m_controls.skirt.revision();
+    m_lastClip = clip;
+    m_lastTime = motionTime;
 }
-
 
 void PreviewScene::Draw()
 {
+    auto* context = Renderer::GetDeviceContext();
+    D3D11_VIEWPORT original{};
+    UINT count = 1;
     const bool showUi = ImGui::GetCurrentContext() != nullptr;
+    m_profiler.beginFrame(showUi && (m_controls.showProfiler || m_profiler.benchmarking()));
     if (showUi)
     {
         static const std::vector<std::string> emptyMorphs;
@@ -248,23 +285,62 @@ void PreviewScene::Draw()
         {
             loadModel(m_controls.characterPath);
         }
+        m_profiler.finishUi();
+        if (m_profiler.benchmarking())
+            m_timeline.time = m_profiler.benchmarkTime();
+        else if (m_model)
+            m_recovery.update(m_timeline, m_controls, m_model->morphNames(),
+                [this](const std::string& name) { return selectMotion(name); });
+        m_profiler.finishBackup();
+        const auto r = m_controls.workspace.view();
+        PreviewCamera::setViewport(r.x,r.y,r.w,r.h);
         m_camera.handleMouse();
+        context->RSGetViewports(&count, &original);
+        const auto size = ImGui::GetIO().DisplaySize;
+        if (count && size.x > 0 && size.y > 0)
+        {
+            const float sx = original.Width / size.x, sy = original.Height / size.y;
+            D3D11_VIEWPORT vp = original;
+            vp.TopLeftX += r.x * sx;
+            vp.TopLeftY += r.y * sy;
+            vp.Width = r.w * sx;
+            vp.Height = r.h * sy;
+            context->RSSetViewports(1,&vp);
+        }
     }
 
-    const auto view = m_camera.bind({ 0, 0, 0 });
+    auto& performance = m_controls.performance;
+    const auto world = XMMatrixRotationY(XM_PI + m_toonShader.settings().modelYaw) * m_modelAnchor.GetMatrx();
+    const auto view = m_camera.bind({ 0, 0, 0 }, performance.focusFace ? &performance.face : nullptr);
+    if (m_controls.showGrid) m_grid.draw(m_controls.gridSpacing);
     if (showUi)
     {
         if (m_controls.showWorldAxes)
-            drawWorldAxes(view);
+        {
+            const auto r = m_controls.workspace.view();
+            auto* draw = ImGui::GetBackgroundDrawList();
+            draw->PushClipRect({r.x,r.y},{r.x+r.w,r.y+r.h});
+            drawWorldAxes(view,r);
+            draw->PopClipRect();
+        }
     }
 
     if (m_model)
     {
+        m_profiler.beginPerformance();
+        performance.syncActionAudio(m_timeline);
+        performance.update(*m_model, Manager::animationDeltaSeconds(), world * view, m_controls.workspace.view());
+        m_profiler.finishPerformance();
+        m_model->setPoseMetrics(m_profiler.poseMetrics());
         sampleModel();
+        m_model->setPoseMetrics(nullptr);
+        performance.locateFace(*m_model, world);
         m_model->setModelYawOffset(XM_PI + m_toonShader.settings().modelYaw);
+        m_profiler.finishPose();
         m_toonShader.bindSurface();
         m_model->Draw();
         m_toonShader.drawOutline(*m_model);
+        m_profiler.finishModel();
     }
 
 
@@ -279,5 +355,10 @@ void PreviewScene::Draw()
     }
 
     if (showUi)
+    {
+        if (count) context->RSSetViewports(1,&original);
+        m_profiler.endFrame(m_controls.showProfiler);
+        // ToonPanel::draw 内で ImGui のフレームを確定する。
         ToonPanel::draw();
+    }
 }

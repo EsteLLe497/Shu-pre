@@ -14,7 +14,7 @@ float Speech::Wave::duration() const
     return rate && channels && bits ? static_cast<float>(data.size()) / (rate * channels * (bits / 8)) : 0;
 }
 
-bool Speech::parseWave(const std::vector<unsigned char>& bytes, Wave& output)
+bool Speech::parseWave(const std::vector<unsigned char>& bytes, Wave& output, bool widePcm)
 {
     if (bytes.size() < 44 || bytes.size() > 32 * 1024 * 1024 || memcmp(bytes.data(), "RIFF", 4) || memcmp(bytes.data() + 8, "WAVE", 4)) return false;
     const size_t end = static_cast<size_t>(u32(bytes.data() + 4)) + 8;
@@ -36,7 +36,7 @@ bool Speech::parseWave(const std::vector<unsigned char>& bytes, Wave& output)
                 wave.format = u16(p + 24);
             }
             if ((wave.format != 1 && wave.format != 3) || wave.channels < 1 || wave.channels > 2 || wave.rate < 8000 || wave.rate > 192000
-                || (wave.format == 1 && wave.bits != 16) || (wave.format == 3 && wave.bits != 32)
+                || (wave.format == 1 && wave.bits != 16 && !(widePcm && (wave.bits == 8 || wave.bits == 24 || wave.bits == 32))) || (wave.format == 3 && wave.bits != 32)
                 || u16(p + 12) != wave.channels * wave.bits / 8 || u32(p + 8) != wave.rate * wave.channels * wave.bits / 8) return false;
             fmt = true;
         }

@@ -38,3 +38,7 @@ asset/ai/heroines/*/player.local.json
 
 # Local conversation event progress per heroine
 asset/ai/heroines/*/events.local.json
+
+/preview-workspace-*.local.ini*
+/.preview-local/
+/.runtime-local/

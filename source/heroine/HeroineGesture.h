@@ -40,7 +40,9 @@ public:
     void useConversation();
     void reset();
     void update(float dt);
-    Pose compose(float lookYaw, float lookPitch, float yawLimit, float pitchLimit) const;
+    void sampleAt(float elapsed);
+    void setTimelineDriven(bool value) { m_timelineDriven = value; }
+    Pose compose(float lookYaw, float lookPitch, float yawLimit, float pitchLimit, float weight = 1) const;
     Pose offset() const { return m_pose; }
     bool active() const { return m_kind != HeroineGestureKind::none || m_releasing; }
     bool previewing() const { return m_manual; }
@@ -54,6 +56,7 @@ private:
     float m_time = 0;
     float m_duration = 1;
     float m_amplitude = 0;
+    bool m_timelineDriven = false;
     bool m_manual = false;
     bool m_releasing = false;
 };

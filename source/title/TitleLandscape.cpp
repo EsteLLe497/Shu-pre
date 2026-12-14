@@ -5,6 +5,7 @@
 #include "framework/main.h"
 #include "graphics/renderer.h"
 #include "title/TitleLandscape.h"
+#include "framework/RuntimeProfiler.h"
 #include "world/Scenery.h"
 #include "framework/manager.h"
 #include "gameplay/Camera.h"
@@ -147,6 +148,7 @@ void TitleLandscape::Draw()
         Renderer::SetCameraPosition({ XMVectorGetX(eye), XMVectorGetY(eye), XMVectorGetZ(eye) });
         ground.draw(static_cast<float>(travel));
         Renderer::SetCameraPosition(camera->renderPosition());
+        RuntimeProfiler::beginPass(RuntimeProfiler::Pass::scenery);
         for (int repeat = -1; repeat <= 2; ++repeat)
         {
             const float zOffset = repeat * loopLength - static_cast<float>(travel);
@@ -162,11 +164,14 @@ void TitleLandscape::Draw()
         if (!coastDrawn) ground.drawLake(static_cast<float>(travel));
         Renderer::SetCameraPosition(camera->renderPosition());
     }
+    RuntimeProfiler::beginPass(RuntimeProfiler::Pass::scenery);
     if (!coastDrawn && (fields || coast)) drawMountains();
     // バッチを車窓用の行列のまま描き切り、空にも同じ見下ろし角を使う。
     Scenery::flush();
+    RuntimeProfiler::beginPass(RuntimeProfiler::Pass::sky);
     if (!coastDrawn && (fields || coast))
         if (auto* sky = Manager::GetGameObj<SkyDome>()) sky->Draw();
+    RuntimeProfiler::beginPass(RuntimeProfiler::Pass::terrain);
     if (current == Section::tunnel || (current == Section::exit && !emerged))
     {
         const float distance = current == Section::exit || debugRouteMode == DebugRoute::tunnel ? 62.0f : phase * 62.0f;

@@ -28,6 +28,16 @@ int main()
     HeroineExpression expression;
     std::ifstream input("asset/ai/heroine-expressions.cfg");
     check(expression.read(input), "shipped settings load");
+    const auto smileChannel = expression.preset(HeroineEmotion::happy)[2];
+    expression.bind({ smileChannel.name });
+    expression.setConversation(HeroineExpression::Phase::speaking, HeroineEmotion::happy);
+    settle(expression);
+    check(!smileChannel.name.empty() && smileChannel.weight > 0
+        && std::fabs(weight(expression, smileChannel.name.c_str()) - smileChannel.weight) < 0.001f,
+        "shipped smile reaches configured weight");
+
+    // The checks below exercise the built-in defaults independently of artist edits.
+    expression = HeroineExpression();
     std::vector<std::string> names;
     for (int i = 1; i < static_cast<int>(HeroineEmotion::count); ++i)
         for (const auto& channel : expression.preset(static_cast<HeroineEmotion>(i))) names.push_back(channel.name);

@@ -25,7 +25,7 @@ namespace Speech
         std::vector<unsigned char> data;
         float duration() const;
     };
-    bool parseWave(const std::vector<unsigned char>& bytes, Wave& output);
+    bool parseWave(const std::vector<unsigned char>& bytes, Wave& output, bool widePcm = false);
     struct Voice { std::string name; unsigned int id = 0; };
     struct Request { Config config; std::string text; bool list = false; };
     struct Result

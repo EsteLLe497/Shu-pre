@@ -12,6 +12,8 @@ struct ActionSequence;
 
 namespace ActionFile
 {
+    bool serialize(const ActionSequence& action, std::string& json);
+    bool deserialize(const std::string& json, ActionSequence& action);
     bool validate(const ActionSequence& action);
     bool load(const char* path, ActionSequence& action);
     std::string pathForName(const std::string& name);

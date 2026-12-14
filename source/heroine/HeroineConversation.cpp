@@ -1,4 +1,5 @@
 ﻿#include "framework/main.h"
+#include "ai/events/PerformanceEvaluator.h"
 #include "graphics/renderer.h"
 #include "heroine/HeroineConversation.h"
 #include "heroine/Heroine.h"
@@ -104,7 +105,24 @@ void HeroineConversation::Update()
         const bool speaking = voiceSynchronized() ? m_speech->playing() : subtitleVisible();
         const auto phase = m_waitingReply || (m_speech && m_speech->waiting()) ? HeroineExpression::Phase::thinking
             : speaking ? HeroineExpression::Phase::speaking : HeroineExpression::Phase::idle;
-        heroine->expression().setConversation(phase, m_emotion);
+        heroine->lookAt().dialogueGaze = Dialogue::Gaze::player;
+        const auto* node = m_eventPlayer.node();
+        if (speaking && node && m_subtitleSeconds > 0)
+        {
+            const int ms = static_cast<int>(std::lround(subtitleElapsed() * 1000));
+            const auto perf = Dialogue::evaluatePerformance(*node, ms, heroine->expression(), heroine->gesture());
+            heroine->setLayers(node->layers.sample(ms, static_cast<int>(std::lround(m_subtitleDuration * 1000))));
+            m_emotion = perf.emotion;
+            m_gesture = perf.gesture;
+            heroine->lookAt().dialogueGaze = perf.gaze;
+        }
+        else
+        {
+            heroine->setLayers({});
+            heroine->gesture().setTimelineDriven(false);
+            heroine->expression().setConversation(phase, m_emotion);
+        }
+        if (m_speech) heroine->setSpeechMouth(m_speech->mouth(Manager::animationDeltaSeconds()));
         if (!speaking) heroine->gesture().stopDialogue();
     }
 }
@@ -355,12 +373,25 @@ bool HeroineConversation::triggerEvent(const std::string& trigger)
 void HeroineConversation::showEventNode()
 {
     const auto* node = m_eventPlayer.node(); if (!node) return;
-    m_emotion = node->emotion; m_gesture = node->gesture; m_subtitle = node->text;
+    const auto initial = Dialogue::sample(*node, 0);
+    m_emotion = initial.emotion; m_gesture = initial.gesture; m_subtitle = node->text;
     if (auto* heroine = Manager::GetGameObj<Heroine>())
     {
+        heroine->lookAt().dialogueGaze = Dialogue::Gaze::player;
+        heroine->setLayers({});
         heroine->gesture().useConversation(); heroine->expression().useConversation();
     }
-    showSubtitle();
+    if (!node->voice.empty() && m_speech && m_speech->playRecording(node->voice))
+    {
+        beginSubtitlePlayback();
+        m_subtitleDuration = m_subtitleSeconds = m_speech->duration();
+    }
+    else
+    {
+        if (!node->voice.empty() && m_speech && m_speech->config.enabled)
+            m_eventStatus = u8"固定WAVを再生できないため通常の読み上げを使用します。 " + node->voice;
+        showSubtitle();
+    }
     if (!m_eventPlayer.preview()) { m_lines.push_back({ true, node->text }); if (m_lines.size() > 12) m_lines.erase(m_lines.begin()); }
 }
 
@@ -396,6 +427,8 @@ void HeroineConversation::advanceEvent(int choice)
 
 void HeroineConversation::cancelEvent()
 {
+    if (m_eventPlayer.active())
+        if (auto* heroine = Manager::GetGameObj<Heroine>()) heroine->setLayers({});
     if (m_eventPlayer.active() && m_speech) m_speech->stop();
     if (m_eventPlayer.active()) { m_eventPlayer.cancel(); m_subtitleSeconds = 0; m_eventStatus = u8"固定会話を中断。完了・選択結果は確定していません。"; }
 }

@@ -2,6 +2,11 @@
 
 #include <iosfwd>
 
+namespace Dialogue
+{
+    enum class Gaze { player, front, left, right, up, down };
+}
+
 struct HeroineLookAtSettings
 {
     static constexpr float maxEyeYawDegrees = 12.0f;
@@ -37,6 +42,7 @@ class HeroineLookAt
 public:
     HeroineLookAtSettings settings;
     void update(float yaw, float pitch, float distance, bool targetAvailable, float dt, float proximityDistance = -1.0f);
+    Dialogue::Gaze dialogueGaze = Dialogue::Gaze::player;
     void reset();
     float headYaw() const { return m_headYaw; }
     float headPitch() const { return m_headPitch; }

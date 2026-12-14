@@ -1,6 +1,7 @@
 #include "framework/main.h"
 #include "graphics/renderer.h"
 #include "world/Scenery.h"
+#include "framework/RuntimeProfiler.h"
 #include "world/RuralTrees.h"
 
 #include <algorithm>
@@ -268,6 +269,14 @@ void Scenery::draw(Model& model, FXMMATRIX world, bool allowInstancing, TreeInst
 void Scenery::flush()
 {
     if (batches.empty() && deferred.empty()) return;
+    // Benchmark only: discard camera batches, keeping the shadow pass intact.
+    if (!shadowPixel && RuntimeProfiler::omitPass(RuntimeProfiler::Pass::batch))
+    {
+        for (const auto& batch : batches) batch.instances().clear();
+        batches.clear();
+        deferred.clear();
+        return;
+    }
     if (!batches.empty()) bind(true);
     auto* context = Renderer::GetDeviceContext();
     ID3D11Buffer* buffer = pipeline.instanceBuffer.Get();

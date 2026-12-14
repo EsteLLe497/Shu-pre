@@ -1,3 +1,5 @@
+#include <istream>
+#include <ostream>
 #include "title/TitleLipSync.h"
 #include <algorithm>
 #include <cmath>
@@ -155,4 +157,32 @@ TitleMouthPose TitleLipSync::sample(float seconds, float strength) const
             pose[shape - 1] += (n ? blend : 1 - blend) * std::clamp((manual ? 0.85f : levels[frame]) * strength, 0.0f, 1.0f);
     }
     return pose;
+}
+
+// 解析済みの母音も保存し、固定会話では原音からの再解析を省く。
+void TitleLipSync::writeFrames(std::ostream& output) const
+{
+    for (size_t i = 0; i < levels.size(); ++i)
+        output << levels[i] << ' ' << shapes[i] << ' ' << overrides[i] << '\n';
+}
+
+bool TitleLipSync::readFrames(std::istream& input, float seconds)
+{
+    if (!(seconds > 0 && seconds <= 180)) return false;
+    const size_t count = static_cast<size_t>(std::ceil(seconds * framesPerSecond));
+    TitleLipSync next;
+    next.duration = seconds;
+    next.levels.resize(count);
+    next.shapes.resize(count);
+    next.overrides.resize(count);
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (!(input >> next.levels[i] >> next.shapes[i] >> next.overrides[i])
+            || !(next.levels[i] >= 0 && next.levels[i] <= 1)
+            || next.shapes[i] < closed || next.shapes[i] > o
+            || next.overrides[i] < automatic || next.overrides[i] > o) return false;
+    }
+    if (!(input >> std::ws).eof()) return false;
+    *this = std::move(next);
+    return true;
 }

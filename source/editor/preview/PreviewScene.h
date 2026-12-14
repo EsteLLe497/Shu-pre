@@ -13,7 +13,10 @@
 #include "graphics/animation/animationModel.h"
 #include "editor/preview/PreviewPanel.h"
 #include "editor/preview/PreviewCamera.h"
-#include "editor/preview/PreviewTimeline.h"
+#include "editor/preview/PreviewGrid.h"
+#include "editor/preview/PreviewRecovery.h"
+#include "editor/preview/PreviewProfiler.h"
+#include "editor/preview/timeline/TimelineData.h"
 
 class PreviewScene : public Scene
 {
@@ -25,14 +28,11 @@ private:
     PreviewTimeline m_timeline;
     PreviewControls m_controls;
     PreviewCamera m_camera;
-    std::string m_sampledClip;
-    int m_sampledMorph = -1;
-    int m_sampledBaseMorph = -1;
-    std::vector<MorphTarget> m_sampledExtraMorphs;
-    float m_sampledTime = -1.0f;
-    float m_sampledWeight = -1.0f;
-    float m_sampledExtraTime = -1.0f;
-    unsigned int m_sampledSkirtRevision = 0;
+    PreviewGrid m_grid;
+    PreviewRecovery m_recovery;
+    PreviewProfiler m_profiler;
+    std::string m_lastClip;
+    float m_lastTime = -1;
 
     bool loadModel(const char* path);
     bool selectMotion(const std::string& name);

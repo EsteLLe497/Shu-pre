@@ -6,6 +6,7 @@
 #include "framework/main.h"
 #include "graphics/renderer.h"
 #include "graphics/RuralPost.h"
+#include "framework/RuntimeProfiler.h"
 #include "graphics/RuralShadow.h"
 
 #include <d3dcompiler.h>
@@ -208,12 +209,14 @@ void RuralPost::compose()
     context->PSSetShaderResources(sceneSlot, 1, resources.scene.view.GetAddressOf());
     if (frame.groveLight.x > 0.0f)
     {
+        RuntimeProfiler::beginPass(RuntimeProfiler::Pass::shafts);
         draw(useFixedShafts ? resources.shrineShafts.Get() : resources.shafts.Get(), resources.grove.target.Get(), true);
         context->OMSetRenderTargets(0, nullptr, nullptr);
         context->PSSetShaderResources(groveSlot, 1, resources.grove.view.GetAddressOf());
     }
     if (frame.ao.w > 0.5f)
     {
+        RuntimeProfiler::beginPass(RuntimeProfiler::Pass::occlusion);
         draw(resources.occlusion.Get(), resources.ao.target.Get(), true);
         context->OMSetRenderTargets(0, nullptr, nullptr);
         context->PSSetShaderResources(aoSlot, 1, resources.ao.view.GetAddressOf());
@@ -223,11 +226,13 @@ void RuralPost::compose()
     }
     if (frame.bloom.w > 0.5f)
     {
+        RuntimeProfiler::beginPass(RuntimeProfiler::Pass::bloom);
         draw(resources.highlights.Get(), resources.bloom.target.Get(), true);
         context->OMSetRenderTargets(0, nullptr, nullptr);
         context->GenerateMips(resources.bloom.view.Get());
         context->PSSetShaderResources(bloomSlot, 1, resources.bloom.view.GetAddressOf());
     }
+    RuntimeProfiler::beginPass(RuntimeProfiler::Pass::post);
     draw(resources.compose.Get(), Renderer::backBuffer(), false);
     // 後処理を終えてから、元のターゲットと深度に戻して UI を描く。
     ID3D11ShaderResourceView* empty[4]{};

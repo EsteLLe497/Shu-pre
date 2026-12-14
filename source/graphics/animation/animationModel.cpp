@@ -17,12 +17,41 @@
 #include "assimp/GltfMaterial.h"
 #include "graphics/animation/BonePoseRotation.h"
 #include "graphics/animation/MorphOverlay.h"
+#include "graphics/animation/PoseMetrics.h"
+#include "graphics/animation/UpperBodyBlend.h"
+#include <chrono>
+
 #include "framework/Collision.h"
 #include "graphics/TextureMipmaps.h"
 #include <memory>
 #include <cstring>
 #include <istream>
 #include <string>
+
+namespace
+{
+    // One timestamp per stage, never per vertex.
+    class PoseTimer
+    {
+        using Clock = std::chrono::steady_clock;
+        PoseMetrics* metrics;
+        Clock::time_point start;
+
+    public:
+        explicit PoseTimer(PoseMetrics* target) : metrics(target)
+        {
+            if (metrics) start = Clock::now();
+        }
+
+        void finish(float PoseMetrics::*stage)
+        {
+            if (!metrics) return;
+            const auto now = Clock::now();
+            metrics->*stage += std::chrono::duration<float, std::milli>(now - start).count();
+            start = now;
+        }
+    };
+}
 
 // =========================================================
 // キー時刻の前後を二分探索し、途中の姿勢を補間
@@ -598,6 +627,8 @@ bool AnimationModel::tryLoad(const char* fileName, bool staticMesh, SurfaceMater
                 Uninit();
                 return false;
             }
+            // References to map elements survive rehash. Vertices are released before the map.
+            boneEntry->second.Name = boneEntry->first;
             boneEntry->second.OffsetMatrix = bone->mOffsetMatrix;
             boneEntry->second.isSkinBone = true;
 
@@ -612,7 +643,7 @@ bool AnimationModel::tryLoad(const char* fileName, bool staticMesh, SurfaceMater
 
                 auto& vertex = m_DeformVertex[m][weight.mVertexId];
                 const int slot = vertex.BoneNum++;
-                vertex.BoneName[slot] = bone->mName.C_Str();
+                vertex.Bones[slot] = &boneEntry->second;
                 vertex.BoneWeight[slot] = weight.mWeight;
             }
         }
@@ -694,6 +725,29 @@ bool AnimationModel::hasAnimation(const char* name) const
 bool AnimationModel::sampleClip(const char* name, double seconds, RootTravel rootTravel)
 {
     return samplePose(name, seconds, rootTravel, 0.0f, false, true);
+}
+
+void AnimationModel::sampleCrossfade(const char* a, float ta, const char* b, float tb, float weight)
+{
+    auto sample = [&](const char* key, float time) {
+        const auto& anim = *m_Animation.at(key)->mAnimations[0];
+        const double rate = anim.mTicksPerSecond > 0 ? anim.mTicksPerSecond : 60.0;
+        sampleBones(anim,std::min(time*rate,anim.mDuration),RootTravel::authored);
+    };
+    sample(a,ta);
+    m_transitionPose.clear();
+    for (auto& pair : m_Bone)
+    {
+        TransitionBone source{};
+        source.bone = &pair.second;
+        source.bone->AnimationMatrix.Decompose(source.scale,source.rotation,source.position);
+        source.rotation.Normalize();
+        m_transitionPose.push_back(source);
+    }
+    sample(b,tb);
+    blendTransitionPose(weight);
+    m_transitionPose.clear();
+    refreshPose();
 }
 
 bool AnimationModel::sampleBlendedClip(const char* name, double seconds, float dt, RootTravel rootTravel, bool restart, bool loop)
@@ -822,7 +876,7 @@ void AnimationModel::setMorphBlend(const std::string& base, const std::string& t
     for (std::size_t i = 0; i < extraCount; ++i)
     {
         const auto& morph = extraMorphs[i];
-        const float weight = sampleExpression(time, morph.start, morph.peak, morph.end, morph.weight, morph.smooth);
+        const float weight = sampleExpression(time, morph.start, morph.peak, morph.end, morph.weight, morph.curve);
         setMorphLayer(m_morphLayers[i + 2], morph.name, weight);
     }
 }
@@ -1022,6 +1076,7 @@ void AnimationModel::anchorLandingFeet()
 // FBXのキーから対象のボーン姿勢を求める。
 void AnimationModel::sampleBones(const aiAnimation& animation, double tick, RootTravel rootTravel)
 {
+    PoseTimer timer(m_metrics);
     for (auto& pair : m_Bone)
         pair.second.AnimationMatrix = pair.second.BindMatrix;
 
@@ -1053,6 +1108,7 @@ void AnimationModel::sampleBones(const aiAnimation& animation, double tick, Root
         const auto scale = sampleVector(channel->mScalingKeys, channel->mNumScalingKeys, tick);
         bone->second.AnimationMatrix = aiMatrix4x4(scale, rotation.Normalize(), position);
     }
+    timer.finish(&PoseMetrics::bones);
 }
 
 void AnimationModel::applyPose(const aiAnimation& animation, double tick, RootTravel rootTravel, float weight)
@@ -1069,6 +1125,37 @@ void AnimationModel::applyPose(const aiAnimation& animation, double tick, RootTr
 
     // FBXのボーンオフセットを使ってスキニング行列を求める。
     refreshPose();
+}
+
+// Called only inside the pose modifier. refreshPose restores the base after upload.
+bool AnimationModel::applyUpperBody(const Dialogue::LayerPose& layer)
+{
+    if (layer.upper <= 0 || layer.motion.empty()) return true;
+    const auto clip = m_Animation.find(layer.motion);
+    if (clip == m_Animation.end()) return false;
+    const auto& anim = *clip->second->mAnimations[0];
+    const double rate = anim.mTicksPerSecond > 0 ? anim.mTicksPerSecond : 60.0;
+    const double tick = std::min(layer.seconds * rate, anim.mDuration);
+    bool applied = false;
+    for (unsigned i = 0; i < anim.mNumChannels; ++i)
+    {
+        const auto& channel = *anim.mChannels[i];
+        const auto* name = channel.mNodeName.C_Str();
+        if (!channel.mNumRotationKeys || !UpperBodyBlend::includes(name, layer.mask)) continue;
+        const auto found = m_Bone.find(name);
+        if (found == m_Bone.end()) continue;
+
+        auto& bone = found->second;
+        m_poseRestore.emplace_back(&bone, bone.AnimationMatrix);
+        aiVector3D scale, position;
+        aiQuaternion base;
+        bone.AnimationMatrix.Decompose(scale, base, position);
+        const auto target = sampleRotation(channel.mRotationKeys, channel.mNumRotationKeys, tick);
+        const auto rotation = UpperBodyBlend::rotation(base, target, channel.mRotationKeys[0].mValue, layer);
+        bone.AnimationMatrix = aiMatrix4x4(scale, rotation, position);
+        applied = true;
+    }
+    return applied;
 }
 
 void AnimationModel::refreshPose()
@@ -1117,8 +1204,10 @@ void AnimationModel::applyBindPose()
 
 void AnimationModel::uploadPose()
 {
+    PoseTimer timer(m_metrics);
     aiMatrix4x4 rootMatrix;
     UpdateBoneMatrix(m_AiScene->mRootNode, rootMatrix);
+    timer.finish(&PoseMetrics::bones);
     for (unsigned int meshIndex = 0; meshIndex < m_AiScene->mNumMeshes; meshIndex++)
     {
         aiMesh* mesh = m_AiScene->mMeshes[meshIndex];
@@ -1126,7 +1215,14 @@ void AnimationModel::uploadPose()
         if (FAILED(Renderer::GetDeviceContext()->Map(m_VertexBuffer[meshIndex], 0,
             D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
         {
+            timer.finish(&PoseMetrics::upload);
             continue;
+        }
+        timer.finish(&PoseMetrics::upload);
+        if (m_metrics)
+        {
+            m_metrics->vertices += mesh->mNumVertices;
+            m_metrics->bytes += mesh->mNumVertices * sizeof(VERTEX_3D);
         }
 
         // このメッシュで実際に変形するキーだけを頂点ループの前に集める。
@@ -1178,18 +1274,27 @@ void AnimationModel::uploadPose()
 
             if (corrective)
                 deformVertex.Position += corrective[v] * m_correctiveWeight;
+        }
+        timer.finish(&PoseMetrics::morph);
 
+        for (auto& deformVertex : m_DeformVertex[meshIndex])
+        {
             if (deformVertex.BoneNum > 0)
             {
-                aiMatrix4x4 skinMatrix = m_Bone.at(deformVertex.BoneName[0]).Matrix * deformVertex.BoneWeight[0];
+                aiMatrix4x4 skinMatrix = deformVertex.Bones[0]->Matrix * deformVertex.BoneWeight[0];
                 for (int b = 1; b < deformVertex.BoneNum; ++b)
-                    skinMatrix = skinMatrix + m_Bone.at(deformVertex.BoneName[b]).Matrix * deformVertex.BoneWeight[b];
+                    skinMatrix = skinMatrix + deformVertex.Bones[b]->Matrix * deformVertex.BoneWeight[b];
 
                 deformVertex.Position *= skinMatrix;
                 skinMatrix.a4 = skinMatrix.b4 = skinMatrix.c4 = 0.0f;
                 deformVertex.Normal *= skinMatrix;
             }
+        }
+        timer.finish(&PoseMetrics::skin);
 
+        for (unsigned int v = 0; v < mesh->mNumVertices; ++v)
+        {
+            const auto& deformVertex = m_DeformVertex[meshIndex][v];
             vertex[v].Position = XMFLOAT3(deformVertex.Position.x, deformVertex.Position.y, deformVertex.Position.z);
             vertex[v].Normal = XMFLOAT3(deformVertex.Normal.x, deformVertex.Normal.y, deformVertex.Normal.z);
             vertex[v].TexCoord = mesh->HasTextureCoords(0)
@@ -1198,6 +1303,7 @@ void AnimationModel::uploadPose()
             vertex[v].Diffuse = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
         }
         Renderer::GetDeviceContext()->Unmap(m_VertexBuffer[meshIndex], 0);
+        timer.finish(&PoseMetrics::upload);
     }
 }
 
@@ -1255,7 +1361,7 @@ bool AnimationModel::fitBoneCapsule(const char* name, BoneCapsule& capsule) cons
             int dominant = 0;
             for (int b = 1; b < vertex.BoneNum; ++b)
                 if (vertex.BoneWeight[b] > vertex.BoneWeight[dominant]) dominant = b;
-            if (vertex.BoneName[dominant] != name) continue;
+            if (vertex.Bones[dominant]->Name != name) continue;
             const auto& position = mesh->mVertices[v];
             const auto point = XMVector3TransformCoord(XMVectorSet(position.x, position.y, position.z, 1), skin);
             for (int axis = 0; axis < 3; ++axis)
@@ -1309,7 +1415,7 @@ std::vector<std::string> AnimationModel::dominantSkinBones(size_t limit) const
             int dominant = 0;
             for (int b = 1; b < vertex.BoneNum; ++b)
                 if (vertex.BoneWeight[b] > vertex.BoneWeight[dominant]) dominant = b;
-            ++weights[vertex.BoneName[dominant]];
+            ++weights[vertex.Bones[dominant]->Name];
         }
     }
     std::vector<std::pair<std::string, size_t>> ranked(weights.begin(), weights.end());

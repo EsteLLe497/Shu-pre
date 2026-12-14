@@ -11,6 +11,8 @@
 #include "graphics/animation/MorphTarget.h"
 
 class MeshCollider;
+struct PoseMetrics;
+namespace Dialogue { struct LayerPose; }
 
 #include "assimp/cimport.h"
 #include "assimp/scene.h"
@@ -22,18 +24,20 @@ class MeshCollider;
 
 
 //変形後頂点構造体
+struct BONE;
 struct DEFORM_VERTEX
 {
 	aiVector3D Position;
 	aiVector3D Normal;
 	int				BoneNum;
-	std::string		BoneName[4];//本来はボーンインデックスで管理するべき
+    const BONE* Bones[4]{};
 	float			BoneWeight[4];
 };
 
 //ボーン構造体
 struct BONE
 {
+    std::string Name;
 	aiMatrix4x4 Matrix;
     bool isSkinBone = false;
 	aiMatrix4x4 AnimationMatrix;
@@ -144,6 +148,7 @@ private:
 
 	void CreateBone(aiNode* node);
 	void UpdateBoneMatrix(aiNode* Node, aiMatrix4x4 Matrix);
+    PoseMetrics* m_metrics = nullptr;
     void uploadPose();
     bool samplePose(const char* name, double seconds, RootTravel rootTravel, float dt, bool restart, bool loop);
     float updatePoseTransition(const char* name, RootTravel rootTravel, float dt, bool restart);
@@ -176,6 +181,7 @@ public:
     float windReach() const { return m_windReach; }
     double clipDuration(const char* name) const;
     bool sampleClip(const char* name, double seconds, RootTravel rootTravel = RootTravel::authored);
+    void sampleCrossfade(const char* a, float ta, const char* b, float tb, float weight);
     bool sampleBlendedClip(const char* name, double seconds, float dt, RootTravel rootTravel, bool restart = false, bool loop = true);
     bool hasAnimation(const char* name) const;
     void unloadAnimation(const char* name);
@@ -200,6 +206,8 @@ public:
     std::vector<std::string> dominantSkinBones(size_t limit) const;
     bool loadEmbeddedClip(const char* name);
     void applyBindPose();
+    void setPoseMetrics(PoseMetrics* metrics) { m_metrics = metrics; }
+    bool applyUpperBody(const Dialogue::LayerPose& layer);
     void refreshPose();
     void setPoseModifier(const std::function<void(AnimationModel&)>& modifier) { m_poseModifier = modifier; }
     bool boneModelTransform(const char* name, aiMatrix4x4& transform) const;

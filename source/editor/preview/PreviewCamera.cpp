@@ -10,6 +10,7 @@
 
 namespace
 {
+    float leftEdge, topEdge, viewWidth, viewHeight;
     constexpr float verticalFov = 0.80f;
 
     XMVECTOR orbitDirection(float yaw, float pitch)
@@ -22,12 +23,20 @@ namespace
 // =========================================================
 // ビュー上で開始したドラッグだけをカメラ操作として受け付ける
 // =========================================================
+void PreviewCamera::setViewport(float x, float y, float width, float height)
+{
+    leftEdge = x;
+    topEdge = y;
+    viewWidth = width;
+    viewHeight = height;
+}
+
 bool PreviewCamera::mouseOverViewport()
 {
     const auto& io = ImGui::GetIO();
     return ImGui::IsMousePosValid()
-        && io.MousePos.x >= 0.0f && io.MousePos.x < io.DisplaySize.x
-        && io.MousePos.y >= 0.0f && io.MousePos.y < io.DisplaySize.y
+        && io.MousePos.x >= leftEdge && io.MousePos.x < leftEdge + viewWidth
+        && io.MousePos.y >= topEdge && io.MousePos.y < topEdge + viewHeight
         && !ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow)
         && !io.WantCaptureMouse;
 }
@@ -62,7 +71,7 @@ void PreviewCamera::handleMouse()
         if (io.MouseWheel != 0.0f)
             zoom(-io.MouseWheel * 0.15f);
 
-        if (!io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F, false))
+        if (!io.WantTextInput && ImGui::IsKeyChordPressed(ImGuiKey_F))
             reset();
     }
 
@@ -82,7 +91,7 @@ void PreviewCamera::handleMouse()
         const XMVECTOR forward = XMVectorNegate(orbitDirection(yaw, pitch));
         const XMVECTOR right = XMVector3Normalize(XMVector3Cross(XMVectorSet(0, 1, 0, 0), forward));
         const XMVECTOR up = XMVector3Cross(forward, right);
-        const float worldPerPixel = 2.0f * distance * tanf(verticalFov * 0.5f) / io.DisplaySize.y;
+        const float worldPerPixel = 2.0f * distance * tanf(verticalFov * 0.5f) / fmaxf(1, viewHeight);
         const XMVECTOR offset = (up * delta.y - right * delta.x) * worldPerPixel;
         m_panX += XMVectorGetX(offset);
         m_panY += XMVectorGetY(offset);
@@ -111,12 +120,13 @@ void PreviewCamera::reset()
 XMMATRIX PreviewCamera::projection()
 {
     return XMMatrixPerspectiveFovLH(verticalFov,
-        static_cast<float>(renderWidth()) / renderHeight(), 0.1f, 100.0f);
+        viewHeight > 0 ? viewWidth / viewHeight : static_cast<float>(renderWidth()) / renderHeight(), 0.1f, 100.0f);
 }
 
-XMMATRIX PreviewCamera::bind(const XMFLOAT3& targetOffset) const
+XMMATRIX PreviewCamera::bind(const XMFLOAT3& targetOffset, const XMFLOAT3* face) const
 {
-    const XMVECTOR target = XMVectorSet(m_panX, lookHeight + m_panY, m_panZ, 1.0f);
+    const XMVECTOR target = XMVectorSet(m_panX, (face ? 0.0f : lookHeight) + m_panY, m_panZ, 1.0f)
+        + (face ? XMLoadFloat3(face) : XMVectorZero());
     const XMVECTOR eye = target + orbitDirection(yaw, pitch) * distance;
     const XMVECTOR offset = XMVector3ClampLength(XMLoadFloat3(&targetOffset), 0.0f, distance * 0.8f);
     const XMVECTOR aimedTarget = target + offset;

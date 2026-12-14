@@ -21,7 +21,7 @@ bool hasExpressionMorphs(const ActionSequence& action, const std::vector<std::st
 // =========================================================
 // プレビューと本編で同じ表情のカーブを使う
 // =========================================================
-float sampleExpression(float time, float start, float peak, float end, float strength, bool smooth)
+float sampleExpression(float time, float start, float peak, float end, float strength, const BlendCurve& curve)
 {
     if (time < start || time > end)
         return 0.0f;
@@ -29,8 +29,9 @@ float sampleExpression(float time, float start, float peak, float end, float str
     if (time == peak)
         return strength;
 
-    const float phase = time < peak ? (time - start) / (peak - start) : (end - time) / (end - peak);
-    return strength * (smooth ? phase * phase * (3.0f - 2.0f * phase) : phase);
+    if (time < peak)
+        return strength * curve.sample((time - start) / (peak - start));
+    return strength * (1 - curve.sample((time - peak) / (end - peak)));
 }
 
 void ActionPlayback::start(float time)
