@@ -48,6 +48,21 @@ float skyNoise(float2 coordinate)
         lerp(skyHash(cell + float2(0, 1)), skyHash(cell + 1.0), w.x), w.y);
 }
 
+float3 summerDaySky(float3 direction)
+{
+    const float elevation = saturate(direction.y);
+    const float distantAir = 0.72 * exp2(-elevation * 12.0) + 0.28 * exp2(-elevation * 3.6);
+    const float clarity = SkySummerLighting.w;
+    const float3 blue = lerp(float3(0.038, 0.151, 0.40), float3(0.022, 0.112, 0.36), clarity);
+    const float3 horizon = lerp(float3(0.43, 0.61, 0.75), float3(0.28, 0.49, 0.70), clarity);
+    const float scatterAngle = dot(direction, SkySun.xyz);
+    const float sunward = saturate(scatterAngle);
+    const float rayleighPhase = 0.89 + 0.19 * scatterAngle * scatterAngle;
+    const float forwardScatter = (0.015 * pow(sunward, 4.0) + 0.077 * pow(sunward, 28.0))
+        * SkySummerLighting.z;
+    return linearToSrgb(lerp(blue * rayleighPhase, horizon, distantAir) + float3(1.0, 0.94, 0.85) * forwardScatter);
+}
+
 float3 clearSky(float3 direction)
 {
     float height = max(0.0, direction.y);
@@ -74,6 +89,9 @@ float3 clearSky(float3 direction)
     const float3 sunScatter = float3(0.10, 0.092, 0.074) * pow(saturate(dot(direction, SkySun.xyz)), 18.0)
         * SkySummerLighting.z;
     color = lerp(color, linearToSrgb(clearSummer + sunScatter), SkySummerLighting.w);
+    const float photographicDay = photographicDaylight();
+    [branch]
+    if (photographicDay > 0.0) color = lerp(color, summerDaySky(direction), photographicDay);
     const float moonFacing = saturate(dot(direction, SkyMoon.xyz));
     const float moonHalo = 0.032 * pow(moonFacing, 180.0) + 0.045 * pow(moonFacing, 1800.0);
     color += float3(0.92, 0.96, 1.0) * moonHalo * SkyMoon.w;
@@ -83,19 +101,50 @@ float3 clearSky(float3 direction)
 
 #include "SummerClouds.hlsli"
 
+float cirrusOpacity(float3 direction, float3 observer)
+{
+    // Project onto a high cloud layer. The crosswind scale stretches the ice streaks.
+    const float layerHeight = 2200.0;
+    const float travel = max(0.0, layerHeight - observer.y) / max(0.07, direction.y);
+    const float3 cloudPoint = inCloudSpace(observer + direction * travel);
+    float2 uv = cloudPoint.xz * float2(0.00115, 0.00195) + SkyCycle.z * float2(-0.0021, 0.0006);
+    const float2 warp = float2(skyNoise(uv * 0.55 + float2(7.5, 2.6)), skyNoise(uv * 0.67 + 19.3));
+    uv += (warp - 0.5) * float2(0.85, 1.48);
+    const float groups = skyNoise(uv * float2(0.38, 0.31) + float2(1.7, 5.1));
+    const float threads = 0.53 * skyNoise(uv) + 0.30 * skyNoise(uv * float2(2.2, 2.8) + 12.1)
+        + 0.17 * skyNoise(uv * 5.3 - 4.6);
+    return smoothstep(0.46, 0.76, groups) * smoothstep(0.44, 0.77, threads)
+        * smoothstep(0.08, 0.33, direction.y) * 0.35;
+}
+
 float3 coverWithClouds(float3 color, float3 direction, float3 observer, bool reflection)
 {
-    if (SkySummerLighting.y > 0.0 && direction.y > 0.0)
+    const float day = photographicDaylight();
+    if (SkySummerLighting.y > 0.0 && direction.y > 0.0 && day < 1.0)
     {
         // 積雲の奥にも薄い雲を重ね、町から見上げた空の明るさに幅を持たせる。
         const float2 uv = direction.xz / (direction.y + 0.34) * 2.4 + SkyCycle.z * float2(0.0012, -0.0008);
         const float veil = skyNoise(uv) * 0.72 + skyNoise(uv * 2.25 + 7.3) * 0.28;
         const float strength = lerp(0.58, 0.10, SkySummerLighting.w);
         color = lerp(color, float3(0.79, 0.79, 0.77),
-            smoothstep(0.24, 0.77, veil) * smoothstep(0.0, 0.14, direction.y) * strength * SkySummerLighting.y);
+            smoothstep(0.24, 0.77, veil) * smoothstep(0.0, 0.14, direction.y) * strength * SkySummerLighting.y * (1.0 - day));
+    }
+    [branch]
+    if (day > 0.0 && direction.y > 0.055)
+    {
+        const float opacity = cirrusOpacity(direction, observer) * day;
+        color = lerp(color, float3(0.91, 0.94, 0.97), opacity);
     }
     const float4 cloud = summerClouds(direction, observer, reflection);
-    color = color * (1.0 - cloud.a) + cloud.rgb;
+    const float3 composite = color * (1.0 - cloud.a) + cloud.rgb;
+    [branch]
+    if (day > 0.0 && cloud.a > 0.001)
+    {
+        const float3 cloudColor = cloud.rgb / cloud.a;
+        const float3 linearComposite = lerp(srgbToLinear(color), srgbToLinear(cloudColor), cloud.a);
+        color = lerp(composite, linearToSrgb(linearComposite), day);
+    }
+    else color = composite;
 
     // Low, thin clouds have their own height and wind, in front of the larger volumes.
     const float layerHeight = 132.0;

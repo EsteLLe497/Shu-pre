@@ -295,7 +295,7 @@ DirectX::XMFLOAT4 SkyDome::bindFrame() const
     const float sidereal = summerSiderealAngle + hoursFromReference * siderealRadiansPerHour;
     frame.sidereal = { std::cos(sidereal), std::sin(sidereal), std::sin(latitude), std::cos(latitude) };
     frame.orientation = { std::cos(m_clock.orientationYaw), std::sin(m_clock.orientationYaw),
-        m_lunarAlbedo && m_starSampler ? 1.0f : 0.0f, 0.0f };
+        m_lunarAlbedo && m_starSampler ? 1.0f : 0.0f, m_clock.photographicDaySky ? 1.0f : 0.0f };
     setMeteor(m_clock.cloudSeconds, daylight, frame);
     frame.viewport = { 1.0f / renderWidth(), 1.0f / renderHeight(), m_clock.sunsetBloom, m_clock.sunsetSpread };
     if (m_flights) m_flights->aircraftFrame(frame.aircraftRoute, frame.aircraftFlight, frame.aircraftShape);

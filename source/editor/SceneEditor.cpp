@@ -46,9 +46,9 @@ namespace
     constexpr float stationRoadWidth = 4.45f;
     constexpr float stationCrossingZ = 63.0f;
     const char* layoutPath = "asset/scene-layout.txt";
-    const char* temporaryPath = "asset/scene-layout.txt.tmp";
     constexpr size_t maxObjects = 512;
-    constexpr int layoutVersion = 15;
+    constexpr int asphaltLayoutVersion = 17;
+    constexpr int layoutVersion = asphaltLayoutVersion;
     constexpr size_t maxAmbientZones = 32;
     constexpr size_t maxPrefabs = 128;
 
@@ -185,6 +185,7 @@ namespace
     bool benchDialDragging = false;
     int benchTargetMinute = 0;
     Heroine* heroine = nullptr;
+    Transform defaultHeroineTransform{};
     MeshField* terrain = nullptr;
     std::vector<Entry> entries;
     struct EditWorld
@@ -208,6 +209,25 @@ namespace
     ImGuiTextFilter assetSearch;
     std::string status;
     int selected = -1;
+    std::vector<size_t> groupSelection;
+    bool boxSelecting = false;
+    bool boxAdditive = false;
+    ImVec2 boxStart{};
+    Vector3 groupOffset{0, 0, 0};
+    float groupTurn = 0.0f;
+    float groundOffset = 0.0f;
+    std::string activeVariant;
+    std::optional<std::string> pendingVariant;
+    char variantName[49]{};
+    bool layoutDirty = false;
+    std::vector<MeshField::Road> roads;
+    bool stationPavement = true;
+    bool roadMode = false;
+    bool drawingRoad = false;
+    std::optional<MeshField::Road> roadDraft;
+    int selectedRoad = -1, selectedRoadPoint = -1;
+    int draggedRoadPoint = -1;
+    bool roadDragRecorded = false;
     bool open = false;
     bool terrainMode = false;
     std::vector<Vegetation::Plant> plants;
@@ -233,7 +253,25 @@ namespace
     Wave::River riverDefaults;
     bool waterMode = false;
     int waterTool = 0;
+    constexpr int basinTool = 3;
+    constexpr int oceanTool = 5;
     const char* basinMessage = nullptr;
+    float basinDiagnosticRadius = 0.0f;
+    std::optional<Vector3> basinPreviewPin;
+    struct BasinOverlay
+    {
+        const MeshField* terrain = nullptr;
+        unsigned int revision = 0;
+        float level = 0.0f;
+        float radius = 0.0f;
+        bool belowWater = false;
+        Vector3 origin{};
+        Wave::BasinPreview preview;
+    };
+    BasinOverlay basinOverlay;
+    bool coastBrush = false;
+    float coastRadius = 20.0f;
+    float coastSlope = 0.18f;
     int selectedRiver = -1;
     int selectedBasin = -1;
     float waterBrushRadius = 4.0f;
@@ -247,10 +285,13 @@ namespace
     bool gridSnap = false;
     float gridStep = 1.0f;
     int brushMode = 0;
+    constexpr int smoothBrush = 5, areaBrush = 6;
     float radius = 5.0f;
     float strength = 4.0f;
     float materialOpacity = 65.0f;
     float flattenHeight = 0.0f;
+    float areaFeather = 3.0f;
+    std::optional<Vector3> firstAreaCorner;
     Vector3 focus{ 0, 1, 6 };
     float yaw = 0.0f;
     float pitch = 0.45f;
@@ -280,7 +321,8 @@ namespace
         { u8"衝撃波の最大半径", &Enemy::AttackSettings::shockwaveRadius, 0.1f, 30.0f, true },
     };
 
-    enum class UndoKind { Modify, Add, Remove, Terrain, Audio, Prefab, Water, Appearance, TerrainPaint, Ambient, Vegetation };
+    enum class UndoKind { Modify, Add, Remove, Terrain, Audio, Prefab, Water, Appearance, TerrainPaint, Ambient,
+        Vegetation, GroupTransform, Roads };
     using PlacementChanges = std::vector<std::pair<size_t, Placement>>;
     struct PrefabEdit
     {
@@ -300,6 +342,9 @@ namespace
         std::unique_ptr<MeshField::MaterialPaint> materialPaint;
         std::vector<SceneAudio::AmbientZone> ambient;
         std::vector<Vegetation::Plant> vegetation;
+        PlacementChanges group;
+        std::vector<MeshField::Road> roads;
+        bool stationPavement = true;
     };
     std::deque<EditRecord> history;
     bool audioPanel = false;
@@ -325,9 +370,33 @@ namespace
 
     void remember(EditRecord edit)
     {
+        if (edit.kind != UndoKind::Audio) layoutDirty = true;
         constexpr size_t limit = 64;
         if (history.size() == limit) history.pop_front();
         history.push_back(std::move(edit));
+    }
+
+    void updateRoads()
+    {
+        terrain->setStationRoad(stationRoad, stationPavement && layoutPath == ruralLayoutPath ? stationRoadWidth : 0.0f,
+            stationCrossingZ);
+        terrain->setRoads(roads);
+    }
+
+    void rememberRoads()
+    {
+        EditRecord edit{UndoKind::Roads};
+        edit.roads = roads;
+        edit.stationPavement = stationPavement;
+        remember(std::move(edit));
+    }
+
+    void resetRoadTool()
+    {
+        drawingRoad = false;
+        roadDraft.reset();
+        selectedRoad = selectedRoadPoint = draggedRoadPoint = -1;
+        roadDragRecorded = false;
     }
 
     void rememberWater()
@@ -875,9 +944,50 @@ namespace
         return true;
     }
 
-    bool loadLayout()
+    fs::path variantPath(const std::string& name)
     {
-        std::ifstream input(layoutPath);
+        const fs::path base(layoutPath);
+        return name.empty() ? base : base.parent_path() / "variants" / ("map-" + name + ".txt");
+    }
+
+    bool validVariantName(const std::string& name)
+    {
+        return !name.empty() && name.size() <= 48 && std::all_of(name.begin(), name.end(), [](char c)
+        {
+            return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
+        });
+    }
+
+    bool readRoads(std::istream& input, int version, std::vector<MeshField::Road>& result, bool& station)
+    {
+        std::string signature;
+        size_t count = 0;
+        int legacy = 0;
+        if (!(input >> signature >> legacy >> count) || signature != "Roads"
+            || (legacy != 0 && legacy != 1) || count > MeshField::MaxRoads) return false;
+        const auto maxSurface = version < asphaltLayoutVersion ? MeshField::Road::Surface::Gravel
+            : MeshField::Road::Surface::Asphalt;
+        result.resize(count);
+        for (auto& road : result)
+        {
+            size_t points = 0;
+            int surface = 0;
+            if (!(input >> road.width >> road.shoulder >> surface >> points)
+                || surface < 0 || surface > static_cast<int>(maxSurface)
+                || points < 2 || points > MeshField::MaxRoadPoints) return false;
+            road.surface = static_cast<MeshField::Road::Surface>(surface);
+            road.points.resize(points);
+            for (auto& point : road.points)
+                if (!(input >> point.x >> point.y >> point.z)) return false;
+            if (!road.valid()) return false;
+        }
+        station = legacy != 0;
+        return true;
+    }
+
+    bool loadLayout(const fs::path& path)
+    {
+        std::ifstream input(path);
         std::string signature;
         int version = 0, size = 0;
         size_t count = 0;
@@ -936,25 +1046,50 @@ namespace
         if (version >= 12 && !readAmbient(input, loadedAmbient)) return false;
         std::vector<Vegetation::Plant> loadedPlants;
         if (version >= 13 && !Vegetation::read(input, loadedPlants)) return false;
+        auto loadedStation = true;
+        std::vector<MeshField::Road> loadedRoads;
+        if (version >= 16 && !readRoads(input, version, loadedRoads, loadedStation)) return false;
 
+        auto previous = std::move(entries);
+        entries.clear();
+        const auto persistent = [](Kind kind) { return kind == Kind::Player || kind == Kind::Heroine; };
+        const auto disposeProps = [&](const std::vector<Entry>& list)
+        {
+            for (const auto& entry : list)
+                if (!persistent(entry.placement.kind)) entry.object->SetDestory();
+        };
         for (const auto& placement : placements)
         {
-            if (placement.kind != Kind::Player && !spawn(placement))
+            if (!persistent(placement.kind) && !spawn(placement))
             {
-                for (const auto& entry : entries) entry.object->SetDestory();
-                entries.clear();
+                disposeProps(entries);
+                entries = std::move(previous);
                 return false;
             }
         }
+        disposeProps(previous);
+        for (const auto& placement : placements)
+            if (placement.kind == Kind::Heroine) spawn(placement);
         for (const auto& placement : placements)
             if (placement.kind == Kind::Player) spawn(placement);
         std::rotate(entries.begin(), entries.end() - 1, entries.end());
+        if (heroine && heroineCount == 0)
+        {
+            Placement fallback{Kind::Heroine, defaultHeroineTransform, {}};
+            for (size_t i = 0; i < heroineMotionCount; ++i)
+                fallback.motions[i] = entries.front().placement.motions[i];
+            spawn(fallback);
+        }
         terrain->setHeights(heights);
         terrain->setMaterialPaint(std::move(loadedPaint));
         prefabs.swap(loadedPrefabs);
         water = std::move(loadedWater);
+        basinPreviewPin.reset();
         ambientZones = std::move(loadedAmbient);
         plants = std::move(loadedPlants);
+        stationPavement = loadedStation;
+        roads = std::move(loadedRoads);
+        updateRoads();
         plantRenderer.invalidate();
         selectedRiver = -1;
         selectedBasin = -1;
@@ -963,9 +1098,14 @@ namespace
         return true;
     }
 
-    bool saveLayout()
+    bool saveLayout(const fs::path& path, bool replace)
     {
-        std::ofstream output(temporaryPath, std::ios::trunc);
+        std::error_code error;
+        fs::create_directories(path.parent_path(), error);
+        if (error) return false;
+        auto temporary = path;
+        temporary += "." + std::to_string(GetCurrentProcessId()) + ".tmp";
+        std::ofstream output(temporary, std::ios::trunc);
         if (!output) return false;
         const auto hasAppearance = [](const Placement& placement)
         {
@@ -979,13 +1119,18 @@ namespace
             [](const Entry& entry) { return entry.placement.collider == Collider::mesh; });
         const bool hasStreetLamps = std::any_of(entries.begin(), entries.end(),
             [](const Entry& entry) { return entry.placement.hasStreetLamp(); });
-        const int version = hasStreetLamps ? 15 : hasMeshColliders ? 14
-            : !plants.empty() ? 13 : !ambientZones.empty() ? 12 : terrain->hasMaterialPaint() ? 11 : editsAppearance ? 10
+        const bool hasHeroine = std::any_of(entries.begin(), entries.end(),
+            [](const Entry& entry) { return entry.placement.kind == Kind::Heroine; });
+        const bool hasAsphaltRoad = std::any_of(roads.begin(), roads.end(),
+            [](const MeshField::Road& road) { return road.surface == MeshField::Road::Surface::Asphalt; });
+        const int version = hasAsphaltRoad ? asphaltLayoutVersion
+            : !roads.empty() || !stationPavement ? 16 : hasStreetLamps ? 15 : hasMeshColliders ? 14
+            : !plants.empty() ? 13 : !ambientZones.empty() ? 12 : (hasHeroine || terrain->hasMaterialPaint()) ? 11 : editsAppearance ? 10
             : water.edited() ? 9 : prefabs.empty() ? 7 : 8;
         output << "SceneLayout " << version << ' ' << entries.size() << ' ' << MeshField::GridSize << '\n';
         output << std::setprecision(std::numeric_limits<float>::max_digits10);
         for (const auto& entry : entries) writePlacement(output, entry.placement, version);
-        const auto& heights = terrain->heights();
+        const auto& heights = terrain->baseHeights();
         for (size_t i = 0; i < heights.size(); ++i)
             output << heights[i] << ((i + 1) % MeshField::GridSize ? ' ' : '\n');
         if (version >= 8)
@@ -1007,8 +1152,28 @@ namespace
                     << zone.radius << ' ' << zone.volume << '\n';
         }
         if (version >= 13) Vegetation::write(output, plants);
+        if (version >= 16)
+        {
+            output << "Roads " << stationPavement << ' ' << roads.size() << '\n';
+            for (const auto& road : roads)
+            {
+                output << road.width << ' ' << road.shoulder << ' ' << static_cast<int>(road.surface)
+                    << ' ' << road.points.size() << '\n';
+                for (const auto& point : road.points) output << point.x << ' ' << point.y << ' ' << point.z << '\n';
+            }
+        }
         output.close();
-        return output && MoveFileExA(temporaryPath, layoutPath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+        if (output && MoveFileExW(temporary.c_str(), path.c_str(),
+            MOVEFILE_WRITE_THROUGH | (replace ? MOVEFILE_REPLACE_EXISTING : 0))) return true;
+        fs::remove(temporary, error);
+        return false;
+    }
+
+    bool saveCurrentLayout()
+    {
+        if (!saveLayout(variantPath(activeVariant), true)) return false;
+        layoutDirty = false;
+        return true;
     }
 
 
@@ -1032,11 +1197,223 @@ namespace
     {
         stopMotionPreview();
         selected = index;
+        groupSelection.clear();
+        boxSelecting = false;
         motionSlot = 0;
         motionTime = 0;
         drag.axis = -1;
         numericRecorded = false;
         activeHurtbox = 0;
+    }
+
+    bool groupContains(size_t index)
+    {
+        return std::find(groupSelection.begin(), groupSelection.end(), index) != groupSelection.end();
+    }
+
+    void toggleGroupMember(int index)
+    {
+        if (index < 0 || !supportsPhysics(entries[index].placement.kind)) return;
+        auto next = groupSelection;
+        if (selected >= 0 && supportsPhysics(entries[selected].placement.kind))
+            next.push_back(static_cast<size_t>(selected));
+        const auto found = std::find(next.begin(), next.end(), static_cast<size_t>(index));
+        if (found == next.end()) next.push_back(static_cast<size_t>(index));
+        else next.erase(found);
+        select(-1);
+        groupSelection = std::move(next);
+    }
+
+    void commitGroupTransforms(const PlacementChanges& next)
+    {
+        EditRecord edit{UndoKind::GroupTransform};
+        for (const auto& item : next)
+        {
+            auto& entry = entries[item.first];
+            const auto& from = entry.placement.transform;
+            const auto& to = item.second.transform;
+            if (from.position == to.position && from.rotation == to.rotation) continue;
+            edit.group.emplace_back(item.first, entry.placement);
+            entry.placement.transform = to;
+            apply(entry);
+        }
+        if (!edit.group.empty())
+        {
+            status = std::to_string(edit.group.size()) + u8"個の配置を更新しました。";
+            remember(std::move(edit));
+        }
+    }
+
+    void reattachToGround(const std::vector<size_t>& selection)
+    {
+        PlacementChanges changes;
+        for (size_t index : selection)
+        {
+            auto next = entries[index].placement;
+            auto& position = next.transform.position;
+            float height;
+            if (!terrain->tryGetHeight(position.x, position.z, height)) continue;
+            if (next.kind == Kind::Model)
+            {
+                XMFLOAT3 corners[8];
+                bounds(entries[index]).GetCorners(corners);
+                float base = corners[0].y;
+                for (const auto& corner : corners) base = std::min(base, corner.y);
+                height += position.y - base;
+            }
+            position.y = height + groundOffset;
+            changes.emplace_back(index, std::move(next));
+        }
+        if (changes.empty()) status = u8"地形の上にある配置物を選択してください。";
+        commitGroupTransforms(changes);
+    }
+
+    void transformGroup(const Vector3& offset, float degrees)
+    {
+        if (groupSelection.empty()) return;
+        Vector3 center{0, 0, 0};
+        for (size_t index : groupSelection) center += entries[index].placement.transform.position;
+        center /= static_cast<float>(groupSelection.size());
+        const float angle = XMConvertToRadians(degrees);
+        const auto rotation = XMMatrixRotationY(angle);
+        PlacementChanges changes;
+        for (size_t index : groupSelection)
+        {
+            auto next = entries[index].placement;
+            auto& transform = next.transform;
+            if (angle != 0.0f)
+            {
+                transform.position = center + vec(XMVector3TransformNormal(vec(transform.position - center), rotation));
+                transform.rotation.y = XMScalarModAngle(transform.rotation.y + angle);
+            }
+            transform.position += offset;
+            changes.emplace_back(index, std::move(next));
+        }
+        commitGroupTransforms(changes);
+    }
+
+    void drawGroupControls()
+    {
+        ImGui::Text(u8"%zu 個を選択中", groupSelection.size());
+        ImGui::SameLine();
+        if (ImGui::Button(u8"選択を解除")) { select(-1); return; }
+        float offset[]{groupOffset.x, groupOffset.y, groupOffset.z};
+        if (ImGui::DragFloat3(u8"移動量 X・Y・Z", offset, 0.1f, -200.0f, 200.0f, "%.2f",
+            ImGuiSliderFlags_AlwaysClamp)) groupOffset = {offset[0], offset[1], offset[2]};
+        ImGui::SliderFloat(u8"グループのY回転", &groupTurn, -180.0f, 180.0f, "%.1f°");
+        if (ImGui::Button(u8"まとめて移動・回転"))
+        {
+            transformGroup(groupOffset, groupTurn);
+            groupOffset = {0, 0, 0};
+            groupTurn = 0.0f;
+        }
+        ImGui::DragFloat(u8"再接地の高さオフセット", &groundOffset, 0.05f, -10.0f, 10.0f, "%.2f",
+            ImGuiSliderFlags_AlwaysClamp);
+        if (ImGui::Button(u8"選択物をまとめて再接地")) reattachToGround(groupSelection);
+    }
+
+    bool switchLayout(const std::string& name)
+    {
+        stopMotionPreview();
+        if (!loadLayout(variantPath(name)))
+        {
+            status = u8"マップを読み込めませんでした。配置ファイルと参照モデルを確認してください。";
+            return false;
+        }
+        activeVariant = name;
+        layoutDirty = false;
+        history.clear();
+        select(-1);
+        resetRoadTool();
+        stopPlantEdit();
+        firstAreaCorner.reset();
+        prefabToPlace.clear();
+        prefabChoice.clear();
+        ambientStatus.clear();
+        selectedAmbient = -1;
+        placingAmbient = painting = false;
+        previousMaterialHit.reset();
+        SceneAudio::stopAmbientPreview();
+        focus = player->GetPosition() + Vector3{0, 1, 6};
+        if (auto* camera = Manager::GetGameObj<Camera>()) camera->orbitSettings().yaw = player->GetRotation().y;
+        status = u8"マップを切り替えました。";
+        return true;
+    }
+
+    void drawMapManagement()
+    {
+        if (ImGui::CollapsingHeader(u8"マップ管理"))
+        {
+            const auto label = activeVariant.empty() ? u8"元のマップ" : activeVariant.c_str();
+            ImGui::Text(u8"編集中  %s%s", label, layoutDirty ? u8"（未保存）" : "");
+            if (ImGui::BeginCombo(u8"マップを切り替え", label))
+            {
+                const auto choose = [](const std::string& name)
+                {
+                    if (name == activeVariant) return;
+                    if (layoutDirty) pendingVariant = name;
+                    else switchLayout(name);
+                };
+                if (ImGui::Selectable(u8"元のマップ", activeVariant.empty())) choose("");
+                std::error_code error;
+                std::vector<std::string> names;
+                const auto directory = variantPath("placeholder").parent_path();
+                for (fs::directory_iterator it(directory, error), end; !error && it != end; it.increment(error))
+                {
+                    const auto file = it->path().filename().u8string();
+                    if (file.size() <= 8 || file.compare(0, 4, "map-") != 0 || it->path().extension() != ".txt") continue;
+                    const auto name = file.substr(4, file.size() - 8);
+                    if (validVariantName(name)) names.push_back(name);
+                }
+                std::sort(names.begin(), names.end());
+                for (const auto& name : names)
+                    if (ImGui::Selectable(name.c_str(), name == activeVariant)) choose(name);
+                ImGui::EndCombo();
+                if (pendingVariant) ImGui::OpenPopup(u8"マップの切り替えを確認");
+            }
+            ImGui::InputTextWithHint(u8"複製先の名前", "seaside-v2", variantName, sizeof(variantName));
+            if (ImGui::Button(u8"現在のマップを別名で複製"))
+            {
+                const std::string name(variantName);
+                if (!validVariantName(name)) status = u8"名前は半角小文字・数字・ハイフン・アンダースコアで入力してください。";
+                else if (!saveLayout(variantPath(name), false))
+                    status = u8"複製できませんでした。同名のマップや保存先を確認してください。";
+                else
+                {
+                    activeVariant = name;
+                    layoutDirty = false;
+                    status = u8"現在の地形と配置を別名で保存し、複製先に切り替えました。";
+                }
+            }
+        }
+        if (ImGui::BeginPopupModal(u8"マップの切り替えを確認", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::TextUnformatted(u8"編集中のマップに未保存の変更があります。");
+            if (ImGui::Button(u8"保存して切り替え"))
+            {
+                if (saveCurrentLayout())
+                {
+                    switchLayout(*pendingVariant);
+                    pendingVariant.reset();
+                    ImGui::CloseCurrentPopup();
+                }
+                else ImGui::TextUnformatted(u8"保存できませんでした。");
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(u8"保存せず切り替え"))
+            {
+                switchLayout(*pendingVariant);
+                pendingVariant.reset();
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(u8"キャンセル"))
+            {
+                pendingVariant.reset();
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
     }
 
     void deleteSelected()
@@ -1213,6 +1590,20 @@ namespace
         case UndoKind::Terrain:
             terrain->setHeights(*edit.heights);
             break;
+        case UndoKind::GroupTransform:
+            for (const auto& item : edit.group)
+            {
+                auto& entry = entries[item.first];
+                entry.placement.transform = item.second.transform;
+                apply(entry);
+            }
+            break;
+        case UndoKind::Roads:
+            roads = edit.roads;
+            stationPavement = edit.stationPavement;
+            resetRoadTool();
+            updateRoads();
+            break;
         case UndoKind::TerrainPaint:
             terrain->setMaterialPaint(*edit.materialPaint);
             painting = false;
@@ -1270,6 +1661,7 @@ namespace
         }
         drag.axis = -1;
         painting = false;
+        if (edit.kind != UndoKind::Audio) layoutDirty = true;
         history.pop_back();
         status = u8"直前の編集を取り消しました。";
     }
@@ -1871,6 +2263,8 @@ namespace
             if (ImGui::Button(u8"プレハブを配置"))
             {
                 prefabToPlace = prefabChoice;
+                roadMode = false;
+                resetRoadTool();
                 terrainMode = false;
                 waterMode = false;
                 stopWaterEdit();
@@ -1902,7 +2296,7 @@ namespace
             }
             else ImGui::TextUnformatted(u8"プレハブを作成・更新するには敵を選択してください。");
             if (ImGui::Button(u8"配置を保存"))
-                status = saveLayout() ? u8"配置と敵プレハブを保存しました。" : u8"シーンの配置を保存できませんでした。";
+            status = saveCurrentLayout() ? u8"配置と敵プレハブを保存しました。" : u8"シーンの配置を保存できませんでした。";
         }
         panel.end();
         if (!prefabPanel) prefabToPlace.clear();
@@ -1962,8 +2356,32 @@ namespace
 
     void editWater()
     {
-        if (ImGui::Combo(u8"水域ツール", &waterTool, u8"池を塗る\0池を消す\0川を配置・編集\0くぼみを満たす\0水面の揺れ\0"))
+        if (ImGui::Combo(u8"水域ツール", &waterTool, u8"池を塗る\0池を消す\0川を配置・編集\0くぼみを満たす\0水面の揺れ\0海岸を作る\0"))
             stopWaterEdit();
+        if (waterTool == oceanTool)
+        {
+            int edge = static_cast<int>(water.ocean.edge);
+            if (ImGui::Combo(u8"海につながる端", &edge, u8"海を使わない\0北（+Z）\0東（+X）\0南（-Z）\0西（-X）\0"))
+            {
+                rememberWater();
+                water.ocean.edge = static_cast<Wave::OceanEdge>(edge);
+                stopWaterEdit();
+                invalidateWater();
+            }
+            if (edge == 0) return;
+            waterValue(u8"海面の高さ", water.ocean.height, 0.05f, -30.0f, 30.0f);
+            waterValue(u8"砂浜のブレンド幅", water.ocean.beachWidth, 0.1f, 0.0f, 15.0f);
+            editWaterAppearance(water.ocean.appearance);
+            ImGui::Checkbox(u8"砂浜の斜面ブラシ", &coastBrush);
+            if (coastBrush)
+            {
+                ImGui::SliderFloat(u8"半径", &coastRadius, 5.0f, 40.0f, "%.1f");
+                ImGui::SliderFloat(u8"海へ下る勾配", &coastSlope, 0.05f, 0.7f, "%.2f");
+                ImGui::TextWrapped(u8"地形の端から半径の半分以内を左ドラッグ。ブラシの中心が汀線になり、海側を低く整えます。");
+            }
+            ImGui::TextWrapped(u8"選んだ端とつながり、海面より低い地形に海水が入ります。");
+            return;
+        }
         if (waterTool == 4)
         {
             const auto basinName = [](int index) {
@@ -1993,9 +2411,12 @@ namespace
         if (waterTool != 2)
         {
             waterValue(u8"池の水位", water.pondHeight, 0.05f, -30.0f, 30.0f);
-            if (waterTool == 3)
+            if (waterTool == basinTool)
             {
-                ImGui::TextWrapped(u8"水位を底と岸の間に設定し、くぼみの底を左クリックします。Shift＋左クリックでその池を取り除けます。");
+                ImGui::SliderFloat(u8"漏れの検査半径", &basinDiagnosticRadius, 0.0f, 60.0f, "%.1f");
+                ImGui::TextWrapped(u8"0はマップ端まで検査。青は水が張れる範囲、赤は外へ抜ける経路です。左クリックで水張り、Shift＋左クリックで除去します。");
+                ImGui::TextWrapped(u8"Ctrl＋左クリックで確認地点を固定。地形ブラシに切り替えて畦を直しながら確認できます。");
+                if (basinPreviewPin && ImGui::Button(u8"確認地点の固定を解除")) basinPreviewPin.reset();
                 if (!water.basins.empty() && ImGui::Button(u8"くぼみに入れた水をすべて除去"))
                 {
                     rememberWater();
@@ -2033,6 +2454,8 @@ namespace
         waterValue(u8"川幅", river.width, 0.1f, 0.5f, 40.0f, existing, existing);
         waterValue(u8"川の水位", river.height, 0.05f, -30.0f, 30.0f, existing, existing);
         waterValue(u8"流速", river.speed, 0.05f, 0.0f, 12.0f, existing, existing);
+        waterValue(u8"川岸の自動ブレンド幅", river.bankBlendWidth, 0.1f, 0.0f, 15.0f, existing, existing);
+        ImGui::TextWrapped(u8"水際からの距離と地形の傾きに合わせて砂利と湿った土を混ぜます。0で無効です。");
         editWaterAppearance(river.appearance, existing);
         if (existing)
         {
@@ -2083,6 +2506,138 @@ namespace
         }
     }
 
+    void editRoad()
+    {
+        if (layoutPath == ruralLayoutPath)
+        {
+            bool pavement = stationPavement;
+            if (ImGui::Checkbox(u8"駅前の既存舗装を表示", &pavement))
+            {
+                rememberRoads();
+                stationPavement = pavement;
+                updateRoads();
+            }
+        }
+        ImGui::BeginDisabled(roads.size() >= MeshField::MaxRoads || drawingRoad);
+        if (ImGui::Button(u8"新しい道路を描く"))
+        {
+            resetRoadTool();
+            drawingRoad = true;
+            roadDraft.emplace();
+        }
+        ImGui::EndDisabled();
+        if (drawingRoad)
+        {
+            ImGui::TextWrapped(u8"地形を左クリックして通過点を追加します。点を2つ以上置いて確定します。");
+            ImGui::Text(u8"制御点 %zu / %zu", roadDraft->points.size(), MeshField::MaxRoadPoints);
+        }
+        else
+        {
+            const auto label = selectedRoad < 0 ? std::string(u8"道路を選ぶ") : u8"道路 " + std::to_string(selectedRoad + 1);
+            if (ImGui::BeginCombo(u8"編集する道路", label.c_str()))
+            {
+                for (size_t i = 0; i < roads.size(); ++i)
+                    if (ImGui::Selectable((u8"道路 " + std::to_string(i + 1)).c_str(), selectedRoad == static_cast<int>(i)))
+                    {
+                        selectedRoad = static_cast<int>(i);
+                        selectedRoadPoint = draggedRoadPoint = -1;
+                    }
+                ImGui::EndCombo();
+            }
+        }
+        if (!drawingRoad && selectedRoad < 0) return;
+        auto& road = drawingRoad ? *roadDraft : roads[selectedRoad];
+        const auto slider = [&](const char* label, float& value, float low, float high)
+        {
+            float next = value;
+            const bool changed = ImGui::SliderFloat(label, &next, low, high, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            if (ImGui::IsItemActivated()) numericRecorded = false;
+            if (changed && std::isfinite(next))
+            {
+                if (!drawingRoad && !numericRecorded)
+                {
+                    rememberRoads();
+                    numericRecorded = true;
+                }
+                value = next;
+                if (!drawingRoad) updateRoads();
+            }
+        };
+        slider(u8"道路の幅", road.width, 1.0f, 20.0f);
+        slider(u8"路肩のなじみ幅", road.shoulder, 0.0f, 12.0f);
+        int surface = static_cast<int>(road.surface);
+        if (ImGui::Combo(u8"道路の材質", &surface, u8"土\0砂利\0アスファルト舗装\0"))
+        {
+            if (!drawingRoad) rememberRoads();
+            road.surface = static_cast<MeshField::Road::Surface>(surface);
+            if (!drawingRoad) updateRoads();
+        }
+        if (drawingRoad)
+        {
+            ImGui::BeginDisabled(!road.valid());
+            const bool finish = ImGui::Button(u8"道路を確定");
+            ImGui::EndDisabled();
+            if (finish)
+            {
+                rememberRoads();
+                roads.push_back(std::move(road));
+                resetRoadTool();
+                selectedRoad = static_cast<int>(roads.size()) - 1;
+                updateRoads();
+                return;
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(u8"最後の点を戻す") && !road.points.empty()) road.points.pop_back();
+            ImGui::SameLine();
+            if (ImGui::Button(u8"作成をキャンセル")) resetRoadTool();
+            return;
+        }
+        ImGui::TextWrapped(u8"画面上の丸い制御点をドラッグして道路を移動できます。");
+        if (selectedRoadPoint >= 0)
+        {
+            slider(u8"制御点の高さ", road.points[selectedRoadPoint].y, -30.0f, 30.0f);
+            ImGui::BeginDisabled(road.points.size() >= MeshField::MaxRoadPoints);
+            if (ImGui::Button(u8"隣の点との間に追加"))
+            {
+                const size_t after = std::min(static_cast<size_t>(selectedRoadPoint + 1), road.points.size() - 1);
+                auto next = road;
+                const auto a = road.points[after - 1], b = road.points[after];
+                next.points.insert(next.points.begin() + after,
+                    XMFLOAT3{(a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, (a.z + b.z) * 0.5f});
+                if (next.valid())
+                {
+                    rememberRoads();
+                    road = std::move(next);
+                    selectedRoadPoint = static_cast<int>(after);
+                    updateRoads();
+                }
+                else status = u8"隣の点との間隔が短いため、制御点を追加できません。";
+            }
+            ImGui::EndDisabled();
+            ImGui::BeginDisabled(road.points.size() <= 2);
+            if (ImGui::Button(u8"制御点を削除"))
+            {
+                auto next = road;
+                next.points.erase(next.points.begin() + selectedRoadPoint);
+                if (next.valid())
+                {
+                    rememberRoads();
+                    road = std::move(next);
+                    selectedRoadPoint = -1;
+                    updateRoads();
+                }
+            }
+            ImGui::EndDisabled();
+        }
+        if (ImGui::Button(u8"この道路を削除"))
+        {
+            rememberRoads();
+            roads.erase(roads.begin() + selectedRoad);
+            resetRoadTool();
+            updateRoads();
+        }
+    }
+
     void inspector()
     {
         ImGui::SetNextWindowPos({ 14, 14 }, ImGuiCond_FirstUseEver);
@@ -2129,7 +2684,7 @@ namespace
                 }
             }
             if (ImGui::Button(u8"配置を保存"))
-                status = saveLayout() ? std::string(u8"配置を保存しました。\n") + layoutPath
+                status = saveCurrentLayout() ? std::string(u8"配置を保存しました。\n") + variantPath(activeVariant).u8string()
                     : u8"シーンの配置を保存できませんでした。";
             ImGui::SameLine();
             ImGui::BeginDisabled(history.empty());
@@ -2147,6 +2702,7 @@ namespace
                     gridStep = step;
             }
             if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
+            drawMapManagement();
             if (auto* sky = Manager::GetGameObj<SkyDome>(); sky && ImGui::CollapsingHeader(u8"空と時間"))
             {
                 auto& clock = sky->clock();
@@ -2223,6 +2779,8 @@ namespace
                 previousMaterialHit.reset();
                 if (terrainMode)
                 {
+                    roadMode = false;
+                    resetRoadTool();
                     vegetationMode = false;
                     stopPlantEdit();
                     waterMode = false;
@@ -2235,6 +2793,8 @@ namespace
                 stopWaterEdit();
                 if (waterMode)
                 {
+                    roadMode = false;
+                    resetRoadTool();
                     vegetationMode = false;
                     stopPlantEdit();
                     terrainMode = false;
@@ -2247,12 +2807,28 @@ namespace
                 stopPlantEdit();
                 if (vegetationMode)
                 {
+                    roadMode = false;
+                    resetRoadTool();
                     terrainMode = waterMode = painting = placingAmbient = false;
                     stopWaterEdit();
                     prefabToPlace.clear();
                 }
             }
-            if (vegetationMode)
+            ImGui::SameLine();
+            if (ImGui::Checkbox(u8"道路を編集", &roadMode))
+            {
+                resetRoadTool();
+                if (roadMode)
+                {
+                    terrainMode = vegetationMode = waterMode = placingAmbient = painting = false;
+                    firstAreaCorner.reset();
+                    stopPlantEdit();
+                    stopWaterEdit();
+                    prefabToPlace.clear();
+                }
+            }
+            if (roadMode) editRoad();
+            else if (vegetationMode)
             {
                 ImGui::Combo(u8"植物の種類", &plantSpecies, u8"道端の草\0シダ\0低木\0野花\0川辺の草\0");
                 ImGui::SliderFloat(u8"植生の半径", &plantRadius, 1.0f, 20.0f, "%.1f");
@@ -2265,20 +2841,29 @@ namespace
             else if (waterMode) editWater();
             else if (terrainMode)
             {
-                if (ImGui::Combo(u8"ブラシ", &brushMode, u8"盛り上げる\0掘り下げる\0平らにする\0土を塗る\0草を塗る\0"))
+                if (ImGui::Combo(u8"ブラシ", &brushMode, u8"盛り上げる\0掘り下げる\0平らにする\0土を塗る\0草を塗る\0滑らかにする\0四角く整地する\0"))
                 {
                     painting = false;
                     previousMaterialHit.reset();
+                    firstAreaCorner.reset();
                 }
-                ImGui::SliderFloat(u8"半径", &radius, 2.5f, 25.0f);
-                if (brushMode >= 3)
+                if (brushMode == areaBrush)
                 {
+                    ImGui::SliderFloat(u8"整地する高さ", &flattenHeight, -30.0f, 30.0f, "%.2f");
+                    ImGui::SliderFloat(u8"範囲外のなじみ幅", &areaFeather, 0.0f, 20.0f, "%.1f");
+                    ImGui::TextWrapped(u8"地面を2か所クリックして、対角の角を指定します。");
+                    if (firstAreaCorner && ImGui::Button(u8"範囲選択を取り消す")) firstAreaCorner.reset();
+                }
+                else if (brushMode == 3 || brushMode == 4)
+                {
+                    ImGui::SliderFloat(u8"半径", &radius, 2.5f, 25.0f);
                     ImGui::SliderFloat(u8"塗りの強さ", &materialOpacity, 0.0f, 100.0f, "%.0f%%",
                         ImGuiSliderFlags_AlwaysClamp);
                     ImGui::TextWrapped(u8"地面を左ドラッグして塗ります。ブラシの端は周囲になじみます。");
                 }
                 else
                 {
+                    ImGui::SliderFloat(u8"半径", &radius, 2.5f, 25.0f);
                     ImGui::SliderFloat(u8"強さ", &strength, 0.5f, 15.0f);
                     if (brushMode == 2) ImGui::SliderFloat(u8"高さ", &flattenHeight, -30.0f, 30.0f);
                     ImGui::TextWrapped(u8"地面を左クリックしたままドラッグして地形を編集します。");
@@ -2287,6 +2872,7 @@ namespace
             else
             {
                 ImGui::TextUnformatted(u8"オブジェクト一覧");
+                ImGui::TextWrapped(u8"Shift＋ドラッグで範囲選択、Ctrl＋クリックで個別に追加・除外できます。");
                 hierarchySearch.Draw(u8"名前を検索##hierarchySearch", 125.0f);
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(90.0f);
@@ -2314,13 +2900,18 @@ namespace
                         if (!hierarchySearch.PassFilter((name + " " + p.asset + " " + labels[kind]).c_str())) continue;
                         found = true;
                         ImGui::PushID(static_cast<int>(i));
-                        if (ImGui::Selectable(name.c_str(), selected == static_cast<int>(i))) select(static_cast<int>(i));
+                        if (ImGui::Selectable(name.c_str(), selected == static_cast<int>(i) || groupContains(i)))
+                        {
+                            if (ImGui::GetIO().KeyCtrl && supportsPhysics(p.kind)) toggleGroupMember(static_cast<int>(i));
+                            else select(static_cast<int>(i));
+                        }
                         ImGui::PopID();
                     }
                     if (!found) ImGui::TextDisabled(u8"該当するオブジェクトがありません。");
                 }
                 ImGui::EndChild();
-                if (selected >= 0)
+                if (!groupSelection.empty()) drawGroupControls();
+                else if (selected >= 0)
                 {
                     auto& entry = entries[selected];
                     auto& t = entry.placement.transform;
@@ -2396,6 +2987,12 @@ namespace
                     }
                     apply(entry);
                     if (ImGui::Button(u8"対象に注目")) focus = t.position + Vector3{ 0, 1, 0 };
+                    if (supportsPhysics(entry.placement.kind))
+                    {
+                        ImGui::DragFloat(u8"再接地の高さオフセット", &groundOffset, 0.05f, -10.0f, 10.0f, "%.2f",
+                            ImGuiSliderFlags_AlwaysClamp);
+                        if (ImGui::Button(u8"選択物を再接地")) reattachToGround({static_cast<size_t>(selected)});
+                    }
                     if (entry.placement.kind != Kind::Player && entry.placement.kind != Kind::Heroine)
                     {
                         ImGui::SameLine();
@@ -2777,11 +3374,99 @@ namespace
         return true;
     }
 
+    const Wave::BasinPreview& previewBasin(const Vector3& point, bool exact = false)
+    {
+        float ground;
+        const bool below = terrain->tryGetHeight(point.x, point.z, ground) && ground < water.pondHeight;
+        const float dx = point.x - basinOverlay.origin.x, dz = point.z - basinOverlay.origin.z;
+        const float maxOffset = exact ? 0.0f : 0.35f;
+        if (basinOverlay.terrain != terrain || basinOverlay.revision != terrain->revision()
+            || basinOverlay.level != water.pondHeight || basinOverlay.radius != basinDiagnosticRadius
+            || basinOverlay.belowWater != below || dx * dx + dz * dz > maxOffset * maxOffset)
+        {
+            basinOverlay = {terrain, terrain->revision(), water.pondHeight, basinDiagnosticRadius, below, point,
+                below ? water.previewBasin(*terrain, point.x, point.z, basinDiagnosticRadius) : Wave::BasinPreview{}};
+        }
+        return basinOverlay.preview;
+    }
+
+    void drawBasinPreview(const Vector3& point, FXMMATRIX vp, const ImVec2& size, ImDrawList& overlay)
+    {
+        const auto& preview = previewBasin(point);
+        const float y = water.pondHeight + 0.04f;
+        const auto screen = [&](const XMFLOAT2& p, ImVec2& pixel) { return project({p.x, y, p.y}, vp, size, pixel); };
+        const auto flags = overlay.Flags;
+        overlay.Flags &= ~ImDrawListFlags_AntiAliasedFill;
+        constexpr ImU32 blue = IM_COL32(57, 171, 241, 78), red = IM_COL32(245, 83, 78, 74);
+        const bool leaking = preview.state == Wave::BasinPreview::State::Open;
+        for (const auto& polygon : preview.footprint)
+        {
+            ImVec2 pixels[4];
+            bool visible = true;
+            for (size_t i = 0; i < polygon.count; ++i)
+                if (!screen(polygon.points[i], pixels[i])) { visible = false; break; }
+            if (visible) overlay.AddConvexPolyFilled(pixels, static_cast<int>(polygon.count), leaking ? red : blue);
+        }
+        overlay.Flags = flags;
+        constexpr ImU32 routeColor = IM_COL32(255, 78, 65, 255);
+        for (size_t i = 1; i < preview.escapePath.size(); ++i)
+        {
+            ImVec2 a, b;
+            if (screen(preview.escapePath[i - 1], a) && screen(preview.escapePath[i], b))
+                overlay.AddLine(a, b, routeColor, 3.0f);
+        }
+        if (leaking && !preview.escapePath.empty())
+        {
+            ImVec2 marker;
+            if (screen(preview.escapePath[preview.spillPoint], marker))
+            {
+                overlay.AddCircleFilled(marker, 7.0f, routeColor);
+                overlay.AddCircle(marker, 10.0f, IM_COL32_WHITE, 0, 1.5f);
+                overlay.AddText({marker.x + 13, marker.y - 10}, IM_COL32_WHITE, u8"漏れ経路");
+            }
+        }
+        if (basinDiagnosticRadius > 0.0f)
+            drawRangeRing({point.x, y, point.z}, basinDiagnosticRadius, IM_COL32(220, 234, 244, 145),
+                1.0f, vp, size, overlay);
+    }
+
+    void coastViewport(bool hasHit, const Vector3& hit, bool click, FXMMATRIX vp,
+        const ImVec2& size, ImDrawList& overlay)
+    {
+        if (!coastBrush || water.ocean.edge == Wave::OceanEdge::None) return;
+        if (click)
+        {
+            waterStroke = hasHit;
+            waterUndoRecorded = false;
+        }
+        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) waterStroke = false;
+        if (!hasHit) return;
+        constexpr XMFLOAT2 inward[]{{0, 0}, {0, -1}, {-1, 0}, {0, 1}, {1, 0}};
+        const auto& direction = inward[static_cast<int>(water.ocean.edge)];
+        if (waterStroke)
+        {
+            auto before = waterUndoRecorded ? nullptr : std::make_unique<MeshField::Heights>(terrain->baseHeights());
+            const float amount = click ? 0.70f : std::min(ImGui::GetIO().DeltaTime, 0.05f) * 8.0f;
+            if (terrain->sculptCoast(hit.x, hit.z, coastRadius, amount, direction, water.ocean.height, coastSlope)
+                && before)
+            {
+                remember({UndoKind::Terrain, 0, {}, std::move(before)});
+                waterUndoRecorded = true;
+            }
+        }
+        drawRangeRing(hit, coastRadius, IM_COL32(255, 217, 145, 245), 2.0f, vp, size, overlay, true);
+    }
+
     void waterViewport(bool overScene, FXMMATRIX vp, const ImVec2& size, ImDrawList& overlay)
     {
         const bool click = ImGui::IsMouseClicked(ImGuiMouseButton_Left);
         Vector3 hit{};
         bool hasHit = overScene && terrainHit(viewRay(ImGui::GetIO().MousePos, size, vp), hit);
+        if (waterTool == oceanTool)
+        {
+            coastViewport(hasHit, hit, click, vp, size, overlay);
+            return;
+        }
         if (waterTool == 4)
         {
             if (hasHit && click)
@@ -2797,12 +3482,25 @@ namespace
             }
             return;
         }
-        if (waterTool == 3)
+        if (waterTool == basinTool)
         {
+            if (hasHit && click && ImGui::GetIO().KeyCtrl)
+            {
+                basinPreviewPin = hit;
+                basinOverlay.terrain = nullptr;
+                basinMessage = u8"確認地点を固定しました。地形ブラシで畦を修正できます。";
+            }
+            if (basinPreviewPin) drawBasinPreview(*basinPreviewPin, vp, size, overlay);
+            else if (hasHit) drawBasinPreview(hit, vp, size, overlay);
             if (!hasHit) return;
-            if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+            if (click && !ImGui::GetIO().KeyCtrl)
             {
                 const bool fill = !ImGui::GetIO().KeyShift;
+                if (fill && previewBasin(hit, true).state == Wave::BasinPreview::State::Open)
+                {
+                    basinMessage = u8"水が外へ抜けています。赤い経路の地形か検査半径を確認してください。";
+                    return;
+                }
                 auto before = std::make_unique<Wave::Layout>(water);
                 if (water.editBasin(*terrain, hit.x, hit.z, fill))
                 {
@@ -2992,6 +3690,131 @@ namespace
         plantRenderer.invalidate();
     }
 
+    void drawRoadGuide(const MeshField::Road& road, bool active, FXMMATRIX vp,
+        const ImVec2& size, ImDrawList& overlay)
+    {
+        const ImU32 centerColor = active ? IM_COL32(255, 206, 101, 255) : IM_COL32(229, 215, 184, 153);
+        const ImU32 edgeColor = IM_COL32(255, 206, 101, 155);
+        const auto line = [&](const XMFLOAT3& a, const XMFLOAT3& b, ImU32 color, float thickness)
+        {
+            ImVec2 pa, pb;
+            if (project({a.x, a.y + 0.08f, a.z}, vp, size, pa) && project({b.x, b.y + 0.08f, b.z}, vp, size, pb))
+                overlay.AddLine(pa, pb, color, thickness);
+        };
+        for (size_t i = 1; i < road.points.size(); ++i)
+        {
+            const auto& a = road.points[i - 1];
+            const auto& b = road.points[i];
+            line(a, b, centerColor, 2.0f);
+            const float length = std::hypot(b.x - a.x, b.z - a.z);
+            if (!active || length < 0.001f) continue;
+            const float x = (a.z - b.z) * road.width * 0.5f / length;
+            const float z = (b.x - a.x) * road.width * 0.5f / length;
+            for (float side : {-1.0f, 1.0f})
+                line({a.x + side * x, a.y, a.z + side * z}, {b.x + side * x, b.y, b.z + side * z}, edgeColor, 1.5f);
+        }
+        for (size_t i = 0; i < road.points.size(); ++i)
+        {
+            const auto& p = road.points[i];
+            ImVec2 point;
+            if (active && project({p.x, p.y + 0.08f, p.z}, vp, size, point))
+                overlay.AddCircleFilled(point, !drawingRoad && selectedRoadPoint == static_cast<int>(i) ? 8.0f : 5.0f, centerColor);
+        }
+    }
+
+    void roadViewport(bool overScene, FXMMATRIX vp, const ImVec2& size, ImDrawList& overlay)
+    {
+        const auto& io = ImGui::GetIO();
+        const bool click = overScene && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) draggedRoadPoint = -1;
+        Vector3 hit{};
+        const bool onGround = overScene && terrainHit(viewRay(io.MousePos, size, vp), hit) && snapPlacementToGround(hit);
+        for (size_t i = 0; i < roads.size(); ++i)
+            drawRoadGuide(roads[i], selectedRoad == static_cast<int>(i), vp, size, overlay);
+        if (drawingRoad)
+        {
+            auto preview = *roadDraft;
+            if (onGround && preview.points.size() < MeshField::MaxRoadPoints)
+            {
+                const float level = std::clamp(hit.y, -30.0f, 30.0f);
+                if (preview.points.empty() || std::hypot(hit.x - preview.points.back().x, hit.z - preview.points.back().z) >= 0.5f)
+                {
+                    preview.points.push_back({hit.x, level, hit.z});
+                    if (click) roadDraft->points = preview.points;
+                }
+            }
+            drawRoadGuide(preview, true, vp, size, overlay);
+            return;
+        }
+        if (click)
+        {
+            float best = 11.0f;
+            for (size_t r = 0; r < roads.size(); ++r)
+                for (size_t p = 0; p < roads[r].points.size(); ++p)
+                {
+                    const auto& point = roads[r].points[p];
+                    ImVec2 pos;
+                    if (!project({point.x, point.y + 0.08f, point.z}, vp, size, pos)) continue;
+                    const float distance = std::hypot(pos.x - io.MousePos.x, pos.y - io.MousePos.y);
+                    if (distance >= best) continue;
+                    best = distance;
+                    selectedRoad = static_cast<int>(r);
+                    draggedRoadPoint = selectedRoadPoint = static_cast<int>(p);
+                    roadDragRecorded = false;
+                }
+        }
+        if (draggedRoadPoint < 0 || !onGround || !ImGui::IsMouseDragging(ImGuiMouseButton_Left, 3.0f)) return;
+        auto next = roads[selectedRoad];
+        auto& point = next.points[draggedRoadPoint];
+        if (point.x == hit.x && point.z == hit.z) return;
+        point.x = hit.x;
+        point.z = hit.z;
+        if (!next.valid()) return;
+        if (!roadDragRecorded)
+        {
+            rememberRoads();
+            roadDragRecorded = true;
+        }
+        roads[selectedRoad] = std::move(next);
+        updateRoads();
+    }
+
+    void areaViewport(const Vector3& hit, FXMMATRIX vp, const ImVec2& size, ImDrawList& overlay)
+    {
+        const bool click = ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+        if (!firstAreaCorner)
+        {
+            drawRangeRing(hit, 0.55f, IM_COL32(255, 206, 101, 255), 2.0f, vp, size, overlay, true);
+            if (click) firstAreaCorner = hit;
+            return;
+        }
+        const auto a = *firstAreaCorner;
+        const XMFLOAT2 corners[]{{a.x,a.z}, {hit.x,a.z}, {hit.x,hit.z}, {a.x,hit.z}};
+        for (int i = 0; i < 4; ++i)
+        {
+            const auto& p = corners[i];
+            const auto& q = corners[(i + 1) % 4];
+            for (int step = 0; step < 16; ++step)
+            {
+                const auto projectOnTerrain = [&](float t, ImVec2& out)
+                {
+                    Vector3 point{p.x + (q.x - p.x) * t, 0, p.y + (q.y - p.y) * t};
+                    if (!terrain->tryGetHeight(point.x, point.z, point.y)) return false;
+                    point.y += 0.08f;
+                    return project(point, vp, size, out);
+                };
+                ImVec2 from, to;
+                if (projectOnTerrain(step / 16.0f, from) && projectOnTerrain((step + 1) / 16.0f, to))
+                    overlay.AddLine(from, to, IM_COL32(255, 206, 101, 255), 2.0f);
+            }
+        }
+        if (!click || std::abs(hit.x - a.x) < 0.5f || std::abs(hit.z - a.z) < 0.5f) return;
+        auto previous = std::make_unique<MeshField::Heights>(terrain->baseHeights());
+        if (terrain->flattenArea({a.x, a.z}, {hit.x, hit.z}, flattenHeight, areaFeather))
+            remember({UndoKind::Terrain, 0, {}, std::move(previous)});
+        firstAreaCorner.reset();
+    }
+
     void viewport()
     {
         auto& io = ImGui::GetIO();
@@ -3043,6 +3866,13 @@ namespace
             return;
         }
 
+        if (roadMode)
+        {
+            drag.axis = -1;
+            roadViewport(overScene, vp, size, *overlay);
+            return;
+        }
+
         if (vegetationMode)
         {
             drag.axis = -1;
@@ -3084,6 +3914,7 @@ namespace
         if (terrainMode)
         {
             drag.axis = -1;
+            if (basinPreviewPin) drawBasinPreview(*basinPreviewPin, vp, size, *overlay);
             if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
             {
                 painting = overScene;
@@ -3097,7 +3928,12 @@ namespace
                 previousMaterialHit.reset();
                 return;
             }
-            if (painting && brushMode >= 3)
+            if (brushMode == areaBrush)
+            {
+                areaViewport(hit, vp, size, *overlay);
+                return;
+            }
+            if (painting && (brushMode == 3 || brushMode == 4))
             {
                 auto before = brushRecorded ? nullptr
                     : std::make_unique<MeshField::MaterialPaint>(terrain->materialPaint());
@@ -3116,11 +3952,12 @@ namespace
             }
             else if (painting)
             {
-                auto before = brushRecorded ? nullptr : std::make_unique<MeshField::Heights>(terrain->heights());
+                auto before = brushRecorded ? nullptr : std::make_unique<MeshField::Heights>(terrain->baseHeights());
                 const float amount = strength * std::min(0.05f, io.DeltaTime);
-                terrain->sculpt(hit.x, hit.z, radius, brushMode == 1 ? -amount : amount,
+                if (brushMode == smoothBrush) terrain->smoothTerrain(hit.x, hit.z, radius, amount);
+                else terrain->sculpt(hit.x, hit.z, radius, brushMode == 1 ? -amount : amount,
                     brushMode == 2 ? &flattenHeight : nullptr);
-                if (before && *before != terrain->heights())
+                if (before && *before != terrain->baseHeights())
                 {
                     remember({ UndoKind::Terrain, 0, {}, std::move(before) });
                     brushRecorded = true;
@@ -3146,6 +3983,50 @@ namespace
 
         const bool click = overScene && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
         if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) drag.axis = -1;
+        if (click && io.KeyShift)
+        {
+            boxSelecting = true;
+            boxAdditive = io.KeyCtrl;
+            boxStart = io.MousePos;
+            drag.axis = -1;
+        }
+        if (boxSelecting)
+        {
+            const ImVec2 end{std::clamp(io.MousePos.x, 0.0f, size.x), std::clamp(io.MousePos.y, 0.0f, size.y)};
+            const ImVec2 lo{std::min(boxStart.x,end.x), std::min(boxStart.y,end.y)};
+            const ImVec2 hi{std::max(boxStart.x,end.x), std::max(boxStart.y,end.y)};
+            overlay->AddRectFilled(lo, hi, IM_COL32(87, 192, 255, 44));
+            overlay->AddRect(lo, hi, IM_COL32(87, 192, 255, 255));
+            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
+            {
+                boxSelecting = false;
+                if (hi.x - lo.x > 3.0f && hi.y - lo.y > 3.0f)
+                {
+                    auto next = boxAdditive ? groupSelection : std::vector<size_t>{};
+                    if (boxAdditive && selected >= 0 && supportsPhysics(entries[selected].placement.kind))
+                        next.push_back(static_cast<size_t>(selected));
+                    for (size_t i = 0; i < entries.size(); ++i)
+                    {
+                        const auto& entry = entries[i];
+                        if (!supportsPhysics(entry.placement.kind)) continue;
+                        auto center = entry.placement.transform.position;
+                        center.y += 0.35f;
+                        ImVec2 pixel;
+                        if (project(center, vp, size, pixel) && pixel.x >= lo.x && pixel.x <= hi.x
+                            && pixel.y >= lo.y && pixel.y <= hi.y && std::find(next.begin(), next.end(), i) == next.end())
+                            next.push_back(i);
+                    }
+                    select(-1);
+                    groupSelection = std::move(next);
+                }
+            }
+            return;
+        }
+        if (click && io.KeyCtrl)
+        {
+            toggleGroupMember(pickObject(viewRay(io.MousePos, size, vp)));
+            return;
+        }
         if (selected >= 0 && drag.axis >= 0)
         {
             auto& entry = entries[selected];
@@ -3179,7 +4060,7 @@ namespace
             auto point = entries[i].placement.transform.position;
             point.y += 0.35f;
             if (!project(point, vp, size, pixel)) continue;
-            const bool active = selected == static_cast<int>(i);
+            const bool active = selected == static_cast<int>(i) || groupContains(i);
             overlay->AddCircleFilled(pixel, active ? 6.0f : 4.0f,
                 active ? IM_COL32(255, 211, 88, 255) : IM_COL32(232, 239, 250, 210));
         }
@@ -3317,19 +4198,19 @@ namespace
 void SceneEditor::useRuralMap()
 {
     layoutPath = ruralLayoutPath;
-    temporaryPath = "asset/maps/rural-town/scene-layout.txt.tmp";
 }
 
 void SceneEditor::init(Player& scenePlayer, MeshField& sceneTerrain)
 {
     player = &scenePlayer;
     heroine = Manager::GetGameObj<Heroine>();
+    if (heroine) defaultHeroineTransform = {heroine->GetPosition(), heroine->GetRotation(), heroine->GetScale()};
     terrain = &sceneTerrain;
-    const bool exists = GetFileAttributesA(layoutPath) != INVALID_FILE_ATTRIBUTES;
-    const bool loaded = loadLayout();
+    const auto path = variantPath(activeVariant);
+    const bool exists = GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
+    const bool loaded = loadLayout(path);
     if (loaded && layoutPath == ruralLayoutPath)
     {
-        terrain->setStationRoad(stationRoad, stationRoadWidth, stationCrossingZ);
         wildlife.load();
         wildlifeEnabled = true;
         if (auto* sky = Manager::GetGameObj<SkyDome>()) sky->enableRuralFlights();
@@ -3360,6 +4241,17 @@ void SceneEditor::shutdown()
     benchRestOpen = false;
     stopMotionPreview();
     history.clear();
+    layoutDirty = false;
+    activeVariant.clear();
+    pendingVariant.reset();
+    variantName[0] = '\0';
+    roads.clear();
+    stationPavement = true;
+    roadMode = false;
+    resetRoadTool();
+    firstAreaCorner.reset();
+    groupOffset = {0, 0, 0};
+    groupTurn = groundOffset = 0.0f;
     prefabs.clear();
     prefabPanel = false;
     prefabChoice.clear();
@@ -3410,6 +4302,12 @@ void SceneEditor::shutdown()
     selectedRiver = -1;
     selectedBasin = -1;
     waterBrushRadius = 4.0f;
+    basinDiagnosticRadius = 0.0f;
+    basinPreviewPin.reset();
+    basinOverlay = {};
+    coastBrush = false;
+    coastRadius = 20.0f;
+    coastSlope = 0.18f;
     stopWaterEdit();
     showHurtboxes = false;
     rotateGizmo = false;
@@ -3516,6 +4414,9 @@ void SceneEditor::close()
     stopMotionPreview();
     stopWaterEdit();
     stopPlantEdit();
+    firstAreaCorner.reset();
+    boxSelecting = false;
+    draggedRoadPoint = -1;
     prefabToPlace.clear();
     playModeRequested = false;
     drag.axis = -1;
@@ -3567,10 +4468,9 @@ void SceneEditor::processPlayMode()
     auto* playSky = Manager::GetGameObj<SkyDome>();
     playSky->clock() = skyClock;
     if (wildlifeEnabled) playSky->enableRuralFlights();
-    terrain->setHeights(editWorld->terrain->heights());
+    terrain->setHeights(editWorld->terrain->baseHeights());
     terrain->setMaterialPaint(editWorld->terrain->materialPaint());
-    if (editWorld->terrain->hasStationRoad())
-        terrain->setStationRoad(stationRoad, stationRoadWidth, stationCrossingZ);
+    updateRoads();
     for (const auto& entry : editWorld->entries)
     {
         if (spawn(entry.placement)) continue;
@@ -3795,6 +4695,11 @@ void SceneEditor::drawWater(const Vector3& eye, FXMMATRIX viewProjection, float 
     waterRenderer.draw(water, *terrain, eye, viewProjection, dt);
 }
 
+void SceneEditor::prepareWater()
+{
+    if (terrain) waterRenderer.prepare(water, *terrain);
+}
+
 bool SceneEditor::cameraMatrices(Vector3& eye, XMMATRIX& view, XMMATRIX& projection)
 {
     if (!open) return false;
@@ -3814,6 +4719,8 @@ void SceneEditor::draw()
         && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup))
     {
         if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false)) undo();
+        else if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false))
+            status = saveCurrentLayout() ? u8"編集中のマップを保存しました。" : u8"マップを保存できませんでした。";
         else if (ImGui::IsKeyPressed(ImGuiKey_Delete, false)) deleteSelected();
         else if (!io.KeyCtrl && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_R, false))
         {

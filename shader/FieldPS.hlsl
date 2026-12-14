@@ -9,6 +9,9 @@ Texture2D		g_Texture : register(t0);
 Texture2D SoilTexture : register(t1);
 Texture2D GrassTexture : register(t2);
 Texture2D<float2> TerrainPaint : register(t3);
+Texture2D<float2> ShorePaint : register(t6);
+Texture2D ShoreGravel : register(t7);
+Texture2D<float4> AuthoredRoadMask : register(t8);
 SamplerState	g_SamplerState : register(s0);
 SamplerState PaintSampler : register(s1);
 
@@ -62,6 +65,56 @@ void main(in PS_IN In, out float4 outDiffuse : SV_Target)
 	{
 		outDiffuse = In.Diffuse;
 	}
+
+    [branch]
+    if (fmod(Material.Emission.w, 2.0) > 0.0)
+    {
+        float2 shore = ShorePaint.SampleLevel(PaintSampler, In.TexCoord, 0);
+        [branch]
+        if (max(shore.x, shore.y) > 0.0)
+        {
+            float2 world = In.WorldPosition.xz;
+            float2 uv = world * 0.68;
+            float3 gravel = ShoreGravel.Sample(g_SamplerState, uv).rgb;
+            float3 soil = SoilTexture.Sample(g_SamplerState, uv * 0.84).rgb;
+            float incline = 1.0 - saturate(normalize(In.Normal.xyz).y);
+            float breakup = terrainVariation(world * 0.9) - 0.5;
+            float riverWet = smoothstep(0.52, 0.97, shore.x + breakup * 0.09);
+            float rock = smoothstep(0.11, 0.45, incline + breakup * 0.10);
+            float3 bank = lerp(gravel * float3(1.10, 1.05, 0.94), soil * 0.60, riverWet * (1.0 - rock));
+            outDiffuse.rgb = lerp(outDiffuse.rgb, bank, saturate(shore.x * 1.18));
+
+            float damp = smoothstep(0.66, 1.0, shore.y + breakup * 0.08);
+            float grain = dot(lerp(gravel, soil, 0.60), float3(0.30, 0.55, 0.15));
+            float3 sand = float3(0.76, 0.66, 0.47) * (0.76 + grain * 0.58 + breakup * 0.13);
+            sand *= lerp(1.0.xxx, float3(0.64, 0.66, 0.67), damp);
+            outDiffuse.rgb = lerp(outDiffuse.rgb, lerp(sand, gravel * 0.90, rock), saturate(shore.y * 1.2));
+        }
+    }
+
+    [branch]
+    if (Material.Emission.w >= 2.0)
+    {
+        float3 mask = AuthoredRoadMask.SampleLevel(PaintSampler, In.TexCoord, 0).rgb;
+        float blend = max(mask.x, mask.y);
+        float2 world = In.WorldPosition.xz;
+        float2 uv = world * 0.65;
+        float3 soil = SoilTexture.Sample(g_SamplerState, uv).rgb * float3(1.0, 0.89, 0.75);
+        float3 gravel = ShoreGravel.Sample(g_SamplerState, uv).rgb * float3(0.92, 0.87, 0.79);
+        outDiffuse.rgb = lerp(outDiffuse.rgb, lerp(soil, gravel, mask.y / max(mask.x + mask.y, 0.0001)), blend);
+
+        float2 aggregateUV = world * 1.3;
+        float2 gradX = ddx(aggregateUV), gradY = ddy(aggregateUV);
+        [branch]
+        if (mask.z > 0.0)
+        {
+            float3 aggregate = ShoreGravel.SampleGrad(g_SamplerState, aggregateUV, gradX, gradY).rgb;
+            float grain = dot(aggregate, float3(0.2126, 0.7152, 0.0722));
+            float wear = smoothstep(0.39, 0.65, terrainVariation(world * 0.68)
+                * 0.68 + terrainVariation(world * 2.3) * 0.32);
+            outDiffuse.rgb = lerp(outDiffuse.rgb, asphaltAlbedo(grain, wear), mask.z);
+        }
+    }
 
     const float night = planetariumLightWeight(In.WorldPosition.xyz);
     // 地面の木漏れ日は太陽光にだけ掛け、既存の夜間照明と地形ペイントを活かす。担当:ozawa souma        日付:2026/11/29

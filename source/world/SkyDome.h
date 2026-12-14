@@ -18,6 +18,7 @@ public:
         bool runInEditor = false;
         bool labSunDirection = true;
         bool showConstellations = false;
+        bool photographicDaySky = true;
         float orientationYaw = 0.0f; // Optional scene orientation; the rural map keeps zero.
         float summerSun = 1.0f;
         float townAtmosphere = 1.0f;

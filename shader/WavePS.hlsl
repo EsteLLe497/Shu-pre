@@ -168,11 +168,20 @@ float3 reflectedScene(float3 surface, float3 normal, float3 ray, float3 sky, flo
 
 bool inWaterVolume(float2 position)
 {
-    uint basin;
-    float bed = terrainAt(position, basin);
-    float2 uv = (position - WaterChannel.xy) * WaterChannel.zw;
-    float river = all(uv >= 0.0) && all(uv <= 1.0) ? PondMask.SampleLevel(PondSampler, uv, 0) : 0.0;
-    float coverage = WaterVolume.y != 0.0 ? pondCoverage(position, basin) : river;
+    float bed, coverage;
+    [branch]
+    if (Material.Specular.w > 0.0)
+    {
+        bed = oceanBed(position, Material.Specular.w, coverage);
+    }
+    else
+    {
+        uint basin;
+        bed = terrainAt(position, basin);
+        float2 uv = (position - WaterChannel.xy) * WaterChannel.zw;
+        float river = all(uv >= 0.0) && all(uv <= 1.0) ? PondMask.SampleLevel(PondSampler, uv, 0) : 0.0;
+        coverage = WaterVolume.y != 0.0 ? pondCoverage(position, basin) : river;
+    }
     return bed < WaterVolume.x && coverage > 0.02;
 }
 
@@ -246,8 +255,13 @@ float4 main(PS_IN input) : SV_Target
     float elapsed = Material.Emission.x;
     float2 world = input.WorldPosition.xz;
     float2 worldDx = ddx(world), worldDy = ddy(world);
-    uint basin;
-    float bed = terrainAt(world, basin);
+    uint basin = 0;
+    bool ocean = Material.Specular.w > 0.0;
+    float oceanCoverage = 0.0;
+    float bed;
+    [branch]
+    if (ocean) bed = oceanBed(world, Material.Specular.w, oceanCoverage);
+    else bed = terrainAt(world, basin);
     float2 appearance = Material.TextureEnable ? PondAppearances[basin].xy : Material.Specular.yz;
     float depth = Material.Specular.x - bed;
     float coastWidth = fwidth(depth);
@@ -255,18 +269,24 @@ float4 main(PS_IN input) : SV_Target
     float coast = saturate(depth / max(0.0001, coastWidth));
     float shoreline = exp2(-max(depth, 0.0) * 9.0)
         * smoothstep(0.010, 0.085, coastWidth);
-    float coverage = Material.TextureEnable ? pondCoverage(world, basin)
-        : riverCoverage(input.TexCoord, Material.Emission.z, Material.Emission.w);
+    float coverage = ocean ? oceanCoverage : (Material.TextureEnable ? pondCoverage(world, basin)
+        : riverCoverage(input.TexCoord, Material.Emission.z, Material.Emission.w));
     clip(coverage - (Material.AlphaBlend ? 0.002 : 0.45));
     float2 ripple;
     float foamNoise;
     float bankFoam = 0.0;
 
-    if (Material.TextureEnable)
+    if (Material.TextureEnable || ocean)
     {
         float3 detail = waterDetail(world, elapsed, worldDx, worldDy);
         ripple = detail.xy;
         foamNoise = detail.z;
+        if (ocean)
+        {
+            float wash = sin(depth * 8.0 + elapsed * 1.9 + foamNoise * 2.1);
+            bankFoam = smoothstep(0.32, 0.86, wash) * exp2(-depth * 2.8);
+            shoreline = max(shoreline, bankFoam * 0.9);
+        }
     }
     else
     {
@@ -338,6 +358,8 @@ float4 main(PS_IN input) : SV_Target
     float sunlight = Light.Enable ? (appearance.x * 0.76 * pow(glintAngle, 136.0) + 0.16 * pow(glintAngle, 38.0)) : 0.0;
 
     float3 subsurface = lerp(float3(0.10, 0.37, 0.38), float3(0.013, 0.14, 0.23), 1.0 - exp2(-path * 0.85));
+    if (ocean)
+        subsurface = lerp(float3(0.07, 0.44, 0.48), float3(0.008, 0.10, 0.25), 1.0 - exp2(-path * 0.52));
     subsurface = waterMaterialColor(subsurface);
     subsurface *= waterSkyTint();
     float foam = max(max(0.80 * shoreline, 0.86 * contact), 0.32 * bankFoam)

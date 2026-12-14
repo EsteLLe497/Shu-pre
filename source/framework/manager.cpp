@@ -346,6 +346,7 @@ void Manager::Draw()
 	}
     else ToonPanel::beginFrame();
     if (title) title->drawEditor();
+    if (camera && sky && !title) SceneEditor::prepareWater();
 
 	if (camera)
 	{

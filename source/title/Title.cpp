@@ -34,6 +34,7 @@ namespace
     {
         auto& clock = sky.clock();
         clock.labSunDirection = false;
+        clock.photographicDaySky = false;
         auto& light = clock.lighting;
         light.shadows = light.groveRays = false;
         light.ambientOcclusion = true;
