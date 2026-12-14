@@ -9,6 +9,7 @@
 #include "editor/preview/PreviewPerformance.h"
 #include "editor/preview/timeline/TimelineData.h"
 #include "graphics/animation/animationModel.h"
+#include "graphics/animation/UpperBodyBlend.h"
 #include "imgui/imgui.h"
 #include <cfloat>
 #include <fstream>
@@ -16,6 +17,36 @@
 
 namespace
 {
+    bool drawMaskSelection(const PoseOverlay& overlay, Dialogue::Mask& current)
+    {
+        if (!overlay.bones || overlay.selected < 0 || overlay.selected >= static_cast<int>(overlay.after.size()))
+            return false;
+
+        using Mask = Dialogue::Mask;
+        const auto& joint = overlay.after[overlay.selected];
+        const auto accepts = [&](Mask mask) { return UpperBodyBlend::includes(joint.name.c_str(), mask); };
+        if (!accepts(Mask::torsoAndArms))
+        {
+            ImGui::TextDisabled(u8"上半身マスクの対象外です");
+            return false;
+        }
+
+        const Mask mask = accepts(Mask::leftArm) ? Mask::leftArm :
+            accepts(Mask::rightArm) ? Mask::rightArm : Mask::torso;
+        const char* label = mask == Mask::leftArm ? u8"左腕" : mask == Mask::rightArm ? u8"右腕" : u8"胴体";
+        if (current == mask)
+        {
+            ImGui::TextDisabled(u8"適用範囲は%sのみです", label);
+            return false;
+        }
+        ImGui::Text(u8"選択部位  %s", label);
+        ImGui::SameLine();
+        const bool apply = ImGui::Button(u8"この部位に限定");
+        ImGui::SetItemTooltip(u8"上半身モーションの適用範囲を変更します。緑色が対象です");
+        if (apply) current = mask;
+        return apply;
+    }
+
     constexpr const char* clips[] = { u8"はじめる", u8"つづきから", u8"おわる" };
     constexpr ImU32 colors[] = { IM_COL32(82, 83, 90, 255), IM_COL32(213, 89, 89, 255),
         IM_COL32(99, 173, 242, 255), IM_COL32(95, 188, 154, 255), IM_COL32(222, 173, 85, 255),
@@ -348,8 +379,16 @@ void PreviewPerformance::drawLip()
     float time = std::min(audio.previewSeconds(), track.duration);
     if (external)
     {
+        overlay.controls();
+        if (drawMaskSelection(overlay, line.layers.mask))
+        {
+            selectedLayer = static_cast<int>(Dialogue::Layer::upper);
+            keysDirty = true;
+        }
+        const float previousTime = time;
         if (Dialogue::drawLayers(line.layers, selectedLayer, motions, time, track.duration))
             keysDirty = true;
+        if (time != previousTime) audio.previewAt(lipItem, time);
         if (!line.layers.motion.empty() && (failedLayer == line.layers.motion || maskMissing))
             ImGui::TextWrapped(u8"このモデルで指定部位を動かせません。モーションとマスクを確認してください。");
     }
@@ -486,6 +525,7 @@ void PreviewPerformance::bind(AnimationModel& model, const std::string& path)
     modelPath = path;
     motions = HeroineAnimationAssets::listMotions(path);
     failedLayer.clear();
+    overlay.reset();
     hair.bind(model);
     expression.bind(model.morphNames());
     look.reset();
@@ -699,6 +739,19 @@ void PreviewPerformance::apply(AnimationModel& model)
         rotate(bones[3], look.eyeYaw() * layers.gaze, look.eyePitch() * layers.gaze);
     }
     hair.apply(model);
+    if (overlay.bones || overlay.ghost) model.captureJoints(overlay.after);
+}
+
+void PreviewPerformance::drawOverlay(DirectX::FXMMATRIX transform, PreviewWorkspace::Rect viewport, bool interactive)
+{
+    highlighted.clear();
+    if (lipActive && external() && overlay.bones)
+    {
+        for (const auto& joint : overlay.after)
+            highlighted.push_back(UpperBodyBlend::includes(joint.name.c_str(), line.layers.mask));
+    }
+    overlay.draw(transform, {viewport.x, viewport.y, viewport.w, viewport.h},
+        interactive && !draggingAsset(), highlighted);
 }
 
 void PreviewPerformance::locateFace(AnimationModel& model, FXMMATRIX world)
@@ -816,10 +869,9 @@ void PreviewPerformance::copyKeys()
 {
     const auto keys = Dialogue::encodeKeys(line);
     ImGui::SetClipboardText(keys.c_str());
-    baseline.keys = keys;
-    keysDirty = false;
+    // Copying to the clipboard does not save the draft.
     history.finish();
-    status = u8"会話エディタで「演出を貼り付け」→「保存」してください。";
+    status = keysDirty ? u8"コピーしました。Ctrl+Sで下書きを保存できます。" : u8"会話エディタで「演出を貼り付け」→「保存」してください。";
 }
 
 void PreviewPerformance::saveVoice()

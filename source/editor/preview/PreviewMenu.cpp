@@ -87,6 +87,12 @@ namespace PreviewMenu
             controls.showProfiler = !controls.showProfiler;
         if (ImGui::BeginMainMenuBar())
         {
+            if (ImGui::MenuItem(u8"リグ・転送"))
+            {
+                controls.openRig = true;
+                voice.pauseVoice();
+                timeline.playing = false;
+            }
             if (ImGui::BeginMenu(u8"ファイル"))
             {
                 if (ImGui::MenuItem(u8"復旧用コピーを作成"))

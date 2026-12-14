@@ -1,15 +1,14 @@
 ﻿#pragma once
-#include "ai/events/PerformanceLayers.h"
+#include "ai/events/LayerCurve.h"
 #include "imgui/imgui.h"
 #include <cmath>
 
 namespace Dialogue
 {
     inline bool drawLayers(PerformanceLayers& layers, int& selected, const std::vector<std::string>& motions,
-        float seconds, float duration)
+        float& seconds, float duration)
     {
         if (!ImGui::TreeNode(u8"アニメーションレイヤー")) return false;
-        const int ms = std::clamp(static_cast<int>(std::lround(seconds * 1000)), 0, 180000);
         const int end = static_cast<int>(std::lround(duration * 1000));
         const char* labels[] = { u8"上半身", u8"仕草", u8"視線", u8"表情", u8"口形" };
         bool changed = false;
@@ -44,6 +43,7 @@ namespace Dialogue
 
         auto& track = layers.tracks[selected];
         ImGui::PushID(selected);
+        const bool enabled = layers.active(static_cast<Layer>(selected));
         ImGui::SeparatorText(labels[selected]);
         ImGui::PushItemWidth(-110);
         if (selected == static_cast<int>(Layer::upper))
@@ -75,23 +75,25 @@ namespace Dialogue
         }
         ImGui::PopItemWidth();
 
-        std::array<float, 96> graph{};
-        for (int i = 0; i < 96; ++i)
-            graph[i] = track.weight(static_cast<int>(end * (i / 95.0f)), end);
-        ImGui::PlotLines("##curve", graph.data(), 96, 0, nullptr, 0, 1, {-1, 44});
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip(u8"ウェイト × キー × フェード（ミュート・ソロ適用前）");
+        changed |= drawLayerCurve(track, enabled, seconds, end);
+        const int ms = static_cast<int>(std::lround(seconds * 1000));
         auto& keys = track.keys;
         const auto pos = std::lower_bound(keys.begin(), keys.end(), ms,
             [](const WeightKey& k, int time) { return k.ms < time; });
         ImGui::BeginDisabled(keys.size() >= 8 || (pos != keys.end() && pos->ms == ms) || seconds > 180);
         if (ImGui::SmallButton(u8"現在位置にキー追加"))
         {
-            keys.insert(pos, WeightKey{ms, 100});
-            changed = true;
+            changed |= track.insertKey(ms, static_cast<int>(std::lround(track.keyPercent(ms))));
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::TextDisabled("%.3fs   %d/8", seconds, static_cast<int>(keys.size()));
+        if (!enabled)
+        {
+            if (track.mute) ImGui::TextDisabled(u8"ミュート中");
+            else if (selected == 0 && layers.motion.empty()) ImGui::TextDisabled(u8"モーション未選択");
+            else ImGui::TextDisabled(u8"他のレイヤーがソロ中");
+        }
         int remove = -1;
         for (int i = 0; i < static_cast<int>(keys.size()); ++i)
         {
@@ -99,7 +101,12 @@ namespace Dialogue
             auto& key = keys[i];
             const int low = i ? keys[i-1].ms + 1 : 0;
             const int high = i + 1 < static_cast<int>(keys.size()) ? keys[i+1].ms - 1 : 180000;
-            ImGui::SetNextItemWidth(90);
+            ImGui::BeginDisabled(key.ms > end);
+            if (ImGui::SmallButton(">")) seconds = key.ms * 0.001f;
+            ImGui::SetItemTooltip(u8"このキーに移動");
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(84);
             ImGui::BeginDisabled(low == high);
             changed |= ImGui::DragInt("##ms", &key.ms, 2, low, high, "%d ms", clamp);
             ImGui::EndDisabled();

@@ -30,6 +30,7 @@
     <ClInclude Include="source\ai\events\EventPanel.h" />
     <ClInclude Include="source\ai\events\PerformanceTimeline.h" />
     <ClInclude Include="source\ai\events\LayerPanel.h" />
+    <ClInclude Include="source\ai\events\LayerCurve.h" />
     <ClInclude Include="source\ai\events\TimelineEdit.h" />
     <ClInclude Include="source\ai\events\PerformanceEvaluator.h" />
     <ClInclude Include="source\ai\events\LayerMixer.h" />
@@ -82,6 +83,7 @@
     <ClInclude Include="source\graphics\animation\BonePoseRotation.h" />
     <ClInclude Include="source\graphics\animation\MorphOverlay.h" />
     <ClInclude Include="source\graphics\animation\UpperBodyBlend.h" />
+    <ClInclude Include="source\graphics\animation\JointPose.h" />
     <ClInclude Include="source\graphics\animation\PoseMetrics.h" />
     <ClCompile Include="source\editor\DebugPanel.cpp" />
     <ClInclude Include="source\heroine\HeroineMovement.h" />
@@ -150,6 +152,11 @@
     <ClCompile Include="source\editor\preview\PreviewGrid.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\editor\preview\PreviewRecovery.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\editor\preview\PreviewProfiler.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\animation\rig\HumanoidRig.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\animation\rig\RigProfile.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="source\editor\preview\RigEditor.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\editor\preview\PoseOverlay.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\editor\preview\PoseGhost.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\framework\RuntimeProfiler.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\editor\preview\PreviewWorkspace.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\editor\preview\PreviewPerformance.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
@@ -254,6 +261,11 @@
     <ClInclude Include="source\editor\preview\PreviewGrid.h" />
     <ClInclude Include="source\editor\preview\PreviewRecovery.h" />
     <ClInclude Include="source\editor\preview\PreviewProfiler.h" />
+    <ClInclude Include="source\animation\rig\HumanoidRig.h" />
+    <ClInclude Include="source\animation\rig\RigProfile.h" />
+    <ClInclude Include="source\editor\preview\RigEditor.h" />
+    <ClInclude Include="source\editor\preview\PoseOverlay.h" />
+    <ClInclude Include="source\editor\preview\PoseGhost.h" />
     <ClInclude Include="source\framework\RuntimeProfiler.h" />
     <ClInclude Include="source\editor\preview\PreviewBackup.h" />
     <ClInclude Include="source\editor\preview\PreviewWorkspace.h" />

@@ -17,6 +17,35 @@ namespace
         }
     }
 
+    void testLayerEditing()
+    {
+        using namespace Dialogue;
+        PerformanceLayers layers;
+        auto& track = layers.tracks[static_cast<int>(Layer::face)];
+        track.percent = 60;
+        track.fadeIn = 1000;
+        track.curve = BlendCurve::Mode::Linear;
+        check(track.insertKey(1000, 80));
+        check(track.insertKey(0, 20));
+        check(!track.insertKey(1000, 50));
+        check(!track.insertKey(180001, 30));
+        const float before = layers.sample(500, 2000).face;
+        check(std::abs(before - 0.15f) < 0.00001f);
+        check(track.insertKey(500, static_cast<int>(std::lround(track.keyPercent(500)))));
+        check(track.keys[1].percent == 50);
+        check(std::abs(layers.sample(500, 2000).face - before) < 0.00001f);
+        check(track.moveKey(1, -5, 120));
+        check(track.keys[1].ms == 1 && track.keys[1].percent == 100);
+        check(track.moveKey(1, 2500, -10));
+        check(track.keys[1].ms == 999 && track.keys[1].percent == 0);
+        check(!track.moveKey(1, 999, 0) && !track.moveKey(3, 200, 25));
+        for (int i = 1; i <= 5; ++i) check(track.insertKey(1000 + i, 75));
+        check(!track.insertKey(2000, 80) && track.valid());
+        track.mute = true;
+        check(!layers.active(Layer::face) && layers.sample(500, 2000).face == 0);
+        check(track.keyPercent(500) > 0);
+    }
+
     bool sameRotation(const aiQuaternion& a, const aiQuaternion& b)
     {
         const float dot = a.w*b.w + a.x*b.x + a.y*b.y + a.z*b.z;
@@ -27,6 +56,7 @@ namespace
 int main()
 {
     using namespace Dialogue;
+    testLayerEditing();
     using UpperBodyBlend::includes;
     check(!includes("J_Bip_C_Hips", Mask::torsoAndArms));
     check(!includes("J_Bip_C_Neck", Mask::torsoAndArms));
