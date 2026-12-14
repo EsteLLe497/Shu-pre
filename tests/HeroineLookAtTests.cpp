@@ -39,6 +39,26 @@ namespace
 
 int main()
 {
+    HeroineLookAt directed;
+    directed.dialogueGaze = Dialogue::Gaze::left;
+    settle(directed, -20);
+    check(directed.headYaw() > 0 && directed.eyeYaw() > 0, "scripted left overrides player");
+    directed.dialogueGaze = Dialogue::Gaze::right;
+    settle(directed, 20);
+    check(directed.headYaw() < 0 && directed.eyeYaw() < 0, "scripted right");
+    directed.dialogueGaze = Dialogue::Gaze::up;
+    settle(directed, 0);
+    check(directed.headPitch() > 0, "scripted up");
+    directed.dialogueGaze = Dialogue::Gaze::down;
+    settle(directed, 0);
+    check(directed.headPitch() < 0, "scripted down");
+    directed.dialogueGaze = Dialogue::Gaze::front;
+    settle(directed, 25);
+    check(close(directed.headYaw(), 0), "front ignores player");
+    directed.dialogueGaze = Dialogue::Gaze::player;
+    settle(directed, 25);
+    check(directed.headYaw() > 0, "release resumes player tracking");
+
     HeroineLookAt gaze;
     check(gaze.settings.valid(), "default settings valid");
     settle(gaze, 4, 1);

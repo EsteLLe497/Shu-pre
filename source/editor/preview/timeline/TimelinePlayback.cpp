@@ -1,9 +1,9 @@
 // =========================================================
-// ファイルの情報[PreviewTimeline.cpp]
+// ファイルの情報[TimelinePlayback.cpp]
 //
 // 制作者:Masatora Tanaka        日付：2026/11/11
 // =========================================================
-#include "editor/preview/PreviewTimeline.h"
+#include "editor/preview/timeline/TimelineData.h"
 #include "graphics/animation/ActionSequence.h"
 #include <algorithm>
 #include <cmath>
@@ -41,6 +41,8 @@ void PreviewTimeline::seek(float seconds)
 
 bool PreviewTimeline::trackEnabled(int track) const
 {
+    if (muted[track])
+        return false;
     if (soloTrack >= 0)
         return track == soloTrack;
 
@@ -55,7 +57,7 @@ float PreviewTimeline::faceWeight() const
     if (!trackEnabled(1))
         return 0.0f;
 
-    return sampleExpression(time, faceStart, facePeak, faceEnd, faceStrength, smoothFaceBlend);
+    return sampleExpression(time, faceStart, facePeak, faceEnd, faceStrength, faceCurve);
 }
 
 float PreviewTimeline::effectAge() const

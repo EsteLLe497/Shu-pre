@@ -84,10 +84,10 @@ namespace
     }
 }
 
-void TitleAudio::init()
+void TitleAudio::init(bool background)
 {
     shutdown();
-    for (size_t i = 0; i < voices.size(); ++i)
+    for (size_t i = 0; i < externalItem; ++i)
     {
         auto& voice = voices[i];
         std::ifstream file(voiceFiles[i], std::ios::binary);
@@ -98,6 +98,7 @@ void TitleAudio::init()
         voice.mouth.analyze(wave.data, wave.rate);
     }
     loadLipSync();
+    if (!background) return;
     startLoop(train, L"asset/Audio/BGM/trainInside.mp3");
     startLoop(bgm, L"asset/Audio/BGM/Title.mp3");
 }
@@ -143,9 +144,10 @@ void TitleAudio::select(int item, Camera& camera, Heroine& heroine, const TitleA
 {
     closePreview();
     const bool fromMenu = source == VoiceSource::menu;
-    if (item < 0 || item >= static_cast<int>(voices.size())
+    if (item < 0 || item >= externalItem
         || (item == current && menuVoice == fromMenu && speaking())) return;
-    playVoice(item, 0, camera, heroine, settings);
+    positionVoice(voices[item].sound, camera, heroine, settings);
+    playVoice(item, 0);
     menuVoice = fromMenu && current >= 0;
 }
 
@@ -161,12 +163,11 @@ void TitleAudio::stopVoice()
     menuVoice = false;
 }
 
-void TitleAudio::playVoice(int item, float seconds, Camera& camera, Heroine& heroine, const TitleAudioSettings& settings)
+void TitleAudio::playVoice(int item, float seconds)
 {
     stopVoice();
     auto& voice = voices[item];
     if (voice.mouth.duration <= 0) return;
-    positionVoice(voice.sound, camera, heroine, settings);
     if (voice.sound.PlayFrom(seconds))
     {
         current = item;
@@ -176,11 +177,17 @@ void TitleAudio::playVoice(int item, float seconds, Camera& camera, Heroine& her
 
 void TitleAudio::update(Camera& camera, Heroine& heroine, float seconds, const TitleAudioSettings& settings)
 {
+    if (speaking()) positionVoice(voices[current].sound, camera, heroine, settings);
+    updateMouth(seconds, settings);
+    heroine.setSpeechMouth(mouthPoseWeights);
+}
+
+void TitleAudio::updateMouth(float seconds, const TitleAudioSettings& settings)
+{
     TitleMouthPose target{};
     if (speaking())
     {
         auto& voice = voices[current];
-        positionVoice(voice.sound, camera, heroine, settings);
         target = voice.mouth.sample(sampleOffset + voice.sound.PlaybackSeconds(), settings.lipSyncStrength);
     }
     else
@@ -196,7 +203,16 @@ void TitleAudio::update(Camera& camera, Heroine& heroine, float seconds, const T
     const float blend = previewItem >= 0 && !speaking() ? 1.0f
         : 1.0f - expf(-55.0f * std::clamp(seconds, 0.0f, 0.1f));
     for (size_t i = 0; i < target.size(); ++i) mouthPoseWeights[i] += (target[i] - mouthPoseWeights[i]) * blend;
-    heroine.setSpeechMouth(mouthPoseWeights);
+}
+
+bool TitleAudio::setExternalVoice(unsigned int rate, const std::vector<unsigned char>& pcm, TitleLipSync track)
+{
+    auto& voice = voices[externalItem];
+    if (!voice.sound.LoadPcm(pcmFormat(rate, 1), pcm)) return false;
+    voice.mouth = std::move(track);
+    previewAt(externalItem, 0);
+    mouthPoseWeights = {};
+    return true;
 }
 
 void TitleAudio::previewAt(int item, float seconds)
@@ -214,12 +230,13 @@ void TitleAudio::previewPose(int shape)
     heldShape = shape;
 }
 
-void TitleAudio::playPreview(Camera& camera, Heroine& heroine, const TitleAudioSettings& settings)
+void TitleAudio::playPreview(const TitleAudioSettings& settings)
 {
     if (previewItem < 0) return;
     heldShape = TitleLipSync::automatic;
     const float end = voices[previewItem].mouth.duration;
-    playVoice(previewItem, previewCursor < end ? previewCursor : 0.0f, camera, heroine, settings);
+    voices[previewItem].sound.SetVolume(settings.voiceVolume);
+    playVoice(previewItem, previewCursor < end ? previewCursor : 0.0f);
 }
 
 void TitleAudio::closePreview()
@@ -276,7 +293,7 @@ bool TitleAudio::saveLipSync() const
     const std::string temporary = std::string(lipSyncPath) + ".tmp";
     std::ofstream output(temporary);
     output << "titleLipSync 1\n";
-    for (size_t item = 0; item < voices.size(); ++item)
+    for (size_t item = 0; item < externalItem; ++item)
     {
         const auto& frames = voices[item].mouth.overrides;
         for (size_t first = 0; first < frames.size();)

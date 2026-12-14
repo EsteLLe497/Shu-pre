@@ -1,5 +1,6 @@
 #include "framework/main.h"
 #include "framework/manager.h"
+#include "framework/RuntimeProfiler.h"
 #include "graphics/renderer.h"
 #include "gameplay/Camera.h"
 #include "world/SkyDome.h"
@@ -127,7 +128,10 @@ void Manager::Init(bool previewMode, bool graphicsLab)
 	Input::Init();
 	ToonPanel::init(GetWindow(), previewWorkspace);
     if (!previewWorkspace)
+    {
         LoadingScreen::init();
+        RuntimeProfiler::init();
+    }
 	Audio::InitMaster();
 
     if (graphicsLab)
@@ -159,6 +163,7 @@ void Manager::Uninit()
     planetarium::uninit();
     RuralShadow::reset();
     RuralPost::reset();
+    RuntimeProfiler::shutdown();
     LoadingScreen::shutdown();
 	Renderer::Uninit();
 	Input::Uninit();
@@ -202,6 +207,7 @@ void Manager::activateNextScene()
 
 void Manager::Update(float frameSeconds)
 {
+    if (!previewWorkspace) RuntimeProfiler::beginUpdate(frameSeconds);
 	// •`‰æ•‰‰×‚É‚æ‚éÄ¶‚Ì’x‚ê‚ğ–h‚¬A’·‚¢’†’f‚©‚ç‚Ì•œ‹A‚Å‚Í‹}‚É”ò‚Î‚³‚È‚¢B
 	m_animationDeltaSeconds = fminf(frameSeconds, 0.1f);
 	// ŠeXV‚ÅƒtƒŒ[ƒ€ŠÔ‚ÌãŒÀ‚ğ‹¤’Ê‚É‚·‚éB ’S“–:ozawa souma  “ú•t:2026/12/01
@@ -314,6 +320,8 @@ void Manager::Draw()
         return;
     }
 
+    using Pass = RuntimeProfiler::Pass;
+    RuntimeProfiler::beginDraw();
     auto* title = currentScene<Title>();
     constexpr float titleClearColor[] = { 0.64f, 0.79f, 0.88f, 1.0f };
     Renderer::Begin(title ? titleClearColor : nullptr);
@@ -360,6 +368,7 @@ void Manager::Draw()
         // UI‚Íƒh[ƒ€‚ÌF‚âÕ•Á‚Ì‰e‹¿‚ğó‚¯‚È‚¢B
         if (layer == 1 && camera)
         {
+            RuntimeProfiler::beginPass(Pass::shadow);
             Scenery::begin(camera->GetViewMatrix(), camera->projectionMatrix(),
                 ToonPanel::isPauseMenuOpen() ? 0.0f : m_animationDeltaSeconds);
             // ‹ó‚Ì‘¾—z‚Æ“¯‚¶•ûŒü‚©‚çA’Êí•`‰æ‚Ì‘O‚É‰e‚ğ•`‚­B’S“–:ozawa souma        “ú•t:2026/11/29
@@ -372,33 +381,44 @@ void Manager::Draw()
         }
         if (layer == 2)
         {
+            RuntimeProfiler::beginPass(Pass::vegetation);
             if (camera)
             {
-                SceneEditor::drawVegetation(camera->renderPosition());
+                if (!RuntimeProfiler::omitPass(Pass::vegetation))
+                    SceneEditor::drawVegetation(camera->renderPosition());
+                RuntimeProfiler::beginPass(Pass::wildlife);
                 SceneEditor::drawWildlife(camera->renderPosition(),
                     ToonPanel::isPauseMenuOpen() ? 0.0f : m_animationDeltaSeconds);
             }
+            RuntimeProfiler::beginPass(Pass::batch);
             Scenery::flush();
         }
         if (layer == 4)
         {
             if (camera && sky && !title)
             {
+                RuntimeProfiler::beginPass(Pass::sky);
                 sky->Draw();
+                RuntimeProfiler::beginPass(Pass::birds);
                 sky->drawBirds(camera->GetViewMatrix(), camera->projectionMatrix());
             }
+            RuntimeProfiler::beginPass(Pass::transparent);
             drawAlphaObjects(alphaObjects, camera);
-            if (camera) SceneEditor::drawWater(camera->renderPosition(),
+            RuntimeProfiler::beginPass(Pass::water);
+            if (camera && !RuntimeProfiler::omitPass(Pass::water)) SceneEditor::drawWater(camera->renderPosition(),
                 camera->GetViewMatrix() * camera->projectionMatrix(),
                 ToonPanel::isPauseMenuOpen() ? 0.0f : m_animationDeltaSeconds);
         }
         if (layer == 4)
         {
+            RuntimeProfiler::beginPass(Pass::atmosphere);
             SceneEditor::unbindStreetLights();
             if (!editing && camera)
                 planetarium::draw(camera->GetViewMatrix(), camera->projectionMatrix());
             if (title) title->drawAtmosphere();
+            RuntimeProfiler::beginPass(Pass::post);
             RuralPost::compose();
+            RuntimeProfiler::beginPass(Pass::ui);
             if (editing) continue;
         }
         for (auto* object : m_GameObjects)
@@ -409,12 +429,18 @@ void Manager::Draw()
                 if (object->opacity() > 0.0f) alphaObjects.push_back(object);
             }
             else
+            {
+                if (layer != 4) RuntimeProfiler::beginObject(object);
                 object->Draw();
+            }
         }
 	}
     RuralShadow::unbind();
     if (editing) SceneEditor::draw();
     else SceneEditor::drawPlayMode();
+    RuntimeProfiler::overlay();
     ToonPanel::draw();
-	Renderer::End();
+    RuntimeProfiler::endDraw();
+    Renderer::End();
+    RuntimeProfiler::endPresent();
 }

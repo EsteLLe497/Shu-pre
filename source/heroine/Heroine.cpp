@@ -1,6 +1,8 @@
 ﻿#include "framework/main.h"
 #include "graphics/renderer.h"
 #include "heroine/Heroine.h"
+#include "ai/events/LayerMixer.h"
+#include "framework/RuntimeProfiler.h"
 #include "heroine/HeroineAnimationAssets.h"
 #include "graphics/animation/ActionFile.h"
 #include "world/MeshField.h"
@@ -104,6 +106,8 @@ bool Heroine::setModel(const std::string& path)
     m_AnimationModel = candidate.release();
     m_actions = std::move(actions);
     m_modelPath = path;
+    m_failedLayer.clear();
+    setLayers(m_layers);
     m_ready = true;
     if (previous) releaseModel(previous);
     m_expression.bind(m_AnimationModel->morphNames());
@@ -178,29 +182,31 @@ bool Heroine::sit(bool loop)
     return true;
 }
 
+void Heroine::setLayers(const Dialogue::LayerPose& layers)
+{
+    m_layers = layers;
+    if (m_layers.motion.empty() || !m_AnimationModel) return;
+    m_layers.motion = HeroineAnimationAssets::canonicalMotionName(m_layers.motion);
+    if (m_AnimationModel->hasAnimation(m_layers.motion.c_str())) return;
+    if (m_layers.motion == m_failedLayer ||
+        !HeroineAnimationAssets::loadMotion(*m_AnimationModel, m_layers.motion, m_modelPath))
+    {
+        m_failedLayer = m_layers.motion;
+        m_layers.upper = 0;
+    }
+}
+
 void Heroine::samplePose(float time, float dt, bool loop)
 {
     if (!m_ready) return;
     m_poseDeltaSeconds = dt;
-    if (std::any_of(m_speechMouth.begin(), m_speechMouth.end(), [](float weight) { return weight > 0.001f; }))
-    {
-        auto weights = m_expression.weights();
-        for (size_t i = 0; i < m_speechMouth.size(); ++i)
-        {
-            const auto& name = hasVowelMorph(i) ? m_vowelMorphs[i] : m_vowelMorphs[0];
-            if (name.empty() || m_speechMouth[i] <= 0.001f) continue;
-            const auto match = std::find_if(weights.begin(), weights.end(), [&](const auto& entry) { return entry.first == name; });
-            if (match == weights.end()) weights.insert(weights.begin(), { name, m_speechMouth[i] });
-            else match->second = std::min(1.0f, match->second + m_speechMouth[i]);
-        }
-        m_AnimationModel->setExpressionMorphs(weights, m_expression.blendWeight());
-    }
-    else m_AnimationModel->setExpressionMorphs(m_expression.weights(), m_expression.blendWeight());
+    Dialogue::mixFace(m_layerMorphs, m_layers, m_expression.weights(), m_vowelMorphs, m_speechMouth);
+    m_AnimationModel->setExpressionMorphs(m_layerMorphs, m_expression.blendWeight() * m_layers.face);
     m_actionEyeClosure = 0;
     if (m_action.faceEnabled)
     {
         const float weight = sampleExpression(time, m_action.faceStart, m_action.facePeak,
-            m_action.faceEnd, m_action.faceStrength, m_action.smoothFaceBlend);
+            m_action.faceEnd, m_action.faceStrength, m_action.faceCurve);
         // Keep animation blinks absolute, after the conversation expression blend.
         auto base = m_action.baseMorph, target = m_action.targetMorph;
         auto extra = m_action.extraMorphs;
@@ -211,7 +217,7 @@ void Heroine::samplePose(float time, float dt, bool loop)
             for (auto& morph : extra)
                 if (morph.name == m_closeEyeMorph)
                 {
-                    m_actionEyeClosure += sampleExpression(time, morph.start, morph.peak, morph.end, morph.weight, morph.smooth);
+                    m_actionEyeClosure += sampleExpression(time, morph.start, morph.peak, morph.end, morph.weight, morph.curve);
                     morph.name.clear();
                 }
         }
@@ -229,6 +235,7 @@ void Heroine::samplePose(float time, float dt, bool loop)
 void Heroine::Update()
 {
     if (!m_ready) return;
+    m_AnimationModel->setPoseMetrics(RuntimeProfiler::beginHeroine());
     if (const auto* terrain = Manager::GetGameObj<MeshField>())
     {
         float height;
@@ -253,6 +260,8 @@ void Heroine::Update()
             !m_singleAction && nextMotion >= clipDuration ? clipDuration : 0);
     samplePose(m_time, dt, !m_singleAction);
     if (m_singleAction && !m_sitting && next >= duration) playAction(HeroineActionKind::idle);
+    m_AnimationModel->setPoseMetrics(nullptr);
+    RuntimeProfiler::endHeroine();
 }
 
 void Heroine::Draw()
@@ -451,6 +460,7 @@ bool Heroine::setLookTarget(const Vector3& target)
 void Heroine::updateLookAt(AnimationModel& model)
 {
     m_skirt.apply(model,m_skirtBlend);
+    model.applyUpperBody(m_layers);
     model.setOverlayMorph(m_closeEyeMorph, m_actionEyeClosure);
     if (m_lookBones[1].empty() || SceneEditor::isOpen() || m_poseDeltaSeconds <= 0)
     {
@@ -503,8 +513,7 @@ void Heroine::updateLookAt(AnimationModel& model)
     m_lookAt.update(atan2f(x, z), atan2f(y, hypotf(x, z)), distance, available, m_poseDeltaSeconds, proximity);
     if (eyelidsReady()) model.setOverlayMorph(m_closeEyeMorph, std::max(m_actionEyeClosure, m_lookAt.eyeClosure()));
 
-    const auto pose = m_gesture.compose(m_lookAt.headYaw(), m_lookAt.headPitch(),
-        XMConvertToRadians(m_lookAt.settings.headYawDegrees), XMConvertToRadians(m_lookAt.settings.headPitchDegrees));
+    const auto pose = Dialogue::headPose(m_layers, m_lookAt, m_gesture);
     const float neck = m_lookBones[0].empty() ? 0 : m_lookAt.settings.neckWeight;
     if (neck > 0) model.rotateBoneModelSpace(m_lookBones[0].c_str(),
         lookRotation(up, right, pose.yaw * neck, pose.pitch * neck, pose.roll * neck));
@@ -516,7 +525,7 @@ void Heroine::updateLookAt(AnimationModel& model)
     forward = aiVector3D(-head.a3, -head.b3, -head.c3).Normalize();
     up = aiVector3D(head.a2, head.b2, head.c2).Normalize();
     right = (up ^ forward).Normalize(); up = (forward ^ right).Normalize();
-    const auto eyeRotation = lookRotation(up, right, m_lookAt.eyeYaw(), m_lookAt.eyePitch());
+    const auto eyeRotation = lookRotation(up, right, m_lookAt.eyeYaw() * m_layers.gaze, m_lookAt.eyePitch() * m_layers.gaze);
     if (eyesReady())
     {
         model.rotateBoneModelSpace(m_lookBones[2].c_str(), eyeRotation);

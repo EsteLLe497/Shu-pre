@@ -5,6 +5,7 @@
 // =========================================================
 #pragma once
 
+#include "graphics/animation/BlendCurve.h"
 #include <cstddef>
 #include <string>
 
@@ -18,12 +19,12 @@ struct MorphTarget
     float start = 0.65f;
     float peak = 0.72f;
     float end = 0.84f;
-    bool smooth = true;
+    BlendCurve curve{BlendCurve::Mode::Smooth};
 
     bool operator==(const MorphTarget& other) const
     {
         return name == other.name && weight == other.weight && start == other.start
-            && peak == other.peak && end == other.end && smooth == other.smooth;
+            && peak == other.peak && end == other.end && curve == other.curve;
     }
 };
 

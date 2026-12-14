@@ -1,4 +1,6 @@
 #include "ai/events/ConversationEvent.h"
+#include "editor/EditHistory.h"
+#include "ai/events/TimelineEdit.h"
 #include <winrt/base.h>
 #include <cstdlib>
 #include <filesystem>
@@ -21,6 +23,62 @@ int main()
     check(error.empty() && events.size() == 2, "sample events load and validate");
     check(events[0].id == "reunion", "events ordered by priority");
     const auto reunion = events[0], invitation = events[1];
+    TimelineEdit editor;
+    Node track;
+    track.keys = { {100, Track::emotion, 1}, {300, Track::gaze, 2},
+        {460, Track::gesture, 1}, {1300, Track::emotion, 3} };
+    const auto initial = encodeKeys(track);
+    editor.selected = { {100,Track::emotion}, {300,Track::gaze}, {460,Track::gesture} };
+    check(editor.constrain(-120, 1800) == -100 && editor.constrain(1450,1800) == 1340, "move clamps as a group");
+    check(!editor.move(track,1200,1800) && encodeKeys(track)==initial, "collision cancels whole move");
+    check(!editor.move(track,1500,1800) && encodeKeys(track)==initial, "out of range cannot commit");
+    editor.snap = 3;
+    check(editor.snapped(41,track,1,true)==42 && editor.snapped(1000,track,1,true)==1000, "24 fps uses absolute frame time");
+    editor.snap = 5;
+    check(editor.snapped(33,track,1,true)==33 && editor.snapped(999,track,1,true)==1000, "60 fps avoids cumulative rounding");
+    editor.snap = 6;
+    check(editor.snapped(1305,track,1,true)==1300 && editor.snapped(102,track,1,true)==102, "snap excludes moving set");
+    check(editor.snapped(1305,track,2,true)==1305, "key snap tolerance is in pixels");
+    editor.snap = 2;
+    check(editor.snapped(357,track,1,true)==400, "100ms snap");
+    EditHistory<Node> moves;
+    Node old = track;
+    check(editor.move(track,300,1800) && track.keys[0].ms==400 && track.keys[1].ms==600
+        && track.keys[2].ms==760 && track.keys[3].ms==1300, "group offsets preserved");
+    moves.record(old,false);
+    check(moves.step(track,false) && encodeKeys(track)==initial && !moves.canUndo(), "single undo for group move");
+    check(moves.step(track,true) && editor.erase(track) && track.keys.size()==1 && track.keys[0].ms==1300, "group delete after redo");
+    editor.magnify(4,0.75f);
+    check(editor.left==0.5625f && editor.left+0.75f/editor.zoom==0.75f, "zoom keeps cursor anchored");
+    editor.pan(2);
+    check(editor.left==0.75f, "pan clamps to end");
+    editor.magnify(0.01f,0.5f);
+    check(editor.zoom==1 && editor.left==0, "zoom out fits full clip");
+    EditHistory<Event> history;
+    auto edit = reunion;
+    history.record(edit, true);
+    setKey(edit.nodes.front(), {100, Track::gaze, 1});
+    history.record(edit, true);
+    setKey(edit.nodes.front(), {200, Track::gesture, 2});
+    history.finish();
+    check(history.step(edit, false) && edit.nodes.front().keys.empty() && !history.canUndo()
+        && !history.changed(), "drag is one undo step");
+    check(history.step(edit, true) && edit.nodes.front().keys.size() == 2 && history.changed(), "redo restores keys");
+    history.markSaved();
+    check(history.step(edit, false) && history.changed(), "undo past saved revision");
+    check(history.step(edit, true) && !history.changed(), "return to saved revision");
+    history.step(edit, false);
+    history.record(edit, false);
+    edit.title = "other";
+    check(!history.canRedo() && history.changed(), "new branch discards redo");
+    history.reset(true);
+    check(!history.canUndo() && !history.canRedo() && history.changed(), "new document boundary");
+    EditHistory<int> bounded;
+    for (int i = 0; i < 100; ++i) bounded.record(i, false);
+    int cursor = 100;
+    for (int i = 0; i < 64; ++i) bounded.step(cursor, false);
+    check(cursor == 36 && !bounded.canUndo(), "history retains last 64 edits");
+
     Progress p; EventPlayer player;
     check(!player.blocked(invitation, p, 100).empty(), "prerequisite completion blocks event");
     check(player.start(reunion, p, 100), "first talk starts");
@@ -86,9 +144,63 @@ int main()
     check(loadProgress(save, loaded, error) && loaded.events[reunion.id].completed == 1 && loaded.flags == p.flags, "restart restores completions and flags");
     EventPlayer restored;
     check(!restored.blocked(once, loaded, 1200).empty(), "restart preserves once-only exclusion");
-    check(saveEvent(folder.string(), reunion, error), "event editor data saved");
+    auto voiced = reunion;
+    voiced.nodes[0].voice = u8"再会 01.wav";
+    voiced.revisit.voice = "again.wav";
+    auto& line = voiced.nodes[0];
+    check(setKey(line, {1250, Track::gesture, 2}) && setKey(line, {450, Track::gaze, 2})
+        && setKey(line, {450, Track::emotion, 1}), "independent sorted tracks");
+    check(sample(line,449).emotion == line.emotion && sample(line,449).gaze == Gaze::player, "initial values");
+    check(sample(line,450).emotion == HeroineEmotion::happy && sample(line,450).gaze == Gaze::left, "simultaneous keys");
+    check(sample(line,1250).gestureMs == 1250 && sample(line,1260).gesture == HeroineGestureKind::tilt
+        && sample(line,1249).gestureMs == -1, "one-shot timestamp and backwards seek");
+    check(setKey(line, {450, Track::gaze, 3}) && line.keys.size() == 3 && sample(line,1500).gaze == Gaze::right, "replace same track only");
+    check(!setKey(line, {-1,Track::gesture,2}) && !setKey(line,{0,Track::emotion,5}) && !setKey(line,{180001,Track::gaze,0}), "invalid keys");
+    check(setKey(voiced.revisit, {0,Track::gesture,1}), "revisit key at start");
+    Node copy;
+    copy.text = "keep";
+    const auto legacy = encodeKeys(line);
+    check(legacy.find("GM31K1_") == 0, "unmodified nodes retain K1");
+    line.layers.motion = "Running Jump";
+    line.layers.mask = Mask::leftArm;
+    line.layers.additive = true;
+    auto& upper = line.layers.tracks[0];
+    upper.percent = 80;
+    upper.fadeIn = 200;
+    upper.fadeOut = 200;
+    upper.keys = {{0, 0}, {1000, 100}};
+    auto& faceLayer = line.layers.tracks[static_cast<int>(Layer::face)];
+    faceLayer.solo = true;
+    check(line.layers.sample(500, 1300).upper == 0, "solo isolates face");
+    faceLayer.mute = true;
+    check(line.layers.sample(500, 1300).face == 0, "mute overrides solo");
+    faceLayer.solo = false;
+    const auto half = line.layers.sample(500, 1300);
+    check(half.upper > 0.399f && half.upper < 0.401f && half.face == 0, "curve times weight");
+    check(line.layers.sample(1300, 1300).upper == 0 && line.layers.sample(0, 1300).upper == 0, "fade ends");
+    check(line.layers.sample(500, 1300).upper == half.upper, "seeking is stateless");
+    check(decodeKeys(encodeKeys(line),copy) && decodeKeys(legacy,copy) && !copy.layers.customized(), "K1 clears stale layers");
+    check(!decodeKeys("GM31K2_0_0_1_47",copy) && encodeKeys(copy)==legacy, "invalid layer paste is atomic");
+    bad = voiced;
+    bad.nodes[0].layers.motion = "../Idle";
+    check(!validate(bad,error), "motion names cannot escape library");
+    bad = voiced;
+    bad.nodes[0].layers.tracks[0].keys.push_back({1000, 50});
+    check(!validate(bad,error), "duplicate layer key rejected");
+    check(decodeKeys(encodeKeys(line),copy) && encodeKeys(copy)==encodeKeys(line) && copy.text=="keep", "preview exchange preserves dialogue");
+    check(!decodeKeys("GM31K1_0_0_1_1_2_1_1_3",copy) && !decodeKeys("GM31K1_0_0_3",copy)
+        && !decodeKeys("bad",copy) && encodeKeys(copy)==encodeKeys(line), "invalid paste is atomic");
+    bad = voiced; bad.nodes[0].keys.push_back(line.keys[0]);
+    check(!validate(bad,error), "unordered duplicate blocked");
+    bad = voiced; bad.nodes[0].voice = "../other.wav";
+    check(!validate(bad, error), "voice cannot escape library");
+    bad = voiced; bad.nodes[0].voice = "C:\\folder\\file.wav";
+    check(!validate(bad, error), "absolute paths rejected");
+    check(saveEvent(folder.string(), voiced, error), "event editor data saved");
     Event loadedEvent;
     check(loadEvent((folder / "reunion.json").string(), loadedEvent, error) && loadedEvent.nodes[0].choices[0].flags == reunion.nodes[0].choices[0].flags, "editor roundtrip preserves branch effects");
+    check(encodeKeys(loadedEvent.nodes[0])==encodeKeys(line) && encodeKeys(loadedEvent.revisit)==encodeKeys(voiced.revisit), "timeline JSON roundtrip");
+    check(loadedEvent.nodes[0].voice == voiced.nodes[0].voice && loadedEvent.revisit.voice == voiced.revisit.voice, "node and revisit WAV roundtrip");
     { std::ofstream f(folder / "bad.json"); f << "{}"; }
     const auto list = loadEvents(folder.string(), error);
     check(list.size() == 1 && !error.empty(), "invalid event files reported without losing valid events");

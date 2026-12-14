@@ -1,6 +1,8 @@
 #pragma once
+#include "ai/events/PerformanceLayers.h"
 #include "heroine/HeroineExpression.h"
 #include "heroine/HeroineGesture.h"
+#include "heroine/HeroineLookAt.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -12,13 +14,35 @@ namespace Dialogue
         std::string text, next;
         std::map<std::string, bool> flags;
     };
+    enum class Track { emotion, gaze, gesture };
+    struct Key
+    {
+        int ms;
+        Track track;
+        int value;
+    };
+    struct Performance
+    {
+        HeroineEmotion emotion;
+        Gaze gaze;
+        HeroineGestureKind gesture;
+        int gestureMs;
+    };
     struct Node
     {
         std::string id, text, next;
         HeroineEmotion emotion = HeroineEmotion::neutral;
         HeroineGestureKind gesture = HeroineGestureKind::none;
         std::vector<Choice> choices;
+        std::string voice;
+        std::vector<Key> keys;
+        PerformanceLayers layers;
     };
+    Performance sample(const Node& node, int ms);
+    bool setKey(Node& node, Key key);
+    std::string encodeKeys(const Node& node);
+    bool decodeKeys(const std::string& data, Node& node);
+
     struct Event
     {
         std::string id, title, entry, trigger = "talk", repeat = "once";

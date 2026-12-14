@@ -1,4 +1,5 @@
 #include "ai/events/ConversationEvent.h"
+#include "ai/speech/DialogueVoice.h"
 #define NOMINMAX
 #include <windows.h>
 #include <winrt/Windows.Data.Json.h>
@@ -10,6 +11,7 @@
 #include <fstream>
 #include <functional>
 #include <set>
+#include <sstream>
 #include <stdexcept>
 #pragma comment(lib, "windowsapp.lib")
 
@@ -73,12 +75,157 @@ namespace
     {
         return values.size() <= 128 && std::all_of(values.begin(), values.end(), [](const auto& field) { return Dialogue::validId(field.first); });
     }
+    const char* tracks[] = { "emotion", "gaze", "gesture" };
+    const char* gazes[] = { "player", "front", "left", "right", "up", "down" };
+    bool validKey(Dialogue::Key key)
+    {
+        const int limits[] = { 5, 6, 3 };
+        const int track = static_cast<int>(key.track);
+        return key.ms >= 0 && key.ms <= 180000 && track >= 0 && track < 3
+            && key.value >= 0 && key.value < limits[track];
+    }
+    bool earlier(Dialogue::Key a, Dialogue::Key b)
+    {
+        return a.ms == b.ms ? a.track < b.track : a.ms < b.ms;
+    }
+    constexpr const wchar_t* layerNames[] = { L"upper", L"gesture", L"gaze", L"face", L"mouth" };
+    static_assert(std::size(layerNames) == Dialogue::layerCount);
+
+    int integer(const JsonObject& object, const wchar_t* name, int fallback)
+    {
+        if (!object.HasKey(name)) return fallback;
+        const double value = object.GetNamedNumber(name);
+        require(value >= 0 && value <= 180000 && std::floor(value) == value, "Invalid layer number");
+        return static_cast<int>(value);
+    }
+
+    Dialogue::PerformanceLayers readLayers(const JsonObject& object)
+    {
+        Dialogue::PerformanceLayers layers;
+        layers.motion = get(object, L"motion");
+        layers.additive = object.HasKey(L"additive") && object.GetNamedBoolean(L"additive");
+        layers.mask = static_cast<Dialogue::Mask>(integer(object, L"mask", 0));
+        for (int i = 0; i < Dialogue::layerCount; ++i)
+        {
+            if (!object.HasKey(layerNames[i])) continue;
+            const auto data = object.GetNamedObject(layerNames[i]);
+            auto& t = layers.tracks[i];
+            t.percent = integer(data, L"weight", 100);
+            t.fadeIn = integer(data, L"fade_in_ms", 0);
+            t.fadeOut = integer(data, L"fade_out_ms", 0);
+            t.curve = static_cast<BlendCurve::Mode>(integer(data, L"curve", 1));
+            t.mute = data.HasKey(L"mute") && data.GetNamedBoolean(L"mute");
+            t.solo = data.HasKey(L"solo") && data.GetNamedBoolean(L"solo");
+            if (data.HasKey(L"keys"))
+                for (const auto& item : data.GetNamedArray(L"keys"))
+                {
+                    const auto key = item.GetObject();
+                    t.keys.push_back({integer(key, L"ms", -1), integer(key, L"weight", -1)});
+                }
+        }
+        require(layers.valid(), "Invalid animation layers");
+        return layers;
+    }
+
+    JsonObject layerJson(const Dialogue::PerformanceLayers& layers)
+    {
+        JsonObject object;
+        put(object, L"motion", layers.motion);
+        object.SetNamedValue(L"mask", JsonValue::CreateNumberValue(static_cast<int>(layers.mask)));
+        object.SetNamedValue(L"additive", JsonValue::CreateBooleanValue(layers.additive));
+        for (int i = 0; i < Dialogue::layerCount; ++i)
+        {
+            const auto& t = layers.tracks[i];
+            JsonObject data;
+            data.SetNamedValue(L"weight", JsonValue::CreateNumberValue(t.percent));
+            data.SetNamedValue(L"fade_in_ms", JsonValue::CreateNumberValue(t.fadeIn));
+            data.SetNamedValue(L"fade_out_ms", JsonValue::CreateNumberValue(t.fadeOut));
+            data.SetNamedValue(L"curve", JsonValue::CreateNumberValue(static_cast<int>(t.curve)));
+            data.SetNamedValue(L"mute", JsonValue::CreateBooleanValue(t.mute));
+            data.SetNamedValue(L"solo", JsonValue::CreateBooleanValue(t.solo));
+            JsonArray keys;
+            for (const auto& k : t.keys)
+            {
+                JsonObject key;
+                key.SetNamedValue(L"ms", JsonValue::CreateNumberValue(k.ms));
+                key.SetNamedValue(L"weight", JsonValue::CreateNumberValue(k.percent));
+                keys.Append(key);
+            }
+            data.SetNamedValue(L"keys", keys);
+            object.SetNamedValue(layerNames[i], data);
+        }
+        return object;
+    }
+
+    // Keep the preview command line numeric, including motion names with spaces.
+    std::string encodeLayers(const Dialogue::PerformanceLayers& layers)
+    {
+        std::ostringstream out;
+        out << '_' << layers.motion.size();
+        for (unsigned char c : layers.motion) out << '_' << int(c);
+        out << '_' << int(layers.mask) << '_' << layers.additive;
+        for (const auto& t : layers.tracks)
+        {
+            out << '_' << t.percent << '_' << t.fadeIn << '_' << t.fadeOut << '_' << int(t.curve)
+                << '_' << t.mute << '_' << t.solo << '_' << t.keys.size();
+            for (const auto& key : t.keys) out << '_' << key.ms << '_' << key.percent;
+        }
+        return out.str();
+    }
+
+    bool decodeLayers(std::istream& in, Dialogue::PerformanceLayers& layers)
+    {
+        int length, mask;
+        if (!(in >> length) || length > 64) return false;
+        for (int i = 0; i < length; ++i)
+        {
+            int code;
+            if (!(in >> code) || code > 127) return false;
+            layers.motion.push_back(static_cast<char>(code));
+        }
+        if (!(in >> mask >> layers.additive)) return false;
+        layers.mask = static_cast<Dialogue::Mask>(mask);
+        for (auto& t : layers.tracks)
+        {
+            int mode, count;
+            if (!(in >> t.percent >> t.fadeIn >> t.fadeOut >> mode >> t.mute >> t.solo >> count) || count > 8)
+                return false;
+            t.curve = static_cast<BlendCurve::Mode>(mode);
+            t.keys.resize(count);
+            for (auto& key : t.keys)
+                if (!(in >> key.ms >> key.percent)) return false;
+        }
+        return layers.valid();
+    }
+
     Dialogue::Node readNode(const JsonObject& object)
     {
         Dialogue::Node node;
         node.id = get(object, L"id"); node.text = get(object, L"text"); node.next = get(object, L"next");
+        node.voice = get(object, L"voice");
+        if (object.HasKey(L"layers")) node.layers = readLayers(object.GetNamedObject(L"layers"));
         require(parseEmotion(get(object, L"emotion", L"neutral"), node.emotion), "Unknown emotion");
         require(parseGesture(get(object, L"gesture", L"none"), node.gesture), "Unknown gesture");
+        if (object.HasKey(L"keys")) for (const auto& item : object.GetNamedArray(L"keys"))
+        {
+            const auto key = item.GetObject();
+            const double ms = key.GetNamedNumber(L"ms");
+            require(ms >= 0 && ms <= 180000 && std::floor(ms) == ms, "Invalid key time");
+            const auto track = get(key, L"track"), value = get(key, L"value");
+            int t = 0, v = 0;
+            while (t < 3 && track != tracks[t]) ++t;
+            require(t < 3, "Invalid track");
+            Dialogue::Key k{ static_cast<int>(ms), static_cast<Dialogue::Track>(t), 0 };
+            while (validKey(k))
+            {
+                const char* name = t == 0 ? emotionName(static_cast<HeroineEmotion>(v))
+                    : t == 1 ? gazes[v] : gestureName(static_cast<HeroineGestureKind>(v));
+                if (value == name) break;
+                k.value = ++v;
+            }
+            auto count = node.keys.size();
+            require(Dialogue::setKey(node, k) && count < node.keys.size(), "Invalid or duplicate performance key");
+        }
         if (object.HasKey(L"choices")) for (const auto& item : object.GetNamedArray(L"choices"))
         {
             auto c = item.GetObject();
@@ -89,7 +236,23 @@ namespace
     JsonObject nodeJson(const Dialogue::Node& node)
     {
         JsonObject object; put(object, L"id", node.id); put(object, L"text", node.text); put(object, L"next", node.next);
+        if (!node.voice.empty()) put(object, L"voice", node.voice);
+        if (node.layers.customized()) object.SetNamedValue(L"layers", layerJson(node.layers));
         put(object, L"emotion", emotionName(node.emotion)); put(object, L"gesture", gestureName(node.gesture));
+        if (!node.keys.empty())
+        {
+            JsonArray keys;
+            for (const auto& k : node.keys)
+            {
+                JsonObject key;
+                key.SetNamedValue(L"ms", JsonValue::CreateNumberValue(k.ms));
+                put(key, L"track", tracks[static_cast<int>(k.track)]);
+                put(key, L"value", k.track == Dialogue::Track::emotion ? emotionName(static_cast<HeroineEmotion>(k.value))
+                    : k.track == Dialogue::Track::gaze ? gazes[k.value] : gestureName(static_cast<HeroineGestureKind>(k.value)));
+                keys.Append(key);
+            }
+            object.SetNamedValue(L"keys", keys);
+        }
         JsonArray choices;
         for (const auto& choice : node.choices)
         {
@@ -99,6 +262,11 @@ namespace
     }
     bool validNode(const Dialogue::Node& node, bool optional = false)
     {
+        if (!node.layers.valid()) return false;
+        if (node.keys.size() > 256 || (!node.keys.empty() && node.text.empty())) return false;
+        for (size_t i = 0; i < node.keys.size(); ++i)
+            if (!validKey(node.keys[i]) || (i && !earlier(node.keys[i-1], node.keys[i]))) return false;
+        if (!node.voice.empty() && (!text(node.voice, 160) || !DialogueVoice::validName(node.voice) || node.text.empty())) return false;
         if (!text(node.text, 960, optional) || node.emotion < HeroineEmotion::neutral || node.emotion >= HeroineEmotion::count
             || node.gesture < HeroineGestureKind::none || node.gesture >= HeroineGestureKind::count || node.choices.size() > 6) return false;
         // At most 240 Unicode code points, matching the free-talk output/history limit.
@@ -109,6 +277,67 @@ namespace
         return node.choices.empty() || node.next.empty();
     }
     bool number(double n, double maximum) { return std::isfinite(n) && n >= 0 && n <= maximum; }
+}
+
+bool Dialogue::setKey(Node& node, Key key)
+{
+    if (!validKey(key)) return false;
+    auto it = std::lower_bound(node.keys.begin(), node.keys.end(), key, earlier);
+    if (it != node.keys.end() && it->ms == key.ms && it->track == key.track) *it = key;
+    else if (node.keys.size() < 256) node.keys.insert(it, key);
+    else return false;
+    return true;
+}
+
+Dialogue::Performance Dialogue::sample(const Node& node, int ms)
+{
+    Performance result{ node.emotion, Gaze::player, node.gesture, -1 };
+    for (const auto& k : node.keys)
+    {
+        if (k.ms > ms) break;
+        if (k.track == Track::emotion) result.emotion = static_cast<HeroineEmotion>(k.value);
+        if (k.track == Track::gaze) result.gaze = static_cast<Gaze>(k.value);
+        if (k.track == Track::gesture) { result.gesture = static_cast<HeroineGestureKind>(k.value); result.gestureMs = k.ms; }
+    }
+    return result;
+}
+
+// Numeric-only exchange between the editor and the separate preview process.
+std::string Dialogue::encodeKeys(const Node& node)
+{
+    const bool layered = node.layers.customized();
+    std::string data = layered ? "GM31K2_" : "GM31K1_";
+    data += std::to_string(static_cast<int>(node.emotion)) + "_" + std::to_string(static_cast<int>(node.gesture));
+    if (layered) data += encodeLayers(node.layers);
+    for (const auto& k : node.keys)
+        data += "_" + std::to_string(k.ms) + "_" + std::to_string(static_cast<int>(k.track)) + "_" + std::to_string(k.value);
+    return data;
+}
+
+bool Dialogue::decodeKeys(const std::string& data, Node& node)
+{
+    const bool layered = data.compare(0, 7, "GM31K2_") == 0;
+    if (data.size() > 4096 || (!layered && data.compare(0, 7, "GM31K1_")) || data.find_first_not_of("0123456789_", 7) != std::string::npos
+        || data.back() == '_' || data.find("__") != std::string::npos) return false;
+    auto body = data.substr(7);
+    std::replace(body.begin(), body.end(), '_', ' ');
+    std::istringstream input(body);
+    int emotion, gesture;
+    if (!(input >> emotion >> gesture) || emotion >= 5 || gesture >= 3) return false;
+    Node draft;
+    if (layered && !decodeLayers(input, draft.layers)) return false;
+    while (!input.eof())
+    {
+        int ms, track, value;
+        const auto size = draft.keys.size();
+        if (!(input >> ms >> track >> value) || !setKey(draft, { ms, static_cast<Track>(track), value })
+            || draft.keys.size() == size) return false;
+    }
+    node.emotion = static_cast<HeroineEmotion>(emotion);
+    node.gesture = static_cast<HeroineGestureKind>(gesture);
+    node.keys = std::move(draft.keys);
+    node.layers = std::move(draft.layers);
+    return true;
 }
 
 bool Dialogue::validId(const std::string& id)

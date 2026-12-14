@@ -44,6 +44,7 @@ public:
     Phase phase() const { return m_phase; }
     HeroineEmotion target() const;
     void update(float dt);
+    void sampleTimeline(const std::array<float, emotionCount>& blend);
     const Weights& weights() const { return m_weights; }
     float blendWeight() const;
     bool read(std::istream& input);
@@ -59,5 +60,6 @@ private:
     HeroineEmotion m_emotion = HeroineEmotion::neutral;
     HeroineEmotion m_previewEmotion = HeroineEmotion::neutral;
     float m_previewStrength = 1;
+    bool m_timelineDriven = false;
     bool m_preview = false;
 };

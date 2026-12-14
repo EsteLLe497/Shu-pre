@@ -9,6 +9,7 @@
 #include "heroine/HeroineLookAt.h"
 #include "heroine/HeroineExpression.h"
 #include "heroine/HeroineGesture.h"
+#include "ai/events/PerformanceLayers.h"
 #include "heroine/HeroineSkirt.h"
 #include "heroine/HeroineHairWind.h"
 
@@ -32,6 +33,9 @@ private:
     HeroineLookAt m_lookAt;
     HeroineExpression m_expression;
     HeroineGesture m_gesture;
+    Dialogue::LayerPose m_layers;
+    std::string m_failedLayer;
+    HeroineExpression::Weights m_layerMorphs;
     HeroineSkirt m_skirt;
     HeroineHairWind m_hairWind;
     float m_skirtBlend = 0;
@@ -83,6 +87,7 @@ public:
     bool movementReady() const;
     const HeroineMovement& movement() const { return m_movement; }
     HeroineExpression& expression() { return m_expression; }
+    void setLayers(const Dialogue::LayerPose& layers);
     HeroineGesture& gesture() { return m_gesture; }
     bool gesturesReady() const { return !m_lookBones[1].empty(); }
     HeroineLookAt& lookAt() { return m_lookAt; }

@@ -1,5 +1,6 @@
 #include "framework/main.h"
 #include "graphics/renderer.h"
+#include "framework/RuntimeProfiler.h"
 #include <io.h>
 #include <stdexcept>
 #include <dxgi1_6.h>
@@ -326,7 +327,11 @@ void Renderer::Begin(const float* clearColor)
 void Renderer::End()
 {
 	    // Present can return immediately when the window is occluded. ’S“–:ozawa souma  “ú•t:2026/12/01
-    if (m_SwapChain->Present(1, 0) == DXGI_STATUS_OCCLUDED) Sleep(16);
+    if (m_SwapChain->Present(1, 0) == DXGI_STATUS_OCCLUDED)
+    {
+        RuntimeProfiler::noteOcclusion();
+        Sleep(16);
+    }
 }
 
 

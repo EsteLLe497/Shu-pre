@@ -27,6 +27,7 @@ bool HeroineExpression::available(const std::string& name) const
 
 void HeroineExpression::setConversation(Phase phase, HeroineEmotion emotion)
 {
+    m_timelineDriven = false;
     m_phase = phase;
     m_emotion = emotion >= HeroineEmotion::neutral && emotion < HeroineEmotion::count ? emotion : HeroineEmotion::neutral;
 }
@@ -34,6 +35,7 @@ void HeroineExpression::setConversation(Phase phase, HeroineEmotion emotion)
 void HeroineExpression::preview(HeroineEmotion emotion, float strength)
 {
     if (emotion < HeroineEmotion::neutral || emotion >= HeroineEmotion::count || !std::isfinite(strength)) return;
+    m_timelineDriven = false;
     m_preview = true;
     m_previewEmotion = emotion;
     m_previewStrength = std::max(0.0f, std::min(1.0f, strength));
@@ -48,7 +50,7 @@ HeroineEmotion HeroineExpression::target() const
 
 void HeroineExpression::update(float dt)
 {
-    if (!std::isfinite(dt) || dt < 0) return;
+    if (m_timelineDriven || !std::isfinite(dt) || dt < 0) return;
     const float blend = 1.0f - std::exp(-8.0f * std::min(dt, 0.1f));
     const auto selected = target();
     const float strength = m_preview ? m_previewStrength : m_phase == Phase::thinking ? 0.35f : 1.0f;
@@ -68,6 +70,15 @@ void HeroineExpression::update(float dt)
             else found->second = std::min(1.0f, found->second + weight);
         }
     }
+}
+
+void HeroineExpression::sampleTimeline(const std::array<float, emotionCount>& blend)
+{
+    if (m_preview || !enabled) return;
+    m_blend = blend;
+    m_timelineDriven = false;
+    update(0);
+    m_timelineDriven = true;
 }
 
 bool HeroineExpression::read(std::istream& input)
