@@ -69,7 +69,7 @@ float3 starLight(float2 offset, float3 direction, float intensity, float tempera
     return color * (core * peak * coreGain + (halo + diffraction) * intensity) * shimmer * falloff;
 }
 
-float3 catalogStars(float3 equatorial, float3 dx, float3 dy, float altitude)
+float3 catalogStars(float3 equatorial, float3 dx, float3 dy, float altitude, float2 twilightVisibility)
 {
     uint2 range = pointsInTile(equatorial);
     float xx = dot(dx, dx), xy = dot(dx, dy), yy = dot(dy, dy);
@@ -90,7 +90,8 @@ float3 catalogStars(float3 equatorial, float3 dx, float3 dy, float altitude)
             xx * projected.y - xy * projected.x) * inverseDeterminant;
         if (dot(offset, offset) > (hasHalo ? 110.0 : 7.0)) continue;
         float temperature = ((record.w >> 10) & 255) / 255.0;
-        light += starLight(offset, direction, intensity, temperature, altitude);
+        const float visible = lerp(twilightVisibility.x, twilightVisibility.y, smoothstep(0.30, 0.85, intensity));
+        light += starLight(offset, direction, intensity, temperature, altitude) * visible;
     }
     return light * lerp(1.0, float3(1.0, 0.88, 0.71), exp2(-max(0.0, altitude) * 8.5));
 }
@@ -233,7 +234,28 @@ float3 sunOptics(float3 ray, float3 right, float angle, float aa, float transmis
     const float light = halo * sqrt(transmission)
         + rays * smoothstep(0.10, 0.83, transmission) * smoothstep(0.018, 0.052, angle)
             * lerp(1.0, 0.19, photographicDaylight());
-    return float3(1.0, 0.975, 0.93) * light * SkySummerLighting.z * (1.0 - smoothstep(0.30, 0.36, angle));
+    const float3 tint = SkyWeatherMotion.y > 0.5
+        ? lerp(float3(1.0, 0.975, 0.93), float3(1.0, 0.59, 0.27), SkySolarAtmosphere.y)
+        : float3(1.0, 0.975, 0.93);
+    return tint * light * SkySummerLighting.z * (1.0 - smoothstep(0.30, 0.36, angle));
+}
+
+float lightningBolt(float3 ray, float aa)
+{
+    const float2 axis = SkyLightning.xy;
+    if (dot(ray.xz, axis) < 0.87 || ray.y < 0.055 || ray.y > 0.53) return 0.0;
+    const float y = saturate((ray.y - 0.055) / 0.475);
+    const float seed = SkyLightning.z * 71.0;
+    const float bend = (skyNoise(float2(y * 8.0, seed)) - 0.5) * 0.12;
+    const float zigzag = (skyNoise(float2(y * 23.0, seed + 12.0)) - 0.5) * 0.032;
+    const float lateral = dot(ray.xz, float2(axis.y, -axis.x));
+    const float center = bend + zigzag;
+    const float width = 0.00095 + aa * 0.54;
+    const float core = 1.0 - smoothstep(width * 0.35, width * 1.7, abs(lateral - center));
+    const float branch = 1.0 - smoothstep(width * 0.13, width, abs(lateral - center - max(0.0, 0.60 - y) * 0.22));
+    const float branchFade = smoothstep(0.12, 0.26, y) * (1.0 - smoothstep(0.49, 0.60, y));
+    const float ends = smoothstep(0.0, 0.17, y) * (1.0 - smoothstep(0.72, 1.0, y));
+    return max(core, branch * branchFade * 0.55) * ends * SkyWeather.w;
 }
 
 float4 main(float4 position : SV_POSITION, float3 viewRay : TEXCOORD0,
@@ -263,26 +285,33 @@ float4 main(float4 position : SV_POSITION, float3 viewRay : TEXCOORD0,
     float disc = 1.0 - smoothstep(0.010 - aa, 0.010 + aa, sunAngle);
     float horizon = smoothstep(-0.012, 0.012, ray.y);
     float3 sun = lerp(float3(1.10, 0.50, 0.24), float3(1.16, 1.07, 0.83), smoothstep(0.0, 0.32, SkySun.y));
-    const float sunGain = rural && SkyCycle.x >= 0.35 ? SkySummerLighting.z : 1.0;
-    color += sun * disc * horizon * smoothstep(-0.050, -0.003, SkySun.y) * sunGain;
-    color += sun * exp2(-sunAngle * 35.0) * 0.28 * smoothstep(-0.09, 0.09, SkySun.y) * sunGain;
-    // 高い太陽の周囲に白い散乱光を足す。雲の合成より先に描き、雲の後ろに隠す。担当:ozawa souma        日付:2026/11/29
-    const float glare = exp2(-sunAngle * 86.0) * 0.38 + exp2(-sunAngle * 15.0) * 0.11;
-    color += float3(1.0, 0.95, 0.83) * glare * SkySummerLighting.x * horizon * sunGain;
-
-    [branch]
-    if (SkyCycle.x < 0.28 && ray.y > 0.015)
+    const float solarVisibility = visibleSolarFeatures();
+    const float sunGain = (rural && SkyCycle.x >= 0.35 ? SkySummerLighting.z : 1.0) * solarVisibility;
+    if (SkyWeatherMotion.y > 0.5)
+        color += ruralSolarDisc(ray, aa * 0.72);
+    else
     {
-        float3 equatorial = equatorialDirection(ray);
-        float darkness = (1.0 - smoothstep(0.0, 0.28, SkyCycle.x)) * smoothstep(0.015, 0.22, ray.y);
+        color += sun * disc * horizon * smoothstep(-0.050, -0.003, SkySun.y) * sunGain;
+        color += sun * exp2(-sunAngle * 35.0) * 0.28 * smoothstep(-0.09, 0.09, SkySun.y) * sunGain;
+        // 高い太陽の周囲に白い散乱光を足す。雲の合成より先に描き、雲の後ろに隠す。担当:ozawa souma        日付:2026/11/29
+        const float glare = exp2(-sunAngle * 86.0) * 0.38 + exp2(-sunAngle * 15.0) * 0.11;
+        color += float3(1.0, 0.95, 0.83) * glare * SkySummerLighting.x * horizon * sunGain;
+    }
+
+    const float3 nightVisibility = nightSkyVisibility();
+    [branch]
+    if (nightVisibility.y > 0.001 && ray.y > 0.015)
+    {
+        float3 equatorial = skyEquatorialDirection(ray);
+        float horizonVisibility = smoothstep(0.015, 0.22, ray.y);
         float transmission = 1.0 - 0.65 * exp2(-ray.y * 6.1);
         float moonGlare = pow(saturate(dot(ray, SkyMoon.xyz)), 70.0) * SkyMoon.w;
-        const float visibility = darkness * transmission * (1.0 - 0.48 * moonGlare);
-        color += catalogStars(equatorial, equatorialDirection(rayDx), equatorialDirection(rayDy), ray.y) * visibility;
-        color += milkyWay(equatorial) * transmission * visibility;
+        const float visibility = horizonVisibility * transmission * (1.0 - 0.48 * moonGlare);
+        color += catalogStars(equatorial, skyEquatorialDirection(rayDx), skyEquatorialDirection(rayDy), ray.y, nightVisibility.xy) * visibility;
+        color += milkyWay(equatorial) * transmission * visibility * nightVisibility.z;
         [branch]
         if (SkyMeteorStart.w > 0.0 && dot(SkyMeteorStart.xyz, ray) >= 0.94)
-            color += shootingStar(ray, aa) * visibility;
+            color += shootingStar(ray, aa) * visibility * nightVisibility.x;
     }
 
     const float moonRadius = 0.0075;
@@ -294,10 +323,16 @@ float4 main(float4 position : SV_POSITION, float3 viewRay : TEXCOORD0,
 
     compositeDaytimeAircraft(color, ray, aa);
     color = coverWithClouds(color, ray, CameraPosition.xyz, false);
+    if (rural && FogSettings.y > 0.0 && rainMistStrength() > 0.001)
+        color = linearToSrgb(rainSkyHaze(srgbToLinear(color), ray));
+    [branch]
+    if (SkyWeather.w > 0.015)
+        color += lightningBolt(ray, aa) * float3(0.89, 0.94, 1.0);
     if (rural)
     {
         // 空の表示色を線形へ戻し、白い部分の強さを HDR のブルームへ渡す。
-        const float3 optics = sunOptics(ray, sunRight, sunAngle, aa, sunTransmission) * horizon;
+        const float3 optics = solarVisibility > 0.0
+            ? sunOptics(ray, sunRight, sunAngle, aa, sunTransmission) * (horizon * solarVisibility) : 0.0;
         return float4(srgbToLinear(max(color, 0.0)) * lerp(0.97, 1.25, SkyCycle.x) + optics, 1.0);
     }
     return float4(saturate(color), 1.0);

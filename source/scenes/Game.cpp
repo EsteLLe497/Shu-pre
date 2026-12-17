@@ -30,7 +30,7 @@ std::pair<Player*, MeshField*> Game::createWorld()
 	Manager::AddGameObj<Camera>();
 	//Manager::AddGameObj<field>();
 	MeshField* terrain = Manager::AddGameObj<MeshField>();
-	Manager::AddGameObj<SkyDome>();
+	Manager::AddGameObj<SkyDome>()->enableWeather();
 
 	Player* player = Manager::AddGameObj<Player>();
 	// 外観を読み込み、開始時は標準の三人称カメラを使う。

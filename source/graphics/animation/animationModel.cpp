@@ -122,11 +122,19 @@ namespace
         if (halfHeight <= 0.0f) return {};
         const float height = 2.0f * halfHeight;
         if (material == "RuralCanopy") return { .018f, .010f, .24f, height };
-        if (material.compare(0, 10, "bambooLeaf") == 0) return { .024f, .013f, .42f, height };
+        if (material.compare(0, 10, "bambooLeaf") == 0) return { .024f, .013f, .14f, height };
+        // Negative height marks a bendable structural part, retaining its collider and opaque lighting.
+        if (file == "valley-bamboo-a.obj" || file == "valley-bamboo-b.obj")
+            if (material.compare(0, 6, "bamboo") == 0) return { .024f, 0.0f, .14f, -height };
         if (material == "RuralGrass") return { .15f, .021f, .02f, height };
         if ((file == "oak.glb" || file == "beech.glb" || file == "shrine-grove-oak.glb"
-            || file == "shrine-grove-beech.glb") && (material == "Oak_Leaves" || material == "Beech_Leaves"))
-            return { .018f, .011f, .18f, height };
+            || file == "shrine-grove-beech.glb"))
+        {
+            if (material == "Oak_Leaves" || material == "Beech_Leaves")
+                return { .018f, .011f, .18f, height };
+            if (material == "Oak_Bark" || material == "Beech_Bark")
+                return { .018f, 0.0f, .18f, -height };
+        }
         if (file == "riverbank-reeds.obj" && material.substr(0, 4) == "reed")
             return { .19f, .035f, .02f, height };
         if (file == "roadside-grasses.obj" || file == "young-rice-rows.obj")
@@ -261,6 +269,8 @@ void AnimationModel::drawParts(const std::vector<DrawPart>& parts, bool alphaBle
         material.Diffuse = part.diffuse;
         material.Ambient = part.diffuse;
         if (part.surfaceMaterialId) material.Ambient.w = static_cast<float>(part.surfaceMaterialId);
+        else if (part.landscapeSurface != LandscapeSurface::none)
+            material.Ambient.w = -static_cast<float>(part.landscapeSurface);
         material.TextureEnable = part.texture != nullptr;
         material.Emission.w = part.nightSurface == NightSurface::none ? static_cast<float>(part.characterMaterial)
             : -static_cast<float>(part.nightSurface);
@@ -370,11 +380,27 @@ void AnimationModel::loadDrawParts(bool staticMesh, SurfaceMaterialClassifier cl
         aiString name;
         if (staticMesh || classify) material->Get(AI_MATKEY_NAME, name);
         const auto wind = staticMesh ? foliageWind(file, name.C_Str(), m_staticHalfExtents.y) : XMFLOAT4{};
-        m_windReach = std::max(m_windReach, (wind.x + wind.y) * wind.w);
+        const float flexible = std::min(1.0f, std::max(0.0f, (wind.x - 0.035f) / 0.055f));
+        const float maxResponse = 10.0f - 7.3f * flexible * flexible * (3.0f - 2.0f * flexible);
+        m_windReach = std::max(m_windReach, (wind.x + wind.y) * std::abs(wind.w) * maxResponse);
         DrawPart part{
             meshIndex, { diffuse.r, diffuse.g, diffuse.b, opacity }, texture, profile, irisUvBounds, wind };
-        if (staticMesh && std::strcmp(name.C_Str(), "StreetLampLens") == 0) part.nightSurface = NightSurface::lampLens;
-        else if (staticMesh && std::strcmp(name.C_Str(), "VendingDisplay") == 0) part.nightSurface = NightSurface::vendingDisplay;
+        if (staticMesh)
+        {
+            const std::string surface = name.C_Str();
+            if (surface == "StreetLampLens") part.nightSurface = NightSurface::lampLens;
+            else if (surface == "VendingDisplay") part.nightSurface = NightSurface::vendingDisplay;
+            else if (surface == "RuralForest") part.landscapeSurface = LandscapeSurface::forest;
+            else if (surface == "RuralMountain") part.landscapeSurface = LandscapeSurface::mountain;
+            else if (surface == "plaster" || surface == "hallPlaster" || surface == "shrinePlaster")
+                part.landscapeSurface = LandscapeSurface::plaster;
+            else if (surface == "hallTimber" || surface == "hallDarkWood" || surface == "shrineTimber"
+                || surface == "weatheredTimber" || file == "bridge-deck.obj" || file == "bridge-rails.obj")
+                part.landscapeSurface = LandscapeSurface::timber;
+            else if (surface == "shrineStone" || surface == "shrineWeathered" || surface == "shrinePlinthStone"
+                || surface == "temizuStone" || surface == "foundation")
+                part.landscapeSurface = LandscapeSurface::stone;
+        }
         if (staticMesh && part.nightSurface == NightSurface::none && !transparent && wind.w <= 0.0f && mesh->HasTextureCoords(0))
         {
             const auto surfaceMap = [&](aiTextureType type, unsigned int index)

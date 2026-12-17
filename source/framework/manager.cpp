@@ -327,7 +327,8 @@ void Manager::Draw()
     Renderer::Begin(title ? titleClearColor : nullptr);
     auto* sky = GetGameObj<SkyDome>();
     const auto sun = sky ? sky->bindFrame() : XMFLOAT4{};
-    auto* postFrame = sky ? RuralPost::begin(sky->clock().lighting, sun,
+    const auto lighting = sky ? sky->weatherLighting() : LabLightSettings{};
+    auto* postFrame = sky ? RuralPost::begin(lighting, sun,
         sky->clock().summerSun, sky->clock().townAtmosphere, sky->clock().clearSummerSky, !title) : nullptr;
     const auto* lightPlayer = GetGameObj<Player>();
     planetarium::bindLighting(lightPlayer ? lightPlayer->GetPosition() : Vector3(0.0f, 0.0f, 0.0f));
@@ -370,13 +371,19 @@ void Manager::Draw()
         if (layer == 1 && camera)
         {
             RuntimeProfiler::beginPass(Pass::shadow);
+            XMFLOAT2 vegetationWind{2.4f, 1.8f};
+            if (sky && !title && sky->weather())
+            {
+                const auto& weather = sky->weather()->frame();
+                vegetationWind = {weather.windX, weather.windZ};
+            }
             Scenery::begin(camera->GetViewMatrix(), camera->projectionMatrix(),
-                ToonPanel::isPauseMenuOpen() ? 0.0f : m_animationDeltaSeconds);
+                ToonPanel::isPauseMenuOpen() ? 0.0f : m_animationDeltaSeconds, vegetationWind);
             // ‹ó‚Ì‘¾—z‚Æ“¯‚¶•ûŒü‚©‚çA’Êí•`‰æ‚Ì‘O‚É‰e‚ð•`‚­B’S“–:ozawa souma        “ú•t:2026/11/29
             // ‰e‚Ì•ûŽ®‚É‡‚í‚¹‚Ä–Ø˜R‚ê“ú‚Ì•`‰æ‚àØ‚è‘Ö‚¦‚éB ’S“–:ozawa souma  “ú•t:2026/12/01
             const bool bakedShrine = sky && sky->clock().lighting.shadows && sky->clock().summerSun > 0.0f
                 && SceneEditor::isAvailable() && RuralShadow::draw(camera->renderPosition(), sun,
-                    camera->GetViewMatrix(), camera->projectionMatrix(), sky->clock().lighting, postFrame);
+                    camera->GetViewMatrix(), camera->projectionMatrix(), lighting, postFrame);
             if (title) title->drawShadows(sun, postFrame);
             RuralPost::bindCamera(camera->GetViewMatrix(), camera->projectionMatrix(), bakedShrine);
         }
@@ -389,7 +396,7 @@ void Manager::Draw()
                     SceneEditor::drawVegetation(camera->renderPosition());
                 RuntimeProfiler::beginPass(Pass::wildlife);
                 SceneEditor::drawWildlife(camera->renderPosition(),
-                    ToonPanel::isPauseMenuOpen() ? 0.0f : m_animationDeltaSeconds);
+                    ToonPanel::isPauseMenuOpen() ? 0.0f : m_animationDeltaSeconds, !sky || !sky->raining());
             }
             RuntimeProfiler::beginPass(Pass::batch);
             Scenery::flush();
@@ -408,11 +415,17 @@ void Manager::Draw()
             RuntimeProfiler::beginPass(Pass::water);
             if (camera && !RuntimeProfiler::omitPass(Pass::water)) SceneEditor::drawWater(camera->renderPosition(),
                 camera->GetViewMatrix() * camera->projectionMatrix(),
-                ToonPanel::isPauseMenuOpen() ? 0.0f : m_animationDeltaSeconds);
+                ToonPanel::isPauseMenuOpen() ? 0.0f : m_animationDeltaSeconds,
+                postFrame && sky && sky->weather() && sky->weather()->frame().wetness > 0.035f);
         }
         if (layer == 4)
         {
             RuntimeProfiler::beginPass(Pass::atmosphere);
+            if (sky && !title)
+            {
+                sky->updateWeatherAudio(editing || ToonPanel::isPauseMenuOpen() || SceneEditor::isBenchRestOpen());
+                if (camera) sky->drawRain(camera->renderPosition());
+            }
             SceneEditor::unbindStreetLights();
             if (!editing && camera)
                 planetarium::draw(camera->GetViewMatrix(), camera->projectionMatrix());

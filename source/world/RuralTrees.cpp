@@ -156,7 +156,7 @@ void RuralTrees::draw(const Species& species, const Mesh& mesh, bool shadowPass,
     material.Diffuse = {1, 1, 1, 1};
     material.TextureEnable = !shadowPass;
     // 枝と葉を同じ風で動かし、色描画と影のシルエットを揃える。
-    material.Specular = {0.011f, 0.004f, 0.43f, 1.0f};
+    material.Specular = {0.011f, 0.004f, 0.24f, 1.0f};
     material.Emission = {species.barkRepeat, species.barkBump, 0, 0};
     material.Shininess = barkMaterial;
     const auto surface = [&](ID3D11Buffer* vertices, ID3D11ShaderResourceView* texture, UINT count) {

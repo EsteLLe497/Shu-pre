@@ -97,6 +97,7 @@ private:
     enum class CharacterMaterial { generic, skin, hair, faceDetail, cloth, eyeIris, eyeWhite, eyeHighlight };
 
     enum class NightSurface { none, lampLens, vendingDisplay };
+    enum class LandscapeSurface { none, forest = 1, mountain = 2, plaster = 3, timber = 4, stone = 5 };
 
     struct DrawPart
     {
@@ -114,6 +115,7 @@ private:
         bool pbr = false;
         unsigned int surfaceMaterialId = 0;
         NightSurface nightSurface = NightSurface::none;
+        LandscapeSurface landscapeSurface = LandscapeSurface::none;
     };
 
     std::unordered_map<const aiTexture*, ID3D11ShaderResourceView*> m_textures;

@@ -7,6 +7,8 @@
 #ifndef LAB_LIGHTING_HLSLI
 #define LAB_LIGHTING_HLSLI
 
+#include "RainAir.hlsli"
+
 // 検証シーンと散策マップで照明の定数を共有する。
 cbuffer LabLighting : register(b12)
 {
@@ -118,7 +120,7 @@ float3 labAmbient(float3 normal)
     return AmbientColor.rgb * AmbientColor.a * lerp(0.48, 1.0, saturate(normal.y * 0.5 + 0.5));
 }
 
-float3 labFog(float3 rgb, float3 position)
+float3 clearLabFog(float3 rgb, float3 position)
 {
     const float3 toPoint = position - CameraPosition.xyz;
     const float distance = length(toPoint);
@@ -139,6 +141,27 @@ float3 labFog(float3 rgb, float3 position)
     const float3 transmittance = exp(-depth * float3(0.82, 0.95, 1.12));
     const float3 ray = toPoint / max(distance, 0.0001);
     return rgb * transmittance + hazeInscatter(ray) * (1.0 - transmittance);
+}
+
+float3 weatherMapFog(float3 rgb, float3 position)
+{
+    [branch]
+    if (ruralLabLighting() && FogSettings.y > 0.0 && rainMistStrength() > 0.001)
+    {
+        const float3 ray = position - CameraPosition.xyz;
+        const float transmittance = rainFogTransmittance(CameraPosition.xyz, position);
+        rgb = lerp(rainAirLight(ray / max(length(ray), 0.001)), rgb, transmittance);
+    }
+    return rgb;
+}
+
+float3 labFog(float3 rgb, float3 position)
+{
+    // Replace most of the clear-day blue haze with the neutral rainy atmosphere;
+    // stacking both at full strength washes out vegetation in the middle distance.
+    const float3 clear = clearLabFog(rgb, position);
+    const float rainBlend = ruralLabLighting() ? rainMistStrength() * 0.85 : 0.0;
+    return weatherMapFog(lerp(clear, rgb, rainBlend), position);
 }
 
 float labHash(float2 p)

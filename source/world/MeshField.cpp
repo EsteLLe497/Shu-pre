@@ -24,6 +24,22 @@ constexpr float cellSize = 2.0f;
 constexpr float gridCenter = cellCount * 0.5f;
 constexpr int indexCount = vertexCount * 2 * cellCount + (cellCount - 1) * 2;
 constexpr size_t paintTexels = MeshField::PaintSize * MeshField::PaintSize;
+constexpr int rainCells = 80;
+constexpr float rainRimRadius = 0.40f;
+constexpr std::array<XMFLOAT2, 8> rainRimDirections{{
+    {1, 0}, {0.7071f, 0.7071f}, {0, 1}, {-0.7071f, 0.7071f},
+    {-1, 0}, {-0.7071f, -0.7071f}, {0, -1}, {0.7071f, -0.7071f}
+}};
+
+float rainSiteVariation(std::uint32_t seed)
+{
+    seed ^= seed >> 16;
+    seed *= 0x7feb352du;
+    seed ^= seed >> 15;
+    seed *= 0x846ca68bu;
+    seed ^= seed >> 16;
+    return static_cast<float>(seed & 0x00ffffffu) / 16777216.0f;
+}
 static_assert(sizeof(MeshField::PaintWeights) == 2, "Paint weights must match DXGI_FORMAT_R8G8_UNORM");
 
 Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> terrainTexture(const wchar_t* path)
@@ -184,6 +200,7 @@ void MeshField::Init()
 
     Renderer::CreatePixelShader(&m_PixelShader,
         "shader\\FieldPS.cso");
+    Renderer::CreatePixelShader(m_groundWaterShader.GetAddressOf(), "shader\\GroundWaterPS.cso");
 
     TexMetadata metadata;
     ScratchImage image;
@@ -603,6 +620,80 @@ void MeshField::setShorePaint(const std::vector<std::uint8_t>& paint)
     m_shoreActive = true;
 }
 
+void MeshField::updateRainPuddles()
+{
+    if (m_rainPuddleRevision == m_revision) return;
+    const auto grid = worldGrid();
+    const float stepX = grid.z * cellCount / rainCells;
+    const float stepZ = grid.w * cellCount / rainCells;
+    if (stepX == 0.0f || stepZ == 0.0f)
+    {
+        m_rainPuddleTexture.Reset();
+        m_rainPuddleView.Reset();
+        m_rainPuddleRevision = m_revision;
+        return;
+    }
+
+    // Each cell holds a candidate centre, its bed elevation and a horizontal
+    // spill level. An open downhill route lowers the rim and prevents pooling.
+    std::vector<XMFLOAT4> sites(rainCells * rainCells);
+    for (int z = 0; z < rainCells; ++z)
+    {
+        for (int x = 0; x < rainCells; ++x)
+        {
+            const unsigned int index = z * rainCells + x;
+            const float offsetX = 0.42f + 0.16f * rainSiteVariation(index * 3 + 1);
+            const float offsetZ = 0.42f + 0.16f * rainSiteVariation(index * 3 + 2);
+            const float worldX = grid.x + (x + offsetX) * stepX;
+            const float worldZ = grid.y + (z + offsetZ) * stepZ;
+            float bed = 0.0f;
+            if (!tryGetHeight(worldX, worldZ, bed)) continue;
+            float rim = bed + 1.0f;
+            float lowest = bed;
+            float highest = bed;
+            for (const auto& direction : rainRimDirections)
+            {
+                float height = bed;
+                const float dx = direction.x * stepX * rainRimRadius;
+                const float dz = direction.y * stepZ * rainRimRadius;
+                tryGetHeight(worldX + dx, worldZ + dz, height);
+                rim = std::min(rim, height);
+                lowest = std::min(lowest, height);
+                highest = std::max(highest, height);
+                tryGetHeight(worldX + dx * 0.5f, worldZ + dz * 0.5f, height);
+                lowest = std::min(lowest, height);
+                highest = std::max(highest, height);
+            }
+
+            // Asphalt and compacted soil have small undulations below terrain
+            // resolution. Only model those on genuinely level patches.
+            const bool levelPatch = highest - lowest <= 0.020f;
+            float depth = std::min(0.050f, rim - bed - 0.003f);
+            if (levelPatch && rainSiteVariation(index * 3 + 3) > 0.39f)
+                depth = std::max(depth, 0.016f);
+            if (depth >= 0.003f)
+                sites[index] = { offsetX, offsetZ, bed, depth };
+        }
+    }
+
+    auto* device = Renderer::GetDevice();
+    if (!m_rainPuddleView)
+    {
+        D3D11_TEXTURE2D_DESC desc{};
+        desc.Width = desc.Height = rainCells;
+        desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
+        desc.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+        desc.Usage = D3D11_USAGE_DEFAULT;
+        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        if (FAILED(device->CreateTexture2D(&desc, nullptr, m_rainPuddleTexture.ReleaseAndGetAddressOf()))
+            || FAILED(device->CreateShaderResourceView(m_rainPuddleTexture.Get(), nullptr, m_rainPuddleView.GetAddressOf())))
+            return;
+    }
+    Renderer::GetDeviceContext()->UpdateSubresource(m_rainPuddleTexture.Get(), 0, nullptr,
+        sites.data(), rainCells * sizeof(XMFLOAT4), 0);
+    m_rainPuddleRevision = m_revision;
+}
+
 void MeshField::Uninit()
 {
     if (m_VertexBuffer) m_VertexBuffer->Release();
@@ -621,13 +712,33 @@ void  MeshField::Update()
     GameObject::Update();
 
 }
-void  MeshField::Draw()
+void MeshField::Draw()
 {
     if (!m_VertexBuffer) return;
+    updateRainPuddles();
+    drawSurface(m_PixelShader);
+}
+
+void MeshField::drawGroundWater(ID3D11ShaderResourceView* opaqueColor, ID3D11ShaderResourceView* opaqueDepth)
+{
+    if (!m_VertexBuffer || !m_groundWaterShader || !opaqueColor || !opaqueDepth) return;
+    auto* context = Renderer::GetDeviceContext();
+    ID3D11ShaderResourceView* previous[2]{};
+    context->PSGetShaderResources(11, _countof(previous), previous);
+    ID3D11ShaderResourceView* images[]{opaqueColor, opaqueDepth};
+    context->PSSetShaderResources(11, _countof(images), images);
+    drawSurface(m_groundWaterShader.Get());
+    context->PSSetShaderResources(11, _countof(previous), previous);
+    for (auto* view : previous)
+        if (view) view->Release();
+}
+
+void MeshField::drawSurface(ID3D11PixelShader* shader)
+{
     Renderer::GetDeviceContext()->IASetInputLayout(m_VertexLayout);
 
     Renderer::GetDeviceContext()->VSSetShader(m_VertexShader, NULL, 0);
-    Renderer::GetDeviceContext()->PSSetShader(m_PixelShader, NULL, 0);
+    Renderer::GetDeviceContext()->PSSetShader(shader, nullptr, 0);
 
     MATERIAL material{};
     material.Diffuse = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -643,15 +754,15 @@ void  MeshField::Draw()
         m_grassTexture ? m_grassTexture.Get() : m_Texture, m_paintSampler ? m_paintView.Get() : nullptr,
         m_roadTexture.Get(), m_roadRelief.Get(), m_shoreActive ? m_shoreView.Get() : nullptr,
         m_shoreGravel ? m_shoreGravel.Get() : (m_soilTexture ? m_soilTexture.Get() : m_Texture),
-        m_authoredRoadActive ? m_authoredRoadView.Get() : nullptr };
-    ID3D11ShaderResourceView* previousLayers[8]{};
-    context->PSGetShaderResources(1, 8, previousLayers);
+        m_authoredRoadActive ? m_authoredRoadView.Get() : nullptr, m_rainPuddleView.Get() };
+    ID3D11ShaderResourceView* previousLayers[9]{};
+    context->PSGetShaderResources(1, _countof(previousLayers), previousLayers);
     Microsoft::WRL::ComPtr<ID3D11SamplerState> previousPaintSampler;
     context->PSGetSamplers(1, 1, previousPaintSampler.GetAddressOf());
-    context->PSSetShaderResources(0, 9, layers);
+    context->PSSetShaderResources(0, _countof(layers), layers);
     context->PSSetSamplers(1, 1, m_paintSampler.GetAddressOf());
     drawGeometry();
-    context->PSSetShaderResources(1, 8, previousLayers);
+    context->PSSetShaderResources(1, _countof(previousLayers), previousLayers);
     for (auto* previous : previousLayers)
         if (previous) previous->Release();
     context->PSSetSamplers(1, 1, previousPaintSampler.GetAddressOf());

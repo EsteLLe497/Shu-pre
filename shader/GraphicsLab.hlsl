@@ -702,7 +702,20 @@ float4 postPS(ScreenVertex input) : SV_TARGET
     if (AoSettings.w > 0.5)
     {
         const float ao = sampleAo(input.uv,pixel);
-        rgb *= lerp(1.0,ao*ao,AoSettings.x);
+        float strength = AoSettings.x;
+        // AO is composited after material fog. Do not darken the in-scattered air
+        // with the leaf-depth AO pattern: it makes fogged crowns look mottled.
+        [branch]
+        if (ruralLabLighting() && NightSkyEnabled > 0.5 && FogSettings.y > 0.0 && rainMistStrength() > 0.001)
+        {
+            uint width, height;
+            GroveSceneDepth.GetDimensions(width, height);
+            const float depth = GroveSceneDepth.Load(int3(pixel, 0));
+            const float transmittance = depth < 1.0
+                ? rainFogTransmittance(CameraPosition.xyz, worldAtPixel(pixel, float2(width, height))) : 0.0;
+            strength *= transmittance * transmittance * lerp(1.0, 0.32, rainMistStrength());
+        }
+        rgb *= lerp(1.0,ao*ao,strength);
     }
     if (GroveLight.x > 0.0) rgb += upsampleGroveLight(input.uv,pixel);
     if (PostSettings.w > 0.5)
@@ -714,12 +727,26 @@ float4 postPS(ScreenVertex input) : SV_TARGET
         rgb = lerp(dot(rgb, LumaWeights).xxx, rgb, PostSettings.y);
         const float3 contrast = saturate((rgb - 0.18) * PostSettings.z + 0.18);
         // 晴天の画面でも軒下や樹皮が黒一色に潰れないよう、最も暗い階調を残す。
-        const float shadowDetail = (1.0 - smoothstep(0.012, 0.095, dot(rgb, LumaWeights))) * FogColor.w;
-        rgb = lerp(contrast, rgb, shadowDetail);
+        const float luma = dot(rgb, LumaWeights);
+        const float shadowDetail = (1.0 - smoothstep(0.012, 0.095, luma)) * FogColor.w;
+        const bool nightSky = NightSkyEnabled > 0.5 && SunDirection.y < -0.035;
+        const bool farDepth = NightSkyEnabled > 0.5 && (nightSky || luma < 0.15)
+            && GroveSceneDepth.Load(int3(pixel, 0)) >= 1.0;
+        if (NightSkyEnabled > 0.5 && !farDepth && luma < 0.15)
+        {
+            // Open the toe for surfaces under eaves or between lamps, while keeping black black.
+            const float toe = 1.0 - smoothstep(0.020, 0.15, luma);
+            const float3 surfaceShadows = rgb * (1.0 + (nightSky ? 0.53 : 0.32) * toe);
+            rgb = lerp(contrast, surfaceShadows, max(shadowDetail, toe));
+        }
+        else
+        {
+            rgb = lerp(contrast, rgb, shadowDetail);
+        }
 
         // Map the luminance of the night sky so bright star cores keep their channel ratios.
         [branch]
-        if (NightSkyEnabled > 0.5 && SunDirection.y < -0.035 && GroveSceneDepth.Load(int3(pixel, 0)) >= 1.0)
+        if (nightSky && farDepth)
         {
             const float darkness = 1.0 - smoothstep(-0.19, -0.035, SunDirection.y);
             const float sourceLuma = dot(exposed, LumaWeights);

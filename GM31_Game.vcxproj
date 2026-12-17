@@ -107,6 +107,9 @@
     <ClCompile Include="source\world\RuralWildlife.cpp">
       <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
+    <ClCompile Include="source\world\RuralWeather.cpp">
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
     <ClCompile Include="source\world\RuralSkyLife.cpp">
       <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
@@ -210,6 +213,8 @@
     <ClInclude Include="source\world\Scenery.h" />
     <ClInclude Include="source\world\Vegetation.h" />
     <ClInclude Include="source\world\RuralWildlife.h" />
+    <ClInclude Include="source\world\RuralWeather.h" />
+    <ClInclude Include="source\world\RuralSolar.h" />
     <ClInclude Include="source\world\RuralSkyLife.h" />
     <ClInclude Include="source\world\RuralTrees.h" />
     <ClInclude Include="source\editor\graphicsLab\LabSurfaceTexture.h" />
@@ -313,6 +318,10 @@
     <None Include="shader\TitleFieldSunset.hlsli" />
     <None Include="shader\TitleCabinLighting.hlsli" />
     <None Include="shader\SummerClouds.hlsli" />
+    <None Include="shader\WeatherClouds.hlsli" />
+    <None Include="shader\RainSurface.hlsli" />
+    <None Include="shader\RainAir.hlsli" />
+    <None Include="shader\TerrainRain.hlsli" />
     <None Include="shader\foliageWind.hlsli" />
     <None Include="shader\WaterCommon.hlsli" />
     <None Include="shader\toonCommon.hlsli">
@@ -329,6 +338,14 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\FieldPS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">shader\%(Filename).cso</ObjectFileOutput>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\GroundWaterPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">shader\%(Filename).cso</ObjectFileOutput>
@@ -413,6 +430,26 @@
       <ObjectFileOutput>shader\%(Filename).cso</ObjectFileOutput>
     </FxCompile>
     <FxCompile Include="shader\SkyConstellationPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\RuralRainVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\RuralDripVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\RuralSplashVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\RuralRainPS.hlsl">
       <ShaderType>Pixel</ShaderType>
       <ShaderModel>5.0</ShaderModel>
       <ObjectFileOutput>shader\%(Filename).cso</ObjectFileOutput>

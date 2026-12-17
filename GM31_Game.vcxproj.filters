@@ -104,6 +104,7 @@
     <ClCompile Include="source\world\Scenery.cpp"><Filter>source\world</Filter></ClCompile>
     <ClCompile Include="source\world\Vegetation.cpp"><Filter>source\world</Filter></ClCompile>
     <ClCompile Include="source\world\RuralWildlife.cpp"><Filter>source\world</Filter></ClCompile>
+    <ClCompile Include="source\world\RuralWeather.cpp"><Filter>source\world</Filter></ClCompile>
     <ClCompile Include="source\world\RuralSkyLife.cpp"><Filter>source\world</Filter></ClCompile>
     <ClCompile Include="source\world\RuralTrees.cpp"><Filter>source\world</Filter></ClCompile>
     <ClCompile Include="source\graphics\animation\ActionFile.cpp"><Filter>source\graphics\animation</Filter></ClCompile>
@@ -194,6 +195,8 @@
     <ClInclude Include="source\world\Scenery.h"><Filter>source\world</Filter></ClInclude>
     <ClInclude Include="source\world\Vegetation.h"><Filter>source\world</Filter></ClInclude>
     <ClInclude Include="source\world\RuralWildlife.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\world\RuralWeather.h"><Filter>source\world</Filter></ClInclude>
+    <ClInclude Include="source\world\RuralSolar.h"><Filter>source\world</Filter></ClInclude>
     <ClInclude Include="source\world\RuralSkyLife.h"><Filter>source\world</Filter></ClInclude>
     <ClInclude Include="source\world\RuralTrees.h"><Filter>source\world</Filter></ClInclude>
     <ClInclude Include="source\editor\graphicsLab\LabSurfaceTexture.h"><Filter>source\editor\graphicsLab</Filter></ClInclude>
@@ -295,12 +298,17 @@
     <None Include="shader\TitleFieldSunset.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\TitleCabinLighting.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\SummerClouds.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\WeatherClouds.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\RainSurface.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\RainAir.hlsli"><Filter>shader</Filter></None>
+    <None Include="shader\TerrainRain.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\foliageWind.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\WaterCommon.hlsli"><Filter>shader</Filter></None>
     <None Include="shader\toonCommon.hlsli"><Filter>shader</Filter></None>
     <None Include="imgui\LICENSE.txt"><Filter>external\imgui</Filter></None>
     <FxCompile Include="shader\common.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\FieldPS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\GroundWaterPS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\FieldVS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\grassPS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\grassVS.hlsl"><Filter>shader</Filter></FxCompile>
@@ -312,6 +320,10 @@
     <FxCompile Include="shader\litTextureVS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\litInstancedVS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\unlitTexturePS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\RuralRainVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\RuralDripVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\RuralSplashVS.hlsl"><Filter>shader</Filter></FxCompile>
+    <FxCompile Include="shader\RuralRainPS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\SkyDomePS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\SkyConstellationVS.hlsl"><Filter>shader</Filter></FxCompile>
     <FxCompile Include="shader\SkyConstellationPS.hlsl"><Filter>shader</Filter></FxCompile>

@@ -43,11 +43,11 @@ inline LabLightSettings makeRuralSummerLighting()
     settings.ambientPower = 0.50f;
     settings.shadowStrength = 0.92f;
     settings.shadowSoftness = 1.0f;
-    settings.fog[0] = 0.40f;
-    settings.fog[1] = 0.56f;
-    settings.fog[2] = 0.70f;
-    settings.fogStart = 52.0f;
-    settings.fogDensity = 0.0028f;
+    settings.fog[0] = 0.28f;
+    settings.fog[1] = 0.37f;
+    settings.fog[2] = 0.45f;
+    settings.fogStart = 56.0f;
+    settings.fogDensity = 0.0031f;
     settings.hazeFalloff = 0.037f;
     settings.hazeSun = 0.46f;
     settings.hazeBrightness = 0.91f;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <DirectXMath.h>
+#include <vector>
 
 class MeshField;
 class Player;
@@ -28,9 +29,11 @@ namespace SceneEditor
     enum class ShadowCasters { all, fixed, moving, baked, dynamic };
     bool hasDynamicShadowCasters();
     void drawShadowCasters(ShadowCasters casters = ShadowCasters::all);
-    void drawWildlife(const Vector3& eye, float dt);
+    void drawWildlife(const Vector3& eye, float dt, bool flyingInsects);
     void prepareWater();
-    void drawWater(const Vector3& eye, DirectX::FXMMATRIX viewProjection, float dt);
+    bool rainImpactSurface(float x, float z, float& height, bool& onWater);
+    void rainDripAnchors(const Vector3& eye, std::vector<DirectX::XMFLOAT4>& anchors);
+    void drawWater(const Vector3& eye, DirectX::FXMMATRIX viewProjection, float dt, bool wetGround);
     bool cameraMatrices(Vector3& eye, DirectX::XMMATRIX& view, DirectX::XMMATRIX& projection);
     void updatePhysics(float dt);
     bool isShrineFootstepArea(const Vector3& position);

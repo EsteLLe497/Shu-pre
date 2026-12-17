@@ -1014,6 +1014,15 @@ const Wave::Surface* Wave::waterAtEye(const Layout& settings, const MeshField& t
     return result;
 }
 
+bool Wave::surfaceHeightAt(const Layout& settings, const MeshField& terrain, const Vector3& ground, float& height) const
+{
+    if (m_dirty || m_terrain != &terrain || m_terrainRevision != terrain.revision()) return false;
+    const auto* surface = waterAtEye(settings, terrain, ground);
+    if (!surface) return false;
+    height = surface->center.y;
+    return true;
+}
+
 void Wave::updateRiverMask(const Surface& surface)
 {
     if (m_maskedRiver == surface.firstIndex) return;
@@ -1110,9 +1119,10 @@ bool Wave::prepare(const Layout& settings, MeshField& terrain)
 }
 
 void Wave::draw(const Layout& settings, MeshField& terrain, const Vector3& eye, FXMMATRIX viewProjection, float dt,
-    ID3D11DepthStencilView* readOnlyDepth, ID3D11ShaderResourceView* depthImage)
+    ID3D11DepthStencilView* readOnlyDepth, ID3D11ShaderResourceView* depthImage, bool wetGround)
 {
-    if (!prepare(settings, terrain) || (settings.alphaBlend && settings.opacity <= 0.0f)) return;
+    const bool visibleWater = prepare(settings, terrain) && (!settings.alphaBlend || settings.opacity > 0.0f);
+    if (!visibleWater && (!wetGround || !initialize())) return;
     m_time += dt;
 
     auto* context = Renderer::GetDeviceContext();
@@ -1160,7 +1170,7 @@ void Wave::draw(const Layout& settings, MeshField& terrain, const Vector3& eye, 
     context->PSSetSamplers(3, 1, m_detailSampler.GetAddressOf());
     context->PSSetShaderResources(1, 1, m_maskView.GetAddressOf());
     context->OMGetRenderTargets(1, &currentTarget, &previousDepthView);
-    const bool hasSceneColor = (settings.alphaBlend || settings.reflection > 0.0f)
+    const bool hasSceneColor = (wetGround || settings.alphaBlend || settings.reflection > 0.0f)
         && currentTarget && captureSceneColor(*currentTarget.Get());
     // 撮影時はウィンドウ用ではなく、撮影先と同じ解像度の深度を参照する。
     if (!readOnlyDepth)
@@ -1173,6 +1183,8 @@ void Wave::draw(const Layout& settings, MeshField& terrain, const Vector3& eye, 
         context->OMSetRenderTargets(1, currentTarget.GetAddressOf(), readOnlyDepth);
     }
     ID3D11ShaderResourceView* const depth = readOnlyDepth ? depthImage : nullptr;
+    if (wetGround && hasSceneColor && depth)
+        terrain.drawGroundWater(m_sceneColorView.Get(), depth);
     context->PSSetShaderResources(2, 1, &depth);
     ID3D11ShaderResourceView* const sceneColor = hasSceneColor ? m_sceneColorView.Get() : nullptr;
     context->PSSetShaderResources(4, 1, &sceneColor);
@@ -1223,6 +1235,7 @@ void Wave::draw(const Layout& settings, MeshField& terrain, const Vector3& eye, 
     };
     for (const auto& surface : m_surfaces)
     {
+        if (!visibleWater) break;
         MATERIAL material{};
         material.Diffuse.w = settings.opacity;
         setWaterMaterial(material, surface);
@@ -1231,7 +1244,7 @@ void Wave::draw(const Layout& settings, MeshField& terrain, const Vector3& eye, 
         context->DrawIndexed(surface.indexCount, surface.firstIndex, 0);
     }
 
-    const auto* volume = depth && currentTarget ? waterAtEye(settings, terrain, eye) : nullptr;
+    const auto* volume = visibleWater && depth && currentTarget ? waterAtEye(settings, terrain, eye) : nullptr;
     if (volume)
     {
         ID3D11ShaderResourceView* empty = nullptr;
