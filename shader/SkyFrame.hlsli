@@ -12,11 +12,16 @@ cbuffer SkyFrame : register(b13)
     float4 SkyAircraftFlight;  // along-track position, speed, age, trail lifetime
     float4 SkyAircraftShape;   // length, visibility, flight duration, unused
     float4 SkySummerLighting;  // x: 日差し、y: 田舎町の色調、z: 光輪と光条、w: 夏空の澄み具合
-    float4 SkyOrientation; // scene yaw cosine and sine, lunar albedo available, unused
+    float4 SkyOrientation; // scene yaw cosine and sine, lunar albedo available, daylight sky style
     float4 SkyMeteorStart; // unit direction, brightness
     float4 SkyMeteorPath; // tangent direction, distance traveled in radians
     float4 SkyViewport; // inverse render size, title solar bloom intensity and spread
 };
+
+float photographicDaylight()
+{
+    return SkyOrientation.w * smoothstep(0.38, 0.90, SkyCycle.x);
+}
 
 float3 skySceneTint()
 {

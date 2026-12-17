@@ -136,6 +136,7 @@ void MeshField::Init()
                 : corner + (1.0f - u) * (bottom - corner) + (1.0f - v) * (right - corner);
         }
     }
+    m_baseHeights = m_heights;
     updateVertices();
 
     {
@@ -217,8 +218,13 @@ void MeshField::Init()
 // 地形の上に同じ深度で舗装を描き、地形を削っても路面が浮いたりちらついたりしない。担当:ozawa souma        日付:2026/11/29
 void MeshField::setStationRoad(const XMFLOAT4& route, float width, float railroadZ)
 {
-    m_roadTexture = terrainTexture(L"asset/graphics-lab/gravel-diff.jpg");
-    LabSurfaceTexture::load(Renderer::GetDevice(), Renderer::GetDeviceContext(), L"asset/graphics-lab/concrete-nor_dx.jpg", false,
+    if (width <= 0.0f)
+    {
+        m_roadMaterial = {};
+        return;
+    }
+    if (!m_roadTexture) m_roadTexture = terrainTexture(L"asset/graphics-lab/gravel-diff.jpg");
+    if (!m_roadRelief) LabSurfaceTexture::load(Renderer::GetDevice(), Renderer::GetDeviceContext(), L"asset/graphics-lab/concrete-nor_dx.jpg", false,
         m_roadRelief.ReleaseAndGetAddressOf());
     m_roadRoute = route;
     m_roadMaterial = {m_roadTexture ? width * 0.5f : 0.0f, railroadZ, m_roadRelief ? 1.0f : 0.0f, 0.0f};
@@ -260,8 +266,8 @@ void MeshField::updateVertices()
 
 void MeshField::setHeights(const Heights& heights)
 {
-    m_heights = heights;
-    updateVertices();
+    m_baseHeights = heights;
+    rebuildHeights();
 }
 
 void MeshField::sculpt(float x, float z, float radius, float amount, const float* targetHeight)
@@ -275,13 +281,208 @@ void MeshField::sculpt(float x, float z, float radius, float amount, const float
             if (distance >= radius) continue;
             const float t = 1.0f - distance / radius;
             const float weight = t * t * (3.0f - 2.0f * t);
-            float& height = m_heights[row * vertexCount + col];
+            float& height = m_baseHeights[row * vertexCount + col];
             height += targetHeight ? (*targetHeight - height) * std::min(1.0f, amount * weight) : amount * weight;
             height = std::max(-30.0f, std::min(30.0f, height));
             changed = true;
         }
     }
-    if (changed) updateVertices();
+    if (changed) rebuildHeights();
+}
+
+bool MeshField::Road::valid() const
+{
+    if (!(width >= 1.0f && width <= 20.0f && shoulder >= 0.0f && shoulder <= 12.0f)
+        || points.size() < 2 || points.size() > MaxRoadPoints
+        || surface < Surface::Dirt || surface > Surface::Asphalt) return false;
+    for (size_t i = 0; i < points.size(); ++i)
+    {
+        const auto& p = points[i];
+        if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z)
+            || std::abs(p.x) > 10000.0f || std::abs(p.z) > 10000.0f || std::abs(p.y) > 30.0f) return false;
+        if (i > 0 && std::hypot(p.x - points[i - 1].x, p.z - points[i - 1].z) < 0.5f) return false;
+    }
+    return true;
+}
+
+void MeshField::rebuildHeights()
+{
+    auto next = m_baseHeights;
+    for (size_t i = 0; i < m_roadHeights.size(); ++i)
+        next[i] += (m_roadHeights[i].level - next[i]) * m_roadHeights[i].weight;
+    if (next == m_heights) return;
+    m_heights = next;
+    updateVertices();
+}
+
+bool MeshField::smoothTerrain(float x, float z, float radius, float amount)
+{
+    const auto grid = worldGrid();
+    auto next = m_baseHeights;
+    for (int row = 0; row < vertexCount; ++row)
+        for (int col = 0; col < vertexCount; ++col)
+        {
+            const float d = std::hypot(grid.x + col * grid.z - x, grid.y + row * grid.w - z);
+            if (d >= radius) continue;
+            const int index = row * vertexCount + col;
+            float average = 0.0f;
+            int samples = 0;
+            for (int j = std::max(0, row - 1); j <= std::min(cellCount, row + 1); ++j)
+                for (int i = std::max(0, col - 1); i <= std::min(cellCount, col + 1); ++i)
+                {
+                    average += m_baseHeights[j * vertexCount + i];
+                    ++samples;
+                }
+            const float t = 1.0f - d / radius;
+            next[index] += (average / samples - next[index]) * std::min(1.0f, amount * t * t * (3.0f - 2.0f * t));
+        }
+    if (next == m_baseHeights) return false;
+    setHeights(next);
+    return true;
+}
+
+bool MeshField::flattenArea(const XMFLOAT2& a, const XMFLOAT2& b, float level, float feather)
+{
+    if (m_Scale.y == 0.0f) return false;
+    const auto grid = worldGrid();
+    const float left = std::min(a.x, b.x), right = std::max(a.x, b.x);
+    const float front = std::min(a.y, b.y), back = std::max(a.y, b.y);
+    const float target = std::max(-30.0f, std::min(30.0f, (level - m_Position.y) / m_Scale.y));
+    auto next = m_baseHeights;
+    for (int row = 0; row < vertexCount; ++row)
+        for (int col = 0; col < vertexCount; ++col)
+        {
+            const float x = grid.x + col * grid.z, z = grid.y + row * grid.w;
+            const float dx = std::max({0.0f, left - x, x - right});
+            const float dz = std::max({0.0f, front - z, z - back});
+            const float distance = std::hypot(dx, dz);
+            const float t = distance == 0.0f ? 1.0f : feather > 0.0f ? std::max(0.0f, 1.0f - distance / feather) : 0.0f;
+            auto& height = next[row * vertexCount + col];
+            height += (target - height) * t * t * (3.0f - 2.0f * t);
+        }
+    if (next == m_baseHeights) return false;
+    setHeights(next);
+    return true;
+}
+
+void MeshField::uploadRoadMask(const std::vector<RoadMaskPixel>& mask)
+{
+    m_authoredRoadActive = false;
+    if (mask.empty() || !m_paintSampler) return;
+    auto* device = Renderer::GetDevice();
+    if (!m_authoredRoadView)
+    {
+        D3D11_TEXTURE2D_DESC desc{};
+        desc.Width = desc.Height = ShoreSize;
+        desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
+        desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+        desc.Usage = D3D11_USAGE_DEFAULT;
+        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        if (FAILED(device->CreateTexture2D(&desc, nullptr, m_authoredRoadMask.ReleaseAndGetAddressOf()))
+            || FAILED(device->CreateShaderResourceView(m_authoredRoadMask.Get(), nullptr, m_authoredRoadView.GetAddressOf())))
+            return;
+    }
+    if (!m_shoreGravel) m_shoreGravel = terrainTexture(L"asset/graphics-lab/gravel-diff.jpg");
+    Renderer::GetDeviceContext()->UpdateSubresource(m_authoredRoadMask.Get(), 0, nullptr,
+        mask.data(), ShoreSize * sizeof(RoadMaskPixel), 0);
+    m_authoredRoadActive = true;
+}
+
+void MeshField::setRoads(const std::vector<Road>& roads)
+{
+    const auto grid = worldGrid();
+    m_roadHeights.clear();
+    if (roads.empty() || grid.z == 0.0f || grid.w == 0.0f || m_Scale.y == 0.0f)
+    {
+        uploadRoadMask({});
+        rebuildHeights();
+        return;
+    }
+
+    m_roadHeights.resize(m_heights.size());
+    std::vector<float> nearest(m_heights.size(), INFINITY);
+    std::vector<RoadMaskPixel> mask(ShoreSize * ShoreSize);
+    const auto visit = [&](const XMFLOAT3& a, const XMFLOAT3& b, float reach, int size,
+        float stepX, float stepZ, float originX, float originZ, const auto& sample)
+    {
+        const auto index = [size](float p, float origin, float step) {
+            return std::max(0, std::min(size - 1, static_cast<int>(std::floor((p - origin) / step))));
+        };
+        const int x0 = index(std::min(a.x, b.x) - reach, originX, stepX);
+        const int x1 = index(std::max(a.x, b.x) + reach, originX, stepX);
+        const int z0 = index(std::min(a.z, b.z) - reach, originZ, stepZ);
+        const int z1 = index(std::max(a.z, b.z) + reach, originZ, stepZ);
+        const float dx = b.x - a.x, dz = b.z - a.z, lengthSquared = dx * dx + dz * dz;
+        for (int z = std::min(z0, z1); z <= std::max(z0, z1); ++z)
+            for (int x = std::min(x0, x1); x <= std::max(x0, x1); ++x)
+            {
+                const float px = originX + x * stepX - a.x, pz = originZ + z * stepZ - a.z;
+                const float t = std::max(0.0f, std::min(1.0f, (px * dx + pz * dz) / lengthSquared));
+                const float distance = std::hypot(px - dx * t, pz - dz * t);
+                if (distance < reach) sample(z * size + x, distance, t);
+            }
+    };
+
+    for (const auto& road : roads)
+    {
+        if (!road.valid()) continue;
+        const float half = road.width * 0.5f;
+        // Grade the vertices immediately outside the visible material so narrow paths remain level.
+        const float grade = half + std::max(std::abs(grid.z), std::abs(grid.w)) * 0.5f;
+        for (size_t i = 1; i < road.points.size(); ++i)
+        {
+            const auto& a = road.points[i - 1];
+            const auto& b = road.points[i];
+            visit(a, b, grade + road.shoulder, vertexCount, grid.z, grid.w, grid.x, grid.y,
+                [&](int index, float distance, float along)
+                {
+                    const float t = distance <= grade ? 1.0f : 1.0f - (distance - grade) / road.shoulder;
+                    const float weight = t * t * (3.0f - 2.0f * t);
+                    auto& value = m_roadHeights[index];
+                    if (weight < value.weight || (weight == value.weight && distance >= nearest[index])) return;
+                    nearest[index] = distance;
+                    const float level = (a.y + (b.y - a.y) * along - m_Position.y) / m_Scale.y;
+                    value = {std::max(-30.0f, std::min(30.0f, level)), weight};
+                });
+            const float sx = grid.z * cellCount / ShoreSize, sz = grid.w * cellCount / ShoreSize;
+            visit(a, b, half + 0.65f, ShoreSize, sx, sz, grid.x + sx * 0.5f, grid.y + sz * 0.5f,
+                [&](int index, float distance, float)
+                {
+                    const float t = std::max(0.0f, std::min(1.0f, (half + 0.65f - distance) / 1.15f));
+                    const auto weight = static_cast<std::uint8_t>(t * t * (3.0f - 2.0f * t) * 255.0f + 0.5f);
+                    auto& channel = mask[index][static_cast<size_t>(road.surface)];
+                    channel = std::max(channel, weight);
+                });
+        }
+    }
+    uploadRoadMask(mask);
+    rebuildHeights();
+}
+
+bool MeshField::sculptCoast(float x, float z, float radius, float amount, const XMFLOAT2& inland,
+    float waterLevel, float slope)
+{
+    if (m_Scale.y == 0.0f) return false;
+    const auto grid = worldGrid();
+    bool changed = false;
+    for (int row = 0; row < vertexCount; ++row)
+        for (int col = 0; col < vertexCount; ++col)
+        {
+            const float dx = grid.x + col * grid.z - x, dz = grid.y + row * grid.w - z;
+            const float distance = std::hypot(dx, dz);
+            if (distance >= radius) continue;
+            const float t = std::min((1.0f - distance / radius) * 2.0f, 1.0f);
+            const float weight = t * t * (3.0f - 2.0f * t);
+            const float worldTarget = waterLevel + slope * (dx * inland.x + dz * inland.y);
+            const float target = std::max(-30.0f, std::min(30.0f, (worldTarget - m_Position.y) / m_Scale.y));
+            auto& height = m_baseHeights[row * vertexCount + col];
+            const float next = height + (target - height) * std::min(amount * weight, 1.0f);
+            if (std::abs(next - height) < 0.00001f) continue;
+            height = next;
+            changed = true;
+        }
+    if (changed) rebuildHeights();
+    return changed;
 }
 
 void MeshField::uploadMaterialPaint()
@@ -380,6 +581,28 @@ void MeshField::writeMaterialPaint(std::ostream& output) const
     }
 }
 
+void MeshField::setShorePaint(const std::vector<std::uint8_t>& paint)
+{
+    m_shoreActive = false;
+    if (paint.size() != ShoreSize * ShoreSize * 2 || !m_paintSampler) return;
+    auto* device = Renderer::GetDevice();
+    if (!m_shoreView)
+    {
+        D3D11_TEXTURE2D_DESC desc{};
+        desc.Width = desc.Height = ShoreSize;
+        desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
+        desc.Format = DXGI_FORMAT_R8G8_UNORM;
+        desc.Usage = D3D11_USAGE_DEFAULT;
+        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        if (FAILED(device->CreateTexture2D(&desc, nullptr, m_shoreTexture.ReleaseAndGetAddressOf()))
+            || FAILED(device->CreateShaderResourceView(m_shoreTexture.Get(), nullptr, m_shoreView.GetAddressOf())))
+            return;
+        m_shoreGravel = terrainTexture(L"asset/graphics-lab/gravel-diff.jpg");
+    }
+    Renderer::GetDeviceContext()->UpdateSubresource(m_shoreTexture.Get(), 0, nullptr, paint.data(), ShoreSize * 2, 0);
+    m_shoreActive = true;
+}
+
 void MeshField::Uninit()
 {
     if (m_VertexBuffer) m_VertexBuffer->Release();
@@ -412,20 +635,23 @@ void  MeshField::Draw()
     material.TextureEnable = true;
     material.Specular = m_roadRoute;
     material.Emission = m_roadMaterial;
+    material.Emission.w = (m_shoreActive ? 1.0f : 0.0f) + (m_authoredRoadActive ? 2.0f : 0.0f);
     Renderer::SetMaterial(material);
 
     auto* context = Renderer::GetDeviceContext();
     ID3D11ShaderResourceView* layers[]{ m_Texture, m_soilTexture ? m_soilTexture.Get() : m_Texture,
         m_grassTexture ? m_grassTexture.Get() : m_Texture, m_paintSampler ? m_paintView.Get() : nullptr,
-        m_roadTexture.Get(), m_roadRelief.Get() };
-    ID3D11ShaderResourceView* previousLayers[5]{};
-    context->PSGetShaderResources(1, 5, previousLayers);
+        m_roadTexture.Get(), m_roadRelief.Get(), m_shoreActive ? m_shoreView.Get() : nullptr,
+        m_shoreGravel ? m_shoreGravel.Get() : (m_soilTexture ? m_soilTexture.Get() : m_Texture),
+        m_authoredRoadActive ? m_authoredRoadView.Get() : nullptr };
+    ID3D11ShaderResourceView* previousLayers[8]{};
+    context->PSGetShaderResources(1, 8, previousLayers);
     Microsoft::WRL::ComPtr<ID3D11SamplerState> previousPaintSampler;
     context->PSGetSamplers(1, 1, previousPaintSampler.GetAddressOf());
-    context->PSSetShaderResources(0, 6, layers);
+    context->PSSetShaderResources(0, 9, layers);
     context->PSSetSamplers(1, 1, m_paintSampler.GetAddressOf());
     drawGeometry();
-    context->PSSetShaderResources(1, 5, previousLayers);
+    context->PSSetShaderResources(1, 8, previousLayers);
     for (auto* previous : previousLayers)
         if (previous) previous->Release();
     context->PSSetSamplers(1, 1, previousPaintSampler.GetAddressOf());

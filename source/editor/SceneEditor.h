@@ -29,6 +29,7 @@ namespace SceneEditor
     bool hasDynamicShadowCasters();
     void drawShadowCasters(ShadowCasters casters = ShadowCasters::all);
     void drawWildlife(const Vector3& eye, float dt);
+    void prepareWater();
     void drawWater(const Vector3& eye, DirectX::FXMMATRIX viewProjection, float dt);
     bool cameraMatrices(Vector3& eye, DirectX::XMMATRIX& view, DirectX::XMMATRIX& projection);
     void updatePhysics(float dt);

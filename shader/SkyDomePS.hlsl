@@ -231,7 +231,8 @@ float3 sunOptics(float3 ray, float3 right, float angle, float aa, float transmis
         + sunStreak(offset, float2(0.035, 0.999), float2(0.24, 0.31), aa) * 0.21
         + sunStreak(offset, float2(-0.766, 0.643), float2(0.31, 0.20), aa) * 0.19;
     const float light = halo * sqrt(transmission)
-        + rays * smoothstep(0.10, 0.83, transmission) * smoothstep(0.018, 0.052, angle);
+        + rays * smoothstep(0.10, 0.83, transmission) * smoothstep(0.018, 0.052, angle)
+            * lerp(1.0, 0.19, photographicDaylight());
     return float3(1.0, 0.975, 0.93) * light * SkySummerLighting.z * (1.0 - smoothstep(0.30, 0.36, angle));
 }
 

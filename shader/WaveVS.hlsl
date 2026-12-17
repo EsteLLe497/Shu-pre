@@ -27,7 +27,14 @@ void main(in VS_IN input, uint vertex : SV_VertexID, out PS_IN output)
     }
     float2 origin = output.WorldPosition.xz;
     float strength = smoothstep(0.025, 0.70, input.Normal.x);
-    if (Material.TextureEnable)
+    if (Material.Specular.w > 0.0)
+    {
+        float offshore = oceanOffshoreDistance(origin, Material.Specular.w);
+        if (offshore >= 0.0)
+            strength = smoothstep(0.0, 8.0, offshore);
+        strength *= Material.Specular.y;
+    }
+    else if (Material.TextureEnable)
     {
         int2 cell;
         float2 f;
