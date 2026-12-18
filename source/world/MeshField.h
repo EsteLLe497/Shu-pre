@@ -80,6 +80,12 @@ private:
     XMFLOAT4 m_roadRoute{};
     XMFLOAT4 m_roadMaterial{};
     void uploadMaterialPaint();
+    void updateRainPuddles();
+    void drawSurface(ID3D11PixelShader* shader);
+    Microsoft::WRL::ComPtr<ID3D11Texture2D> m_rainPuddleTexture;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_rainPuddleView;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_groundWaterShader;
+    unsigned int m_rainPuddleRevision = 0;
     unsigned int m_revision = 0;
     void updateVertices();
 	ID3D11Buffer* m_VertexBuffer = nullptr;
@@ -98,6 +104,7 @@ public:
 	void Draw();
     // 独自シェーダーを使用する地形描画入口 担当:ozawa souma        日付:2026/11/28
     void drawGeometry();
+    void drawGroundWater(ID3D11ShaderResourceView* opaqueColor, ID3D11ShaderResourceView* opaqueDepth);
 
 	// 回転のない地形のワールド座標 XZ から、表面の高さを取得する。
 	// 範囲外では false を返す。

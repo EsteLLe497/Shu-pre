@@ -9,16 +9,6 @@ struct GuideVertex
     nointerpolation float marker : TEXCOORD2;
 };
 
-float3 worldDirection(float3 equatorial)
-{
-    const float meridian = equatorial.x * SkySidereal.x + equatorial.z * SkySidereal.y;
-    const float east = equatorial.z * SkySidereal.x - equatorial.x * SkySidereal.y;
-    const float up = meridian * SkySidereal.w + equatorial.y * SkySidereal.z;
-    const float north = equatorial.y * SkySidereal.w - meridian * SkySidereal.z;
-    return float3(east * SkyOrientation.x + north * SkyOrientation.y, up,
-        north * SkyOrientation.x - east * SkyOrientation.y);
-}
-
 bool clipLine(float2 distance, inout float2 limits)
 {
     if (max(distance.x, distance.y) <= 0.0) return false;
@@ -33,7 +23,7 @@ GuideVertex main(float4 from : POSITION0, float3 to : POSITION1, uint vertexId :
 {
     GuideVertex result = (GuideVertex)0;
     result.position = float4(2.0, 2.0, 1.0, 1.0);
-    const float3 worldFrom = worldDirection(from.xyz);
+    const float3 worldFrom = skyWorldDirection(from.xyz);
     const float3 viewFrom = mul(worldFrom, (float3x3)View);
     const float2 projectionScale = float2(Projection[0][0], Projection[1][1]);
     const float2 ndcPerPixel = 2.0 * SkyViewport.xy;
@@ -53,7 +43,7 @@ GuideVertex main(float4 from : POSITION0, float3 to : POSITION1, uint vertexId :
         return result;
     }
 
-    const float3 worldTo = worldDirection(to);
+    const float3 worldTo = skyWorldDirection(to);
     const float3 viewTo = mul(worldTo, (float3x3)View);
     const float2 altitude = float2(worldFrom.y, worldTo.y);
     float2 limits = float2(0.0, 1.0);

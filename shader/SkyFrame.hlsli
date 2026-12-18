@@ -16,7 +16,62 @@ cbuffer SkyFrame : register(b13)
     float4 SkyMeteorStart; // unit direction, brightness
     float4 SkyMeteorPath; // tangent direction, distance traveled in radians
     float4 SkyViewport; // inverse render size, title solar bloom intensity and spread
+    float4 SkyWeather; // cloud cover, rain, storm, lightning intensity
+    float4 SkyWeatherWind; // wind velocity XZ, accumulated wind drift XZ
+    float4 SkyWeatherMotion; // weather time, system enabled, ground wetness, standing water
+    float4 SkyLightning; // strike direction XZ and shape seed
+    float4 SkyWeatherClouds; // low cloud drift XZ, wind strength, reserved
+    float4 SkyCloudClimate; // humidity, convection, cirrus coverage, stratus coverage
+    float4 SkyCloudTracks; // cumulus drift XZ, cirrus drift XZ
+    float4 SkyCloudCells[20]; // horizontal scale, vertical scale, density, development
+    float4 SkySolarAtmosphere; // dawn, golden hour, twilight glow, direct sun
 };
+
+// Local horizon -> fixed equatorial atlas, and its inverse. Share this
+// transform between the star catalog, Milky Way, and constellation guides.
+float3 skyEquatorialDirection(float3 ray)
+{
+    ray.xz = float2(SkyOrientation.x * ray.x - SkyOrientation.y * ray.z,
+        SkyOrientation.y * ray.x + SkyOrientation.x * ray.z);
+    const float meridian = ray.y * SkySidereal.w - ray.z * SkySidereal.z;
+    const float polar = ray.y * SkySidereal.z + ray.z * SkySidereal.w;
+    return float3(meridian * SkySidereal.x - ray.x * SkySidereal.y,
+        polar, meridian * SkySidereal.y + ray.x * SkySidereal.x);
+}
+
+float3 skyWorldDirection(float3 equatorial)
+{
+    const float meridian = equatorial.x * SkySidereal.x + equatorial.z * SkySidereal.y;
+    const float east = equatorial.z * SkySidereal.x - equatorial.x * SkySidereal.y;
+    const float up = meridian * SkySidereal.w + equatorial.y * SkySidereal.z;
+    const float north = equatorial.y * SkySidereal.w - meridian * SkySidereal.z;
+    return float3(east * SkyOrientation.x + north * SkyOrientation.y, up,
+        north * SkyOrientation.x - east * SkyOrientation.y);
+}
+
+// Solar altitude controls twilight visibility. Faint stars, galactic dust,
+// and then the brightest stars fade as the sky brightens (and vice versa).
+// Keep the existing art-directed daylight fade in non-rural scenes.
+// x: faint stars, y: bright stars, z: Milky Way.
+float3 nightSkyVisibility()
+{
+    if (SkyWeatherMotion.y <= 0.5)
+    {
+        const float night = 1.0 - smoothstep(0.0, 0.28, SkyCycle.x);
+        return float3(night, night, night);
+    }
+    const float altitude = SkySun.y;
+    return 1.0 - float3(
+        smoothstep(-0.309017, -0.173648, altitude), // -18 to -10 degrees
+        smoothstep(-0.207912, -0.087156, altitude), // -12 to -5 degrees
+        smoothstep(-0.325568, -0.224951, altitude)); // -19 to -13 degrees
+}
+
+float visibleSolarFeatures()
+{
+    // Precipitation begins rendering at 0.015. Block the disc and its optics before that point.
+    return 1.0 - smoothstep(0.0, 0.014, SkyWeather.y);
+}
 
 float photographicDaylight()
 {

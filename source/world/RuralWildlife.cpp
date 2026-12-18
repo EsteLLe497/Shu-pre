@@ -94,12 +94,12 @@ void RuralWildlife::rebuildSchools(const Wave::Layout& water)
     }
 }
 
-void RuralWildlife::draw(const Wave::Layout& water, const MeshField& terrain, const Vector3& eye, float dt)
+void RuralWildlife::draw(const Wave::Layout& water, const MeshField& terrain, const Vector3& eye, float dt, bool flyingInsects)
 {
     m_time += std::clamp(dt, 0.0f, 0.1f);
     if (m_fish && m_tail) drawFish(water, terrain, eye);
     if (m_frog) drawFrogs(water, terrain, eye);
-    drawInsects(terrain, eye);
+    if (flyingInsects) drawInsects(terrain, eye);
 }
 
 void RuralWildlife::drawFish(const Wave::Layout& water, const MeshField& terrain, const Vector3& eye)

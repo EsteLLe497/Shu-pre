@@ -2,6 +2,8 @@
 #include "WaterCommon.hlsli"
 #include "LabLighting.hlsli"
 #include "SkyColor.hlsli"
+#include "RainSurface.hlsli"
+#include "RuralLighting.hlsli"
 
 Texture2D<float> PondMask : register(t1);
 Texture2D<float> SceneDepth : register(t2);
@@ -22,7 +24,9 @@ float3 waterSkyReflection(float3 direction, float3 surface)
         return FogSettings.w > 0.5 ? labSky(direction) : float3(0.16, 0.33, 0.58);
     if (ruralLabLighting() && FogSettings.w <= 0.5) return float3(0.16, 0.33, 0.58);
     const float3 sky = reflectedSkyColor(direction, surface);
-    return ruralLabLighting() ? srgbToLinear(sky) * lerp(0.97, 1.25, SkyCycle.x) : sky;
+    if (!ruralLabLighting()) return sky;
+    const float3 linearSky = srgbToLinear(sky);
+    return (FogSettings.y > 0.0 ? rainSkyHaze(linearSky, direction) : linearSky) * lerp(0.97, 1.25, SkyCycle.x);
 }
 
 float3 waterMaterialColor(float3 rgb)
@@ -191,6 +195,16 @@ float3 throughWater(float3 source, float distance)
     return source * transmission + waterMaterialColor(float3(0.017, 0.19, 0.23)) * waterSkyTint() * (1.0 - transmission);
 }
 
+float3 freshWaterTransmission(float3 bed, float distance, bool pond)
+{
+    // The bottom remains visible in the shallows. Farther into the water, the
+    // suspended sediment contributes subdued green-grey scattered light.
+    const float3 attenuation = pond ? float3(0.91, 0.66, 0.71) : float3(0.91, 0.57, 0.64);
+    const float3 transmission = exp(-distance * attenuation);
+    const float3 scattering = (pond ? float3(0.048, 0.061, 0.037) : float3(0.026, 0.041, 0.035)) * waterSkyTint();
+    return bed * transmission + scattering * (1.0 - transmission);
+}
+
 float causticStrength(float enabled)
 {
     return Light.Enable ? enabled * lerp(1.0, SkySun.w, SkyCycle.w) : 0.0;
@@ -272,6 +286,12 @@ float4 main(PS_IN input) : SV_Target
     float coverage = ocean ? oceanCoverage : (Material.TextureEnable ? pondCoverage(world, basin)
         : riverCoverage(input.TexCoord, Material.Emission.z, Material.Emission.w));
     clip(coverage - (Material.AlphaBlend ? 0.002 : 0.45));
+    const bool rural = ruralLabLighting();
+    const bool pond = Material.TextureEnable && !ocean;
+    const bool ruralPond = rural && pond;
+    const bool ruralRiver = rural && !ocean && !pond;
+    const float clearDay = rural && !ocean
+        ? smoothstep(0.39, 0.91, SkyCycle.x) * (1.0 - smoothstep(0.10, 0.71, SkyWeather.x)) : 0.0;
     float2 ripple;
     float foamNoise;
     float bankFoam = 0.0;
@@ -303,12 +323,24 @@ float4 main(PS_IN input) : SV_Target
         float weight = 1.0 - abs(phase * 2.0 - 1.0);
         float2 flowA = float2(across, along - localSpeed * phase * cycle);
         float2 flowB = float2(across, along - localSpeed * second * cycle);
-        float2 stretch = float2(1.28, 0.48);
+        float2 stretch = ruralRiver ? float2(1.12, 0.68) : float2(1.28, 0.48);
         float2 localDx = ddx(input.TexCoord) * stretch, localDy = ddy(input.TexCoord) * stretch;
         float3 detail = lerp(waterDetail(flowB * stretch, 0.0, localDx, localDy),
             waterDetail(flowA * stretch, 0.0, localDx, localDy), weight);
         float2 local = detail.xy * stretch;
-        local *= lerp(1.0, 0.60, bank);
+        [branch]
+        if (clearDay > 0.001 && appearance.x > 0.0)
+        {
+            // Small capillary ripples travel with the channel at two speeds.
+            // Their projected derivatives keep the reflections from aliasing at a distance.
+            const float2 capillaryScale = float2(1.75, 1.42);
+            const float3 capillary = lerp(waterDetail(flowB * capillaryScale + 13.25, 0.0,
+                ddx(input.TexCoord) * capillaryScale, ddy(input.TexCoord) * capillaryScale),
+                waterDetail(flowA * capillaryScale + 13.25, 0.0,
+                ddx(input.TexCoord) * capillaryScale, ddy(input.TexCoord) * capillaryScale), weight);
+            local = lerp(local, local * 0.54 + capillary.xy * 0.56, clearDay);
+        }
+        local *= ruralRiver ? lerp(0.76, 0.26, bank) : lerp(1.0, 0.60, bank);
         foamNoise = detail.z;
         bankFoam = smoothstep(0.67, 0.90, bank) * (1.0 - smoothstep(0.91, 1.0, bank))
             * exp2(-depth * 0.9) * saturate(Material.Emission.y * 0.35);
@@ -320,19 +352,45 @@ float4 main(PS_IN input) : SV_Target
 
     ripple *= appearance.x * lerp(0.28, 1.0, smoothstep(0.02, 0.85, depth));
     float3 toEye = normalize(CameraPosition.xyz - input.WorldPosition.xyz);
-    float3 normal = normalize(input.Normal.xyz + float3(ripple.x, 0.0, ripple.y));
+    float3 surfaceNormal = input.Normal.xyz;
+    if (ruralRiver)
+        surfaceNormal = normalize(lerp(surfaceNormal, float3(0.0, 1.0, 0.0), clearDay * 0.39));
+    if (ruralPond)
+    {
+        ripple *= 0.68;
+        surfaceNormal = normalize(lerp(float3(0.0, 1.0, 0.0), surfaceNormal, 0.64));
+    }
     bool belowSurface = toEye.y < 0.0;
+    const float surfaceDay = belowSurface ? 0.0 : clearDay;
+    RainRings rings = (RainRings)0;
+    if (rural && !belowSurface && SkyWeather.y > 0.015)
+        rings = rainRings(world, max(length(worldDx), length(worldDy)), 1.0);
+    const float2 rainSlope = rings.slope * (ruralPond ? 0.12 : 0.085);
+    float3 normal = normalize(surfaceNormal + float3(ripple.x + rainSlope.x, 0.0, ripple.y + rainSlope.y));
     if (belowSurface) normal = -normal;
     float incidence = saturate(dot(normal, toEye));
-    float fresnel = 0.022 + 0.978 * pow(1.0 - incidence, 5.0);
+    float fresnel = lerp(0.022, 0.0204, surfaceDay)
+        + 0.978 * pow(1.0 - incidence, lerp(5.0, 4.5, surfaceDay));
     float innerReflection = 1.0 - smoothstep(0.64, 0.74, incidence);
     float3 reflectionDirection = reflect(-toEye, normal);
     float opacity = Material.AlphaBlend ? Material.Diffuse.a : 1.0;
     float reflected = saturate(ReflectionStrength * fresnel) * opacity * (2.0 - opacity);
+    const float shallow = 1.0 - smoothstep(0.05, 0.42, depth);
+    if (ruralPond && !belowSurface)
+        reflected *= lerp(0.72, 0.48, shallow * smoothstep(0.0, 0.30, incidence));
     float3 reflection = 0.0;
     [branch]
     if (reflected > 0.001)
+    {
         reflection = waterSkyReflection(reflectionDirection, input.WorldPosition.xyz);
+        if (surfaceDay > 0.001)
+        {
+            const float luminance = dot(reflection, float3(0.2126, 0.7152, 0.0722));
+            const float horizon = smoothstep(-0.035, 0.27, reflectionDirection.y);
+            const float3 waterSky = lerp(luminance.xxx, reflection, 0.73) * lerp(0.51, 0.93, horizon);
+            reflection = lerp(reflection, waterSky, surfaceDay);
+        }
+    }
     uint width = 1, height = 1;
     float contact = 0.0;
     float3 opaqueWorld = input.WorldPosition.xyz - float3(0.0, depth, 0.0);
@@ -348,7 +406,7 @@ float4 main(PS_IN input) : SV_Target
         path = min(path, gap);
         contact = (1.0 - smoothstep(0.06, 0.34, gap)) * smoothstep(0.015, 0.095, fwidth(gap));
         [branch]
-        if (!belowSurface && HasSceneColor != 0.0 && reflected > 0.065 && reflectionDirection.y > 0.015)
+        if (!belowSurface && HasSceneColor != 0.0 && reflected > lerp(0.065, 0.036, surfaceDay) && reflectionDirection.y > 0.015)
             reflection = reflectedScene(input.WorldPosition.xyz, normal, reflectionDirection, reflection, size);
     }
     float3 towardLight = normalize(-Light.Direction.xyz);
@@ -356,12 +414,25 @@ float4 main(PS_IN input) : SV_Target
     float3 flatNormal = float3(0.0, belowSurface ? -1.0 : 1.0, 0.0);
     float glintAngle = saturate(dot(normalize(lerp(flatNormal, normal, appearance.x)), halfVector));
     float sunlight = Light.Enable ? (appearance.x * 0.76 * pow(glintAngle, 136.0) + 0.16 * pow(glintAngle, 38.0)) : 0.0;
+    sunlight *= visibleSolarFeatures();
+    float sunVisibility = 1.0;
+    [branch]
+    if (surfaceDay > 0.001 && Light.Enable)
+    {
+        sunVisibility = ruralSunVisibility(input.WorldPosition.xyz, float3(0.0, 1.0, 0.0));
+        const float ripplesResolved = 1.0 - smoothstep(0.023, 0.18, max(length(worldDx), length(worldDy)));
+        const float glint = pow(glintAngle, lerp(57.0, 182.0, ripplesResolved)) * lerp(0.15, 0.72, appearance.x);
+        sunlight = lerp(sunlight, glint * sunVisibility, surfaceDay);
+    }
 
     float3 subsurface = lerp(float3(0.10, 0.37, 0.38), float3(0.013, 0.14, 0.23), 1.0 - exp2(-path * 0.85));
     if (ocean)
         subsurface = lerp(float3(0.07, 0.44, 0.48), float3(0.008, 0.10, 0.25), 1.0 - exp2(-path * 0.52));
     subsurface = waterMaterialColor(subsurface);
     subsurface *= waterSkyTint();
+    const float3 sediment = lerp(float3(0.18, 0.20, 0.133), float3(0.048, 0.065, 0.059),
+        1.0 - exp(-path * 0.61)) * waterSkyTint();
+    subsurface = lerp(subsurface, sediment, surfaceDay);
     float foam = max(max(0.80 * shoreline, 0.86 * contact), 0.32 * bankFoam)
         * smoothstep(0.48, 0.72, foamNoise) * smoothstep(0.12, 0.6, appearance.x);
     float alpha = 1.0;
@@ -386,10 +457,29 @@ float4 main(PS_IN input) : SV_Target
             float caustics = causticStrength(appearance.y);
             float light = caustics > 0.0 ? causticLight(background.xz, elapsed, backgroundDepth) * caustics : 0.0;
             light *= smoothstep(0.02, 0.20, backgroundDepth) * exp2(-backgroundDepth * 0.55);
-            subsurface = throughWater(transmitted + light * 0.22 * float3(0.48, 0.89, 0.94),
-                min(path, length(input.WorldPosition.xyz - background)) * opacity);
+            const float distanceInWater = min(path, length(input.WorldPosition.xyz - background)) * opacity;
+            subsurface = throughWater(transmitted + light * 0.22 * float3(0.48, 0.89, 0.94), distanceInWater);
+            if (surfaceDay > 0.001)
+            {
+                const float3 sunThroughWater = light * sunVisibility * float3(0.095, 0.103, 0.075);
+                const float3 bottom = transmitted * lerp(0.98, 0.76, smoothstep(0.03, 0.56, backgroundDepth));
+                subsurface = lerp(subsurface, freshWaterTransmission(bottom + sunThroughWater, distanceInWater, pond),
+                    surfaceDay);
+            }
         }
         else alpha *= opacity;
+    }
+    if (ruralPond && !belowSurface)
+    {
+        const float3 silt = waterMaterialColor(float3(0.36, 0.29, 0.21)) * waterSkyTint();
+        subsurface = lerp(subsurface, silt, lerp(0.38, 0.09, surfaceDay) * shallow);
+        foam *= 0.23;
+        sunlight *= 0.49;
+    }
+    if (ruralRiver && !belowSurface)
+    {
+        foam *= lerp(0.66, 0.23, surfaceDay);
+        sunlight *= lerp(0.73, 0.84, surfaceDay);
     }
     float3 color = lerp(subsurface, reflection, reflected);
     // 川面のきらめきも、地上と同じ夏の日差しに合わせる。担当:ozawa souma        日付:2026/11/29
@@ -397,6 +487,13 @@ float4 main(PS_IN input) : SV_Target
         : Light.Diffuse.rgb * (1.0 + 0.65 * SkySummerLighting.x);
     color += sunTint * sunlight * ReflectionStrength * opacity;
     color = lerp(color, waterMaterialColor(float3(0.81, 0.91, 0.93)) * waterSkyTint(), foam * opacity);
-    if (ruralLabLighting()) return float4(max(color, 0.0), alpha);
+    if (rural && !belowSurface && rings.crest > 0.0)
+    {
+        const float3 highlight = lerp(float3(0.018, 0.034, 0.057), float3(0.41, 0.48, 0.55), SkyCycle.x);
+        color += highlight * rings.crest * (0.055 + 0.087 * fresnel);
+        if (StreetLightOptions.y > 0.0)
+            color += streetWaterReflection(input.WorldPosition.xyz, normal, toEye, 0.68) * rings.crest * 0.17;
+    }
+    if (rural) return float4(weatherMapFog(max(color, 0.0), input.WorldPosition.xyz), alpha);
     return float4(FogSettings.z > 0.5 ? labFog(max(color, 0.0), input.WorldPosition.xyz) : saturate(color), alpha);
 }

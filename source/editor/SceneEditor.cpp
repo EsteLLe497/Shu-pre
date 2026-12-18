@@ -21,6 +21,7 @@
 #include "graphics/effects/Particle.h"
 #include "gameplay/Camera.h"
 #include "world/SkyDome.h"
+#include "world/RuralSolar.h"
 #include "editor/graphicsLab/LabLightPanel.h"
 #include "graphics/animation/animationModel.h"
 #include "imgui/imgui.h"
@@ -137,6 +138,7 @@ namespace
             return Scenery::selectSurface(*m_model, m_treeInstance, modelWorld(), origin, direction, hit);
         }
         bool hasFixedShadow() const { return m_model && !m_model->trees && m_model->mesh.windReach() == 0; }
+        bool usesTreeModel() const { return m_model && m_model->trees != nullptr; }
         bool load(const std::string& path, float yaw)
         {
             m_model = Scenery::load(path);
@@ -2709,25 +2711,49 @@ namespace
                 const int minutes = static_cast<int>(clock.hour * 60.0f);
                 ImGui::Text(u8"現在の時刻  %02d:%02d", minutes / 60, minutes % 60);
                 ImGui::SliderFloat(u8"時刻##sky", &clock.hour, 0.0f, 23.999f, "", ImGuiSliderFlags_AlwaysClamp);
-                if (ImGui::Button(u8"朝##sky")) clock.hour = 5.6f;
+                if (ImGui::Button(u8"\u671d\u65e5##sky")) clock.hour = RuralSolar::sunriseHour(21.5f * RuralSolar::pi / 180.0f);
                 ImGui::SameLine();
                 if (ImGui::Button(u8"昼##sky")) clock.hour = 12.0f;
                 ImGui::SameLine();
-                if (ImGui::Button(u8"夕方##sky")) clock.hour = 18.7f;
+                if (ImGui::Button(u8"\u5915\u65e5##sky")) clock.hour = RuralSolar::sunsetHour(21.5f * RuralSolar::pi / 180.0f);
                 ImGui::SameLine();
                 if (ImGui::Button(u8"夜##sky")) clock.hour = 21.0f;
                 ImGui::SliderFloat(u8"一日の長さ（現実の分）", &clock.dayMinutes, 1.0f, SkyDome::Clock::maxDayMinutes, "%.0f",
                     ImGuiSliderFlags_AlwaysClamp);
                 ImGui::Checkbox(u8"編集中も時間を進める", &clock.runInEditor);
                 ImGui::Checkbox(u8"星座線（F4）", &clock.showConstellations);
-                ImGui::Checkbox(u8"昼は設定した太陽方向を使う", &clock.labSunDirection);
+                ImGui::Checkbox(u8"\u7167\u660e\u78ba\u8a8d\u7528\u306e\u56fa\u5b9a\u592a\u967d\u65b9\u5411", &clock.labSunDirection);
                 ImGui::SliderFloat(u8"夏の日差し", &clock.summerSun, 0.0f, 1.5f, "%.2f",
                     ImGuiSliderFlags_AlwaysClamp);
                 ImGui::SliderFloat(u8"田舎町の色調", &clock.townAtmosphere, 0.0f, 1.0f, "%.2f",
                     ImGuiSliderFlags_AlwaysClamp);
                 ImGui::SliderFloat(u8"夏空の澄み具合", &clock.clearSummerSky, 0.0f, 1.0f, "%.2f",
                     ImGuiSliderFlags_AlwaysClamp);
+                if (auto* weather = sky->weather(); weather && ImGui::TreeNode(u8"\u5929\u6c17\u3068\u98a8##ruralWeather"))
+                {
+                    const char* const modes[] = {u8"\u81ea\u52d5", u8"\u6674\u308c", u8"\u66c7\u308a", u8"\u96e8", u8"\u96f7\u96e8"};
+                    int mode = static_cast<int>(weather->mode());
+                    if (ImGui::Combo(u8"\u5929\u6c17##weatherMode", &mode, modes, IM_ARRAYSIZE(modes)))
+                        weather->setMode(static_cast<RuralWeather::Mode>(mode));
+                    const auto& weatherFrame = weather->frame();
+                    ImGui::Text(u8"\u73fe\u5728 %s  \u98a8\u901f %.1f m/s", modes[static_cast<int>(weather->current())],
+                        std::hypot(weatherFrame.windX, weatherFrame.windZ));
+                    ImGui::Text(u8"\u6e7f\u5ea6 %.0f%%  \u5bfe\u6d41\u306e\u5f37\u3055 %.0f%%",
+                        weatherFrame.humidity * 100.0f, weatherFrame.convection * 100.0f);
+                    auto& wind = weather->windSettings();
+                    ImGui::Checkbox(u8"\u98a8\u3092\u624b\u52d5\u3067\u6307\u5b9a##manualWind", &wind.manual);
+                    ImGui::BeginDisabled(!wind.manual);
+                    ImGui::SliderFloat(u8"\u98a8\u901f##windSpeed", &wind.speed, 0.0f, 20.0f, "%.1f m/s");
+                    ImGui::SliderFloat(u8"\u98a8\u5411\uff08\u5317\u304b\u3089\u6642\u8a08\u56de\u308a\uff09##windHeading", &wind.headingDegrees, 0.0f, 360.0f, "%.0f deg");
+                    ImGui::EndDisabled();
+                    ImGui::TreePop();
+                }
                 const auto sun = sky->sunDirection();
+                const float rise = RuralSolar::sunriseHour();
+                const float set = RuralSolar::sunsetHour();
+                ImGui::Text(u8"\u65e5\u306e\u51fa %02d:%02d  \u65e5\u306e\u5165\u308a %02d:%02d",
+                    int(rise), int(rise * 60.0f) % 60, int(set), int(set * 60.0f) % 60);
+                ImGui::Text(u8"\u592a\u967d\u306e\u9ad8\u5ea6 %.1f deg", std::asin(std::clamp(sun.y, -1.0f, 1.0f)) * 180.0f / RuralSolar::pi);
                 ImGui::BeginDisabled(sun.y <= 0.0f);
                 if (ImGui::Button(u8"太陽を見る"))
                 {
@@ -4452,7 +4478,8 @@ void SceneEditor::processPlayMode()
     if (!open) return;
 
     const auto orbit = Manager::GetGameObj<Camera>()->orbitSettings();
-    const auto skyClock = Manager::GetGameObj<SkyDome>()->clock();
+    auto* editSky = Manager::GetGameObj<SkyDome>();
+    const auto skyClock = editSky->clock();
     stopMotionPreview();
     stopWaterEdit();
     stopPlantEdit();
@@ -4467,6 +4494,7 @@ void SceneEditor::processPlayMode()
     Manager::GetGameObj<Camera>()->orbitSettings() = orbit;
     auto* playSky = Manager::GetGameObj<SkyDome>();
     playSky->clock() = skyClock;
+    if (editSky->weather() && playSky->weather()) *playSky->weather() = *editSky->weather();
     if (wildlifeEnabled) playSky->enableRuralFlights();
     terrain->setHeights(editWorld->terrain->baseHeights());
     terrain->setMaterialPaint(editWorld->terrain->materialPaint());
@@ -4648,7 +4676,7 @@ namespace
             ImGui::BeginDisabled(benchTargetMinute == currentMinute);
             if (ImGui::Button(u8"この時刻まで待つ", {buttonWidth, 0}))
             {
-                sky->clock().hour = benchTargetMinute / 60.0f;
+                sky->skipToHour(benchTargetMinute / 60.0f);
                 benchRestOpen = false;
             }
             ImGui::EndDisabled();
@@ -4689,15 +4717,88 @@ void SceneEditor::drawPlayMode()
     ImGui::End();
 }
 
-void SceneEditor::drawWater(const Vector3& eye, FXMMATRIX viewProjection, float dt)
+void SceneEditor::drawWater(const Vector3& eye, FXMMATRIX viewProjection, float dt, bool wetGround)
 {
     if (!terrain) return;
-    waterRenderer.draw(water, *terrain, eye, viewProjection, dt);
+    waterRenderer.draw(water, *terrain, eye, viewProjection, dt, nullptr, nullptr, wetGround);
 }
 
 void SceneEditor::prepareWater()
 {
     if (terrain) waterRenderer.prepare(water, *terrain);
+}
+
+bool SceneEditor::rainImpactSurface(float x, float z, float& height, bool& onWater)
+{
+    if (!terrain || !terrain->tryGetHeight(x, z, height)) return false;
+    const Vector3 ground{x, height, z};
+    onWater = waterRenderer.surfaceHeightAt(water, *terrain, ground, height);
+    return true;
+}
+
+void SceneEditor::rainDripAnchors(const Vector3& eye, std::vector<XMFLOAT4>& anchors)
+{
+    anchors.clear();
+    constexpr size_t maxAnchors = 112;
+    const XMVECTOR up = XMVectorSet(0, 1, 0, 0);
+    for (const bool leaves : {false, true})
+    {
+        for (const auto& entry : entries)
+        {
+            if (entry.placement.kind != Kind::Model || entry.object->usesAlphaBlend()) continue;
+            const auto& position = entry.object->GetPosition();
+            const float dx = position.x - eye.x, dz = position.z - eye.z;
+            if (dx * dx + dz * dz > (leaves ? 22.0f * 22.0f : 36.0f * 36.0f)) continue;
+            const auto& asset = entry.placement.asset;
+            auto* prop = static_cast<StaticProp*>(entry.object);
+            const bool canopy = prop->usesTreeModel() || asset.find("beech.glb") != std::string::npos
+                || asset.find("plane.glb") != std::string::npos || asset.find("oak.glb") != std::string::npos
+                || asset.find("valley-bamboo") != std::string::npos;
+            const bool roof = asset.find("rural-town/station.glb") != std::string::npos
+                || asset.find("village-house") != std::string::npos || asset.find("shelter") != std::string::npos
+                || asset.find("shrine-worship-hall") != std::string::npos || asset.find("shrine-sanctuary") != std::string::npos
+                || asset.find("shrine-temizuya") != std::string::npos || asset.find("farm-tool-shed") != std::string::npos;
+            if (leaves ? !canopy : !roof) continue;
+
+            const auto local = prop->halfExtents();
+            const auto world = prop->modelWorld();
+            const auto& box = prop->selectionBounds();
+            const float bottom = box.Center.y - box.Extents.y;
+            const float objectHeight = box.Extents.y * 2.0f;
+            const bool alongX = local.x >= local.z;
+            const int count = leaves ? 6 : 16;
+            for (int i = 0; i < count; ++i)
+            {
+                float u = 0.0f, v = 0.0f;
+                if (leaves)
+                {
+                    const float azimuth = 2.39996f * i + position.x * 0.17f + position.z * 0.21f;
+                    const float reach = 0.37f + 0.07f * i;
+                    u = std::cos(azimuth) * reach;
+                    v = std::sin(azimuth) * reach;
+                }
+                else
+                {
+                    const float along = (static_cast<float>(i % 8) / 7.0f - 0.5f) * 1.52f;
+                    const float side = i < 8 ? -1.0f : 1.0f;
+                    u = alongX ? along : side;
+                    v = alongX ? side : along;
+                }
+                for (const float inset : {0.95f, 0.81f, 0.68f})
+                {
+                    const auto point = XMVector3TransformCoord(XMVectorSet(u * local.x * inset, 0.0f, v * local.z * inset, 1.0f), world);
+                    const float start = leaves ? bottom + objectHeight * 0.37f : bottom + objectHeight + 0.15f;
+                    const auto ray = XMVectorSet(XMVectorGetX(point), start, XMVectorGetZ(point), 1.0f);
+                    float hit = objectHeight * (leaves ? 0.64f : 0.50f) + 0.17f;
+                    if (!prop->selectSurface(ray, leaves ? up : -up, hit)) continue;
+                    const float y = start + (leaves ? hit : -hit) - (leaves ? 0.021f : 0.075f);
+                    anchors.push_back({XMVectorGetX(point), y, XMVectorGetZ(point), leaves ? 1.0f : 0.0f});
+                    if (anchors.size() >= maxAnchors) return;
+                    break;
+                }
+            }
+        }
+    }
 }
 
 bool SceneEditor::cameraMatrices(Vector3& eye, XMMATRIX& view, XMMATRIX& projection)
@@ -4823,10 +4924,11 @@ void SceneEditor::drawShadowCasters(ShadowCasters casters)
     }
 }
 
-void SceneEditor::drawWildlife(const Vector3& eye, float dt)
+void SceneEditor::drawWildlife(const Vector3& eye, float dt, bool flyingInsects)
 {
     if (!terrain || !wildlifeEnabled) return;
-    wildlife.draw(water, *terrain, eye, dt);
+    wildlife.draw(water, *terrain, eye, dt, flyingInsects);
+    if (!flyingInsects) return;
     for (size_t i = 0; i < static_cast<size_t>(activeStreetLights.options.x); ++i)
     {
         const auto& lamp = activeStreetLights.lights[i];
