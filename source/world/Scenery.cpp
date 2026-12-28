@@ -49,6 +49,7 @@ namespace
     std::vector<Deferred> deferred;
     constexpr UINT instancesPerUpload = 2048;
     float windTime = 0.0f;
+    XMFLOAT2 windVelocity{2.4f, 1.8f};
     constexpr float meadowDetailDistance = 8.0f;
 
     float distanceFromCameraSquared(FXMMATRIX world)
@@ -96,7 +97,7 @@ namespace
         windDesc.ByteWidth = sizeof(XMFLOAT4);
         windDesc.Usage = D3D11_USAGE_DEFAULT;
         windDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-        const XMFLOAT4 wind{ windTime, 0, 0, 0 };
+        const XMFLOAT4 wind{ windTime, windVelocity.x, windVelocity.y, 0 };
         D3D11_SUBRESOURCE_DATA initialWind{};
         initialWind.pSysMem = &wind;
         Renderer::GetDevice()->CreateBuffer(&windDesc, &initialWind, pipeline.wind.ReleaseAndGetAddressOf());
@@ -180,14 +181,15 @@ BoundingBox Scenery::Model::selectionBounds() const
     return trees ? trees->selectionBounds : BoundingBox({ 0, 0, 0 }, halfExtents());
 }
 
-void Scenery::begin(FXMMATRIX view, CXMMATRIX projection, float dt)
+void Scenery::begin(FXMMATRIX view, CXMMATRIX projection, float dt, XMFLOAT2 velocity)
 {
     BoundingFrustum local(projection);
     local.Transform(frustum.emplace(), XMMatrixInverse(nullptr, view));
     windTime += std::max(0.0f, dt);
+    windVelocity = velocity;
     if (pipeline.wind)
     {
-        const XMFLOAT4 wind{ windTime, 0, 0, 0 };
+        const XMFLOAT4 wind{ windTime, windVelocity.x, windVelocity.y, 0 };
         Renderer::GetDeviceContext()->UpdateSubresource(pipeline.wind.Get(), 0, nullptr, &wind, 0, 0);
     }
 }
@@ -322,5 +324,6 @@ void Scenery::reset()
     batches.clear();
     deferred.clear();
     windTime = 0.0f;
+    windVelocity = {2.4f, 1.8f};
     pipeline = {};
 }

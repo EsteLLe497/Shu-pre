@@ -12,7 +12,8 @@
 
 namespace RuralTrees
 {
-    constexpr float windReach = 0.016f;
+    // Maximum displacement at 20 m/s, including crosswind flutter.
+    constexpr float windReach = 0.15f;
 
     struct Mesh
     {

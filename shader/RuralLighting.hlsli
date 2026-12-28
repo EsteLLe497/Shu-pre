@@ -21,7 +21,8 @@ float3 ruralLabAmbient(float3 normal)
 
 float3 ruralLabSun()
 {
-    return lerp(Light.Diffuse.rgb, SunColor.rgb * SunColor.a, ruralDaylight());
+    const float blend = SkyWeatherMotion.y > 0.5 ? smoothstep(-0.01, 0.17, SkySun.y) : ruralDaylight();
+    return lerp(Light.Diffuse.rgb, SunColor.rgb * SunColor.a, blend);
 }
 
 void applyMapFog(inout float3 color, float3 position)
@@ -50,7 +51,8 @@ void applyMapFog(inout float3 color, float3 position)
     }
     float3 night = linearToSrgb(color);
     applyRuralAir(night, CameraPosition.xyz, position);
-    color = lerp(srgbToLinear(night), labFog(color, position), lighting);
+    const float3 clear = lerp(srgbToLinear(night), clearLabFog(color, position), lighting);
+    color = weatherMapFog(lerp(clear, color, rainMistStrength() * 0.85), position);
 }
 
 float ruralSunVisibility(float3 position, float3 normal)

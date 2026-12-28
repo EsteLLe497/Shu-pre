@@ -26,6 +26,8 @@ float4 main(float4 position : SV_POSITION, noperspective float3 profile : TEXCOO
         blue = float3(0.46, 0.68, 0.90);
         opacity = (core + glow) * ends;
     }
-    const float night = 1.0 - smoothstep(0.025, 0.20, SkyCycle.x);
-    return float4(ruralLabLighting() ? srgbToLinear(blue) : blue, opacity * visibility * night);
+    const float night = SkyWeatherMotion.y > 0.5 ? nightSkyVisibility().x
+        : 1.0 - smoothstep(0.025, 0.20, SkyCycle.x);
+    const float clearView = 1.0 - smoothstep(0.20, 0.91, SkyWeather.x);
+    return float4(ruralLabLighting() ? srgbToLinear(blue) : blue, opacity * visibility * night * clearView);
 }

@@ -36,7 +36,7 @@ namespace Scenery
     };
 
     std::shared_ptr<Model> load(const std::string& path, AnimationModel::SurfaceMaterialClassifier classify = nullptr);
-    void begin(FXMMATRIX view, CXMMATRIX projection, float dt);
+    void begin(FXMMATRIX view, CXMMATRIX projection, float dt, XMFLOAT2 windVelocity = {2.4f, 1.8f});
     void beginShadow(const BoundingOrientedBox& region, ID3D11PixelShader* depthPixel);
     void endShadow();
     BoundingBox bounds(const Model& model, FXMMATRIX world);

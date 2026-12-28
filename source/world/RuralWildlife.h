@@ -12,7 +12,7 @@ class RuralWildlife
 public:
     void load();
     void invalidateRiver() { m_riverDirty = true; }
-    void draw(const Wave::Layout& water, const MeshField& terrain, const Vector3& eye, float dt);
+    void draw(const Wave::Layout& water, const MeshField& terrain, const Vector3& eye, float dt, bool flyingInsects);
     void drawLampInsects(const XMFLOAT4& lamp, const XMFLOAT4& beam, float power, const Vector3& eye);
 
 private:

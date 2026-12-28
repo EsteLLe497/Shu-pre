@@ -11,6 +11,11 @@ float roadStroke(float distance, float halfWidth, float pixel)
     return 1.0 - smoothstep(halfWidth - pixel, halfWidth + pixel, abs(distance));
 }
 
+float3 asphaltAlbedo(float grain, float wear)
+{
+    return lerp(float3(0.265, 0.275, 0.275), float3(0.385, 0.380, 0.354), wear) * (0.67 + 0.74 * grain);
+}
+
 void stationRoad(float3 world, float3 normal, out float3 asphalt, out float3 surfaceNormal, out float coverage)
 {
     asphalt = 0.0;
@@ -45,8 +50,7 @@ void stationRoad(float3 world, float3 normal, out float3 asphalt, out float3 sur
     // 骨材と古い補修の色を分け、タイヤの通る場所に黒ずみを薄く重ねる。
     const float patch = smoothstep(0.39, 0.65, broad * 0.64 + wear * 0.36 + coarse * 0.14);
     const float tire = 1.0 - smoothstep(0.03, 0.40, abs(abs(side) - 1.10 + 0.12 * broad));
-    asphalt = lerp(float3(0.265, 0.275, 0.275), float3(0.385, 0.380, 0.354), patch);
-    asphalt *= (0.67 + 0.74 * grainValue) * (1.0 - tire * (0.07 + 0.14 * patch));
+    asphalt = asphaltAlbedo(grainValue, patch) * (1.0 - tire * (0.07 + 0.14 * patch));
     const float fissure = abs(terrainVariation(ground * float2(1.42, 2.8) + coarse * 0.29) - 0.52);
     const float hairline = (1.0 - smoothstep(0.014, 0.041, fissure))
         * smoothstep(0.49, 0.72, wear) * (1.0 - smoothstep(0.035, 0.13, max(footprint.x, footprint.y)));

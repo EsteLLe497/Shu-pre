@@ -23,7 +23,8 @@ float4 shadeLabTree(PS_IN input)
         const float4 leaf = g_Texture.Sample(g_SamplerState, input.TexCoord);
         // 頂点のアルファは樹冠内での空の見え方。影と色の切り抜きには葉のテクスチャだけを使う。
         clip(leaf.a - Material.AlphaCutoff);
-        const float shadow = ruralSunVisibility(position + SkySun.xyz * 0.036, normal);
+        const float weatherSoftness = ruralLabLighting() ? smoothstep(0.45, 0.95, SkyWeather.x) : 0.0;
+        const float shadow = lerp(ruralSunVisibility(position + SkySun.xyz * 0.036, normal), 1.0, weatherSoftness * 0.84);
         const float summer = saturate(SkySummerLighting.x);
         const bool lab = ruralLabLighting();
         const float3 sky = lab ? ruralLabAmbient(normal)
@@ -31,8 +32,11 @@ float4 shadeLabTree(PS_IN input)
         const float3 sun = lab ? ruralLabSun() : lerp(Light.Diffuse.rgb * 2.3, summerSunlight() * 2.25, summer);
         const float3 albedo = input.Diffuse.rgb * (0.55 + leaf.r * 0.58);
         lampAlbedo = albedo;
+        const float3 cloudySky = lab ? ruralLabAmbient(float3(0.0, 0.38, 0.0)) : sky;
         color = ruralDisplayColor(treeLeafLight(albedo, normal, -Light.Direction.xyz, toEye, shadow,
-            input.Diffuse.a, leaf.r, sky, sun, SkySun.w * (lab ? GroveLight.y : 1.0)));
+            lerp(input.Diffuse.a, 0.75, weatherSoftness * 0.58), leaf.r,
+            lerp(sky, cloudySky, weatherSoftness * 0.70), sun * (1.0 - 0.70 * weatherSoftness),
+            SkySun.w * (lab ? GroveLight.y : 1.0) * (1.0 - weatherSoftness * 0.85)));
     }
     else
     {
@@ -51,6 +55,33 @@ float4 shadeLabTree(PS_IN input)
     if (ruralLabLighting()) color += saturate(lampAlbedo) * streetIrradiance(position, normal);
     applyMapFog(color, position);
     return float4(color, objectOpacity());
+}
+
+// Negative ambient tags are LandscapeSurface values from AnimationModel.
+static const float LandscapeForest = -1.0;
+static const float LandscapeMountain = -2.0;
+static const float LandscapePlaster = -3.0;
+static const float LandscapeTimber = -4.0;
+static const float LandscapeStone = -5.0;
+
+float3 weatheredAlbedo(float3 color, float3 position, float3 normal, float surface)
+{
+    const float2 alongWall = float2(dot(position.xz, float2(0.8, 0.6)), position.y);
+    const float2 grainUV = position.xz * 9.0 + position.y * float2(7.1, 10.7);
+    const float grainFootprint = length(fwidth(grainUV));
+    const float grain = (skyNoise(grainUV) - 0.5) * (1.0 - smoothstep(0.25, 0.75, grainFootprint));
+    if (surface == LandscapePlaster)
+    {
+        const float rain = smoothstep(0.37, 0.78, skyNoise(alongWall * float2(3.8, 0.61)));
+        const float3 stain = lerp(1.03.xxx, float3(0.76, 0.79, 0.73), rain * 0.76);
+        return color * stain * (1.0 + 0.12 * grain);
+    }
+    const float patch = skyNoise(position.xz * 1.7 + position.y * float2(0.97, 1.3));
+    if (surface == LandscapeTimber)
+        return color * lerp(float3(0.82, 0.86, 0.88), float3(1.07, 1.07, 1.04), patch)
+            * (1.0 + 0.13 * grain);
+    const float damp = smoothstep(0.42, 0.76, patch) * lerp(0.33, 0.70, saturate(normal.y));
+    return color * lerp(1.05.xxx, float3(0.63, 0.77, 0.63), damp) * (1.0 + 0.20 * grain);
 }
 
 void main(in PS_IN In, out float4 outDiffuse : SV_Target)
@@ -114,6 +145,15 @@ void main(in PS_IN In, out float4 outDiffuse : SV_Target)
         outDiffuse.a *= objectOpacity();
         return;
     }
+    const float surface = Material.Ambient.w;
+    const bool rural = ruralLabLighting();
+    [branch]
+    if (rural && (surface == LandscapePlaster || surface == LandscapeTimber || surface == LandscapeStone))
+        outDiffuse.rgb = weatheredAlbedo(outDiffuse.rgb, In.WorldPosition.xyz, normal, surface);
+    const float damp = rural && (surface == LandscapeTimber || surface == LandscapeStone)
+        ? SkyWeatherMotion.z * smoothstep(0.52, 0.95, normal.y) : 0.0;
+    outDiffuse.rgb *= 1.0 - 0.30 * damp;
+
     const float3 toLight = -Light.Direction.xyz;
     const float incidence = dot(normal, toLight);
     const float visibility = ruralSunVisibility(In.WorldPosition.xyz, normal);
@@ -126,7 +166,21 @@ void main(in PS_IN In, out float4 outDiffuse : SV_Target)
         transmission = saturate(-incidence) * (0.14 + 0.32 * forward) * SkySun.w;
     }
     float3 color;
-    if (Material.Shininess >= 1.0)
+    if (rural && (surface == LandscapeForest || surface == LandscapeMountain))
+    {
+        // The distant forest and the slope use the same palette. A billboard's
+        // plane normal does not describe the lighting of the canopy it depicts.
+        const bool forest = surface == LandscapeForest;
+        const float3 position = In.WorldPosition.xyz;
+        const float2 slope = position.xz + position.y * float2(0.43, 0.65);
+        const float grove = skyNoise(slope * 0.084);
+        const float3 woodland = lerp(float3(0.13, 0.21, 0.14), float3(0.25, 0.33, 0.21), grove);
+        const float3 slopeColor = lerp(outDiffuse.rgb * float3(0.82, 0.91, 0.98), woodland, 0.56);
+        const float3 crownColor = lerp(outDiffuse.rgb * float3(0.78, 0.87, 0.99), woodland, 0.25);
+        const float3 canopyNormal = normalize(float3(normal.x, 1.7, normal.z));
+        color = ruralDiffuse(forest ? crownColor : slopeColor, forest ? canopyNormal : normal, visibility, 0.0);
+    }
+    else if (Material.Shininess >= 1.0)
     {
         float2 roughMetal = Material.Emission.xy;
         if (Material.Shininess >= 2.0)
@@ -141,16 +195,19 @@ void main(in PS_IN In, out float4 outDiffuse : SV_Target)
             surfaceNormal = ruralMappedNormal(normal, In.WorldPosition.xyz, In.TexCoord, detail);
         }
         const float3 toEye = normalize(CameraPosition.xyz - In.WorldPosition.xyz);
-        color = ruralSurface(srgbToLinear(saturate(outDiffuse.rgb)), roughMetal.x, roughMetal.y,
+        color = ruralSurface(srgbToLinear(saturate(outDiffuse.rgb)), lerp(roughMetal.x, 0.34, damp), roughMetal.y,
             surfaceNormal, normal, toEye, visibility, 1.0);
     }
     else
     {
         color = ruralDiffuse(outDiffuse.rgb, normal, visibility, transmission);
     }
-    if (ruralLabLighting())
+    if (rural)
     {
         color += srgbToLinear(saturate(outDiffuse.rgb)) * streetIrradiance(In.WorldPosition.xyz, normal);
+        if (damp > 0.01 && StreetLightOptions.y > 0.0)
+            color += streetWaterReflection(In.WorldPosition.xyz, normal,
+                normalize(CameraPosition.xyz - In.WorldPosition.xyz), 0.44) * damp * 0.27;
         if (Material.Emission.w < -1.5)
             color += StreetLightOptions.y * (float3(0.31, 0.46, 0.57) + srgbToLinear(saturate(outDiffuse.rgb)));
         else if (Material.Emission.w < 0.0)

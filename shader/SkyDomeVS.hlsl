@@ -13,8 +13,16 @@ void main(uint vertexId : SV_VertexID, out float4 position : SV_POSITION, out fl
     // 太陽を覆う雲は全画素で共通。頂点側で中心の透過率を調べ、光条が雲を突き抜けないようにする。
     sunTransmission = 0.0;
     const float3 viewSun = mul(SkySun.xyz, (float3x3)View);
-    if (SkySummerLighting.z > 0.0 && viewSun.z > 0.0)
-        sunTransmission = saturate(1.0 - summerClouds(SkySun.xyz, CameraPosition.xyz, true).a);
+    if (SkySummerLighting.z > 0.0 && viewSun.z > 0.0 && visibleSolarFeatures() > 0.0)
+    {
+        const float fairWeather = fairCumulusWeight();
+        float cloudOpacity = 0.0;
+        if (fairWeather > 0.001)
+            cloudOpacity += fairWeatherCumulus(SkySun.xyz, CameraPosition.xyz, true).a * fairWeather;
+        if (fairWeather < 0.999)
+            cloudOpacity += summerClouds(SkySun.xyz, CameraPosition.xyz, true).a * (1.0 - fairWeather);
+        sunTransmission = saturate(1.0 - cloudOpacity);
+    }
     // View は頂点ステージにある。光条の向きもここで作り、画素側へそのまま渡す。
     const float3 cameraUp = mul((float3x3)View, float3(0, 1, 0));
     const float3 tangent = cross(cameraUp, SkySun.xyz);
