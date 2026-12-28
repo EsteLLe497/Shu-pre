@@ -200,6 +200,7 @@ bool PreviewScene::loadModel(const char* path)
     m_controls.actions.reset();
     m_controls.performance.bind(*m_model, path);
     m_controls.skirt.bind(*m_model,path);
+    m_controls.parts.bind(*m_model,path,m_controls.skirt);
     m_model->setPoseModifier([this](AnimationModel& model) {
         if (m_samplingBase)
         {
@@ -212,9 +213,12 @@ bool PreviewScene::loadModel(const char* path)
             const auto& name = i < 0 ? m_controls.clipName : m_timeline.clips[i].name;
             return _stricmp(name.c_str(),"Sitting") == 0 ? 1.f : 0.f;
         };
-        m_controls.skirt.apply(model,m_controls.bindPose ? 0.f :
-            seated(mix.first)*(1-mix.weight) + seated(mix.second)*mix.weight);
-        m_controls.performance.apply(model);
+        const float sitting = m_controls.bindPose ? 0.f :
+            seated(mix.first)*(1-mix.weight) + seated(mix.second)*mix.weight;
+        m_controls.skirt.apply(model,sitting);
+        m_controls.parts.applyBody(model);
+        m_controls.performance.apply(model,!m_controls.parts.overrideHair());
+        m_controls.parts.applySway(model,sitting);
     });
     m_controls.motionNames = HeroineAnimationAssets::listMotions(path);
     m_controls.motionStatus = m_controls.bindPose ? "No compatible motion. Showing bind pose." : nullptr;
@@ -293,7 +297,7 @@ void PreviewScene::Draw()
         const float yaw = XM_PI + m_toonShader.settings().modelYaw;
         m_model->setModelYawOffset(yaw);
         m_controls.openRig = m_rig.draw(*m_model, m_controls.loadedCharacterPath, m_toonShader,
-            m_grid, XMMatrixRotationY(yaw) * m_modelAnchor.GetMatrx());
+            m_grid, m_controls.parts, XMMatrixRotationY(yaw) * m_modelAnchor.GetMatrx());
         m_lastClip.clear();
         ToonPanel::draw();
         return;
@@ -355,6 +359,8 @@ void PreviewScene::Draw()
         m_profiler.beginPerformance();
         performance.syncActionAudio(m_timeline);
         performance.update(*m_model, Manager::animationDeltaSeconds(), world * view, m_controls.workspace.view());
+        m_controls.parts.update(*m_model,world * view,showUi &&
+            m_controls.workspace.visible(PreviewWorkspace::Inspector) && m_controls.activeTab == InspectorTab::Parts);
         m_profiler.finishPerformance();
         m_model->setModelYawOffset(XM_PI + m_toonShader.settings().modelYaw);
         auto& overlay = performance.overlay;
@@ -379,13 +385,23 @@ void PreviewScene::Draw()
         m_model->setPoseMetrics(nullptr);
         performance.locateFace(*m_model, world);
         m_profiler.finishPose();
-        m_toonShader.bindSurface();
+        m_toonShader.bindSurface(m_controls.parts.showingMask());
         m_model->Draw();
         m_toonShader.drawOutline(*m_model);
         m_profiler.finishModel();
-        if (showUi && (overlay.bones || overlay.ghost))
-            performance.drawOverlay(world * view * PreviewCamera::projection(), m_controls.workspace.view(),
-                !m_camera.dragging() && PreviewCamera::mouseOverViewport());
+        if (showUi)
+        {
+            const auto rect = m_controls.workspace.view();
+            const auto transform = world * view * PreviewCamera::projection();
+            const bool interactive = !m_camera.dragging() && PreviewCamera::mouseOverViewport();
+            const bool editing = m_controls.workspace.visible(PreviewWorkspace::Inspector) &&
+                m_controls.activeTab == InspectorTab::Parts;
+            if (editing)
+                m_controls.parts.interact(*m_model,transform,{rect.x,rect.y,rect.w,rect.h},
+                    interactive && !performance.draggingAsset());
+            else if (overlay.bones || overlay.ghost)
+                performance.drawOverlay(transform,rect,interactive);
+        }
     }
 
 

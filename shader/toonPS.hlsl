@@ -47,6 +47,13 @@ float4 main(PS_IN pixel) : SV_Target
 
     color.a *= objectOpacity();
 
+    // Retain cutouts and subtle shape cues without tinting the mask with the fabric or hair.
+    if (shadingMode == PartMaskMode)
+    {
+        float facing = saturate(dot(normalize(pixel.Normal.xyz), normalize(float3(-0.4, 0.8, -0.5))));
+        return float4(pixel.Diffuse.rgb * (0.82 + 0.18 * facing), color.a);
+    }
+
     const float3 surfaceColor = color.rgb;
     const bool rural = ruralLabLighting();
     const bool cabin = rural && SkyViewport.w > 0.0 && CabinHalfExtents.x > 0.0;

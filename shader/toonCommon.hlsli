@@ -4,6 +4,8 @@
 // §ìÒ:Masatora Tanaka        “ú•tF2026/11/11
 // =========================================================
 // C++ ‘¤‚Ì ToonConstants ‚Æ“¯‚¶‡˜‚É‚»‚ë‚¦‚éB
+static const int PartMaskMode = -1;
+
 cbuffer ToonBuffer : register(b6)
 {
     float lightThreshold;

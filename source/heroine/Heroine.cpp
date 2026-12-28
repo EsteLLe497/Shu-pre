@@ -178,6 +178,8 @@ bool Heroine::sit(bool loop)
     // タイトルはループ、本編の既存呼び出しは末尾保持を維持する。
     m_singleAction = !loop;
     m_sitting = true;
+    if (auto* train = Manager::GetGameObj<TitleTrain>())
+        train->seat.bind(*m_AnimationModel);
     m_modelStatus = loop ? u8"座りモーションをループ再生中。" : u8"座り姿勢を再生中。末尾で保持します。椅子・足IKの位置合わせは未実装です。";
     return true;
 }
@@ -276,7 +278,9 @@ void Heroine::Draw()
     auto* cabin = Manager::GetGameObj<TitleTrain>();
     const bool cabinLighting = cabin && cabin->bindCabinLighting();
     m_toonShader.bindSurface();
+    if (cabin && cabin->seat.comparing) cabin->seat.drawBefore(*m_AnimationModel);
     GameObject::Draw();
+    if (cabin && cabin->seat.comparing) cabin->seat.drawAfter();
     if (!usesAlphaBlend() || opacity() >= 1)
         m_toonShader.drawOutline(*m_AnimationModel);
     if (cabinLighting) TitleTrain::unbindCabinLighting();
@@ -446,6 +450,9 @@ void Heroine::initLookAt()
                 m_mouthForward = direction(-head.a3, -head.b3, -head.c3);
             }
         m_hairWind.apply(model);
+        if (m_sitting)
+            if (auto* train = Manager::GetGameObj<TitleTrain>())
+                train->seat.update(model,m_poseDeltaSeconds);
     });
 }
 

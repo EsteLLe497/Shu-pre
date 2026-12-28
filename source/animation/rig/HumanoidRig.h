@@ -58,6 +58,9 @@ namespace Rig
         float travel = 1;
     };
 
+    struct LimbError { float degrees = 0; int segments = 0; };
+    LimbError measureLimbs(const Skeleton& source, const Skeleton& target);
+
     using Pose = std::vector<std::pair<std::string, aiMatrix4x4>>;
     bool transfer(const Skeleton& source, Skeleton& target, const Settings& settings, Pose& pose);
 }

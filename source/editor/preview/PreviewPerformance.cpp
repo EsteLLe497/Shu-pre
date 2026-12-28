@@ -282,6 +282,7 @@ bool PreviewPerformance::loadRecording(const std::string& name)
     lipItem = TitleAudio::externalItem;
     editingKeys = true;
     recording = name;
+    previewLayer = -1;
     fingerprint = clip.fingerprint;
     voiceStrength = clip.strength;
     lipRangeStart = 0;
@@ -346,6 +347,46 @@ void PreviewPerformance::drawAudioAssets(const ImGuiTextFilter& filter, bool ref
     if (!status.empty()) ImGui::TextWrapped("%s",status.c_str());
 }
 
+void PreviewPerformance::drawLayerMonitor()
+{
+    ImGui::SeparatorText(u8"演技の合成  /  比較");
+    if (ImGui::RadioButton(u8"合成後",previewLayer < 0)) previewLayer = -1;
+    ImGui::SameLine();
+    if (ImGui::RadioButton(u8"台詞演技なし",previewLayer == 0)) previewLayer = 0;
+    ImGui::SetItemTooltip(u8"プレビュー専用。台詞に保存されている設定は変わりません");
+    const char* names[] = {u8"上半身",u8"仕草",u8"視線",u8"表情",u8"口形"};
+    const float weights[] = {layers.motion.empty() || maskMissing ? 0.f : layers.upper,
+        layers.gesture,layers.gaze,layers.face,layers.mouth};
+    const ImU32 colors[] = {IM_COL32(71,160,255,255),IM_COL32(245,162,65,255),
+        IM_COL32(62,201,177,255),IM_COL32(207,127,242,255),IM_COL32(254,99,122,255)};
+    for (int i = 0; i < Dialogue::layerCount; ++i)
+    {
+        ImGui::PushID(i);
+        if (ImGui::Selectable(names[i],previewLayer == i+1,0,{68,ImGui::GetTextLineHeight()}))
+            previewLayer = previewLayer == i+1 ? -1 : i+1;
+        ImGui::SetItemTooltip(u8"この行だけを試聴。もう一度押すと合成後に戻ります");
+        ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_PlotHistogram,colors[i]);
+        ImGui::ProgressBar(weights[i],{-1,ImGui::GetTextLineHeight()});
+        ImGui::PopStyleColor();
+        ImGui::SetItemTooltip(u8"ミュート・ソロ・フェード・キー反映後の合成係数。実際の変位量とは異なります");
+        ImGui::PopID();
+    }
+
+    // The five values below show the actual voice signal after the mouth layer gain.
+    const auto& vowelsNow = audio.mouthPose();
+    const char* kana[] = {u8"あ",u8"い",u8"う",u8"え",u8"お"};
+    const float width = (ImGui::GetContentRegionAvail().x - 4*ImGui::GetStyle().ItemSpacing.x)/5;
+    ImGui::PushStyleColor(ImGuiCol_PlotHistogram,IM_COL32(192,57,99,255));
+    for (int i = 0; i < 5; ++i)
+    {
+        if (i) ImGui::SameLine();
+        ImGui::ProgressBar(vowelsNow[i]*layers.mouth,{width,ImGui::GetFrameHeight()},kana[i]);
+        ImGui::SetItemTooltip(u8"音声の母音ウェイト × 口形レイヤー");
+    }
+    ImGui::PopStyleColor();
+}
+
 void PreviewPerformance::drawLip()
 {
     if (!wasLip) audio.previewAt(lipItem, 0);
@@ -379,6 +420,7 @@ void PreviewPerformance::drawLip()
     float time = std::min(audio.previewSeconds(), track.duration);
     if (external)
     {
+        drawLayerMonitor();
         overlay.controls();
         if (drawMaskSelection(overlay, line.layers.mask))
         {
@@ -524,6 +566,7 @@ void PreviewPerformance::bind(AnimationModel& model, const std::string& path)
 {
     modelPath = path;
     motions = HeroineAnimationAssets::listMotions(path);
+    previewLayer = -1;
     failedLayer.clear();
     overlay.reset();
     hair.bind(model);
@@ -645,6 +688,14 @@ void PreviewPerformance::update(AnimationModel& model, float seconds, FXMMATRIX 
         const int ms = static_cast<int>(std::lround(time * 1000));
         const int duration = static_cast<int>(std::lround(audio.lipTrack(lipItem).duration * 1000));
         layers = line.layers.sample(ms, duration);
+        if (previewLayer >= 0)
+        {
+            if (previewLayer != 1) layers.upper = 0;
+            if (previewLayer != 2) layers.gesture = 0;
+            if (previewLayer != 3) layers.gaze = 0;
+            if (previewLayer != 4) layers.face = 0;
+            if (previewLayer != 5) layers.mouth = 0;
+        }
         layers.motion = HeroineAnimationAssets::canonicalMotionName(layers.motion);
         if (!layers.motion.empty() && !model.hasAnimation(layers.motion.c_str()) && layers.motion != failedLayer &&
             !HeroineAnimationAssets::loadMotion(model, layers.motion, modelPath))
@@ -654,6 +705,7 @@ void PreviewPerformance::update(AnimationModel& model, float seconds, FXMMATRIX 
     }
     else
     {
+        previewLayer = -1;
         layers = {};
         gesture.reset();
         look.dialogueGaze = Dialogue::Gaze::player;
@@ -712,7 +764,7 @@ void PreviewPerformance::update(AnimationModel& model, float seconds, FXMMATRIX 
     look.update(atan2f(x, 2.0f), atan2f(y, hypotf(x, 2.0f)), 2.0f, valid, seconds);
 }
 
-void PreviewPerformance::apply(AnimationModel& model)
+void PreviewPerformance::apply(AnimationModel& model, bool useTitleHair)
 {
     maskMissing = !model.applyUpperBody(layers);
     aiMatrix4x4 head;
@@ -738,7 +790,7 @@ void PreviewPerformance::apply(AnimationModel& model)
         rotate(bones[2], look.eyeYaw() * layers.gaze, look.eyePitch() * layers.gaze);
         rotate(bones[3], look.eyeYaw() * layers.gaze, look.eyePitch() * layers.gaze);
     }
-    hair.apply(model);
+    if (useTitleHair) hair.apply(model);
     if (overlay.bones || overlay.ghost) model.captureJoints(overlay.after);
 }
 

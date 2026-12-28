@@ -1,9 +1,40 @@
 ﻿#include "editor/preview/PoseOverlay.h"
 #include "imgui/imgui.h"
 #include <cassert>
+#include "editor/preview/MaskBrush.h"
+
+static void checkBrush()
+{
+    const MaskBrush::Point front[] = {{0,0,.25f},{80,0,.25f},{0,80,.25f}};
+    const MaskBrush::Point back[] = {{0,0,.8f},{80,0,.8f},{0,80,.8f}};
+    const unsigned face[] = {0,1,2};
+    const unsigned reversed[] = {2,1,0};
+    MaskBrush pick(8,9,8,9,0);
+    pick.triangle(2,front,face);
+    pick.triangle(1,back,face);
+    assert(pick.hits().size() == 1 && pick.hits()[0].mesh == 2 && pick.hits()[0].vertex == 0);
+
+    MaskBrush stroke(8,8,60,8,3);
+    stroke.triangle(1,back,face);
+    stroke.triangle(2,front,reversed);
+    int covered = 0;
+    bool foundEnd = false;
+    for (const auto& hit : stroke.hits())
+    {
+        if (hit.mesh < 0) continue;
+        assert(hit.mesh == 2);
+        foundEnd |= hit.vertex == 1;
+        ++covered;
+    }
+    assert(covered == 52*7+29 && foundEnd);
+    MaskBrush outside(75,75,75,75,0);
+    outside.triangle(0,front,face);
+    assert(outside.hits()[0].mesh < 0);
+}
 
 int main()
 {
+    checkBrush();
     ImGui::CreateContext();
     auto& io = ImGui::GetIO();
     io.IniFilename = nullptr;

@@ -206,6 +206,28 @@ namespace Rig
         }
     }
 
+    LimbError measureLimbs(const Skeleton& source, const Skeleton& target)
+    {
+        LimbError result;
+        if (!source.valid(hips) || !target.valid(hips)) return result;
+        const auto basis = facing(target) * facing(source).Conjugate();
+        for (int i = 0; i < count; ++i)
+        {
+            if (!limb(i) || !source.valid(i) || !source.valid(i+1) ||
+                !target.valid(i) || !target.valid(i+1)) continue;
+            const auto segment = [i](const Skeleton& rig) {
+                return position(rig.nodes[rig.mapping[i+1]].world) - position(rig.nodes[rig.mapping[i]].world);
+            };
+            const auto a = basis.Rotate(segment(source));
+            const auto b = segment(target);
+            if (a.SquareLength() < 1e-10f || b.SquareLength() < 1e-10f) continue;
+            result.degrees += std::atan2((a ^ b).Length(),a * b) * 57.2957795f;
+            ++result.segments;
+        }
+        if (result.segments) result.degrees /= result.segments;
+        return result;
+    }
+
     bool transfer(const Skeleton& source, Skeleton& target, const Settings& settings, Pose& pose)
     {
         pose.clear();

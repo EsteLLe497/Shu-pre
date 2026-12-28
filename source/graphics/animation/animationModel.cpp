@@ -8,6 +8,7 @@
 	#include "framework/GameObject.h"
 #include <wrl/client.h>
 #include "graphics/animation/ActionSequence.h"
+#include "animation/SkirtCloth.h"
 #include "assimp/config.h"
 #include "assimp/BaseImporter.h"
 #include "assimp/Importer.hpp"
@@ -211,6 +212,16 @@ namespace
 void AnimationModel::Draw()
 {
     drawAt(XMMatrixRotationY(m_modelYawOffset) * m_GameObject->GetMatrx());
+}
+
+// Compare one mesh without changing the animation pose or its normal draw buffer.
+void AnimationModel::drawWithVertexBuffer(unsigned meshIndex, ID3D11Buffer* replacement)
+{
+    if (!replacement || meshIndex >= m_AiScene->mNumMeshes) return;
+    auto* original = m_VertexBuffer[meshIndex];
+    m_VertexBuffer[meshIndex] = replacement;
+    Draw();
+    m_VertexBuffer[meshIndex] = original;
 }
 
 void AnimationModel::drawAt(FXMMATRIX world)
@@ -1046,6 +1057,8 @@ void AnimationModel::CreateBone(aiNode* node)
         m_landingRightFoot = nullptr;
         m_morphNames.clear();
         m_morphLayers.clear();
+        m_vertexTint.clear();
+        m_motionAnchors.clear();
         m_overlayMorph = MorphLayer{};
         m_correctiveOffsets.clear();
         m_correctiveWeight = 0;
@@ -1136,6 +1149,7 @@ void AnimationModel::sampleBones(const aiAnimation& animation, double tick, Root
         bone->second.AnimationMatrix = aiMatrix4x4(scale, rotation.Normalize(), position);
     }
     timer.finish(&PoseMetrics::bones);
+    size_t anchor = 0;
 }
 
 void AnimationModel::applyPose(const aiAnimation& animation, double tick, RootTravel rootTravel, float weight)
@@ -1188,12 +1202,7 @@ bool AnimationModel::applyUpperBody(const Dialogue::LayerPose& layer)
 void AnimationModel::refreshPose()
 {
     if (!m_AiScene) return;
-    m_poseRestore.clear();
-    if (m_poseModifier) m_poseModifier(*this);
-    uploadPose();
-    // Keep FK for the next transition; do not accumulate the procedural correction.
-    for (const auto& original : m_poseRestore) original.first->AnimationMatrix = original.second;
-    m_poseRestore.clear();
+    uploadModifiedPose(m_poseModifier);
 }
 
 void AnimationModel::captureJoints(std::vector<JointPose>& joints) const
@@ -1247,7 +1256,8 @@ bool AnimationModel::rotateBoneModelSpace(const char* name, const aiMatrix4x4& r
 }
 
 // Retargeted transforms are local to the destination skeleton.
-void AnimationModel::applyLocalPose(const std::vector<std::pair<std::string, aiMatrix4x4>>& pose)
+void AnimationModel::applyLocalPose(const std::vector<std::pair<std::string, aiMatrix4x4>>& pose,
+    const std::function<void(AnimationModel&)>& modifier)
 {
     if (!m_AiScene) return;
     m_correctiveWeight = 0;
@@ -1257,7 +1267,17 @@ void AnimationModel::applyLocalPose(const std::vector<std::pair<std::string, aiM
         const auto bone = m_Bone.find(entry.first);
         if (bone != m_Bone.end()) bone->second.AnimationMatrix = entry.second;
     }
+    uploadModifiedPose(modifier);
+}
+
+// Preserve FK for transitions and prevent per-frame accumulation of secondary motion.
+void AnimationModel::uploadModifiedPose(const std::function<void(AnimationModel&)>& modifier)
+{
+    m_poseRestore.clear();
+    if (modifier) modifier(*this);
     uploadPose();
+    for (const auto& original : m_poseRestore) original.first->AnimationMatrix = original.second;
+    m_poseRestore.clear();
 }
 
 void AnimationModel::applyBindPose()
@@ -1268,12 +1288,102 @@ void AnimationModel::applyBindPose()
     uploadPose();
 }
 
+namespace
+{
+    aiMatrix4x4 skinTransform(const DEFORM_VERTEX& vertex)
+    {
+        aiMatrix4x4 skin = vertex.Bones[0]->Matrix * vertex.BoneWeight[0];
+        for (int b = 1; b < vertex.BoneNum; ++b)
+            skin = skin + vertex.Bones[b]->Matrix * vertex.BoneWeight[b];
+        return skin;
+    }
+}
+
+// Capture only edited vertices, after the primary animation and before wind/sway.
+void AnimationModel::captureMotionBase(const std::vector<unsigned char>& weights)
+{
+    m_motionAnchors.clear();
+    if (!m_AiScene || weights.empty()) return;
+    UpdateBoneMatrix(m_AiScene->mRootNode,aiMatrix4x4{});
+    size_t index = 0;
+    for (unsigned m = 0; m < m_AiScene->mNumMeshes; ++m)
+        for (unsigned v = 0; v < m_DeformVertex[m].size(); ++v, ++index)
+        {
+            const auto& vertex = m_DeformVertex[m][v];
+            if (index >= weights.size() || weights[index] >= 100 || !vertex.BoneNum) continue;
+            m_motionAnchors.push_back({m,v,weights[index]*.01f,skinTransform(vertex)});
+        }
+}
+
+void AnimationModel::fitSkirtLegs(SkirtCloth& cloth, aiVector3D& hips, aiVector3D& knees) const
+{
+    cloth.legs.clear();
+    hips = knees = aiVector3D{};
+    for (const char* side : {"J_Bip_L_","J_Bip_R_"})
+    {
+        const std::string prefix = side;
+        aiMatrix4x4 upper, lower, foot;
+        if (!boneModelTransform((prefix+"UpperLeg").c_str(),upper) ||
+            !boneModelTransform((prefix+"LowerLeg").c_str(),lower) ||
+            !boneModelTransform((prefix+"Foot").c_str(),foot)) continue;
+
+        const aiVector3D hip(upper.a4,upper.b4,upper.c4);
+        const aiVector3D knee(lower.a4,lower.b4,lower.c4);
+        const aiVector3D ankle(foot.a4,foot.b4,foot.c4);
+        cloth.legs.push_back({hip,knee,cloth.settings.thighRadius});
+        cloth.legs.push_back({knee,ankle,cloth.settings.shinRadius});
+        hips += hip;
+        knees += knee;
+    }
+    hips *= .5f;
+    knees *= .5f;
+}
+
+void AnimationModel::updateCloth(unsigned meshIndex)
+{
+    auto& vertices = m_DeformVertex[meshIndex];
+    for (auto& point : m_cloth->points)
+    {
+        point.target = vertices[point.vertex].Position;
+        point.originalNormal = vertices[point.vertex].Normal;
+    }
+
+    m_cloth->update(m_clothTime);
+
+    for (const auto& point : m_cloth->points)
+        vertices[point.vertex].Position = point.position;
+
+    // Rebuild only the skirt normals. Preserve the original side of two-sided fabric.
+    const auto& mesh = *m_AiScene->mMeshes[meshIndex];
+    std::vector<aiVector3D> normals(vertices.size());
+    for (unsigned i = 0; i < mesh.mNumFaces; ++i)
+    {
+        const auto& face = mesh.mFaces[i];
+        if (face.mNumIndices != 3) continue;
+        const auto* v = face.mIndices;
+        const auto& a = vertices[v[0]].Position;
+        const auto& b = vertices[v[1]].Position;
+        const auto& c = vertices[v[2]].Position;
+        const auto normal = (b-a) ^ (c-a);
+        for (int j = 0; j < 3; ++j) normals[v[j]] += normal;
+    }
+    for (const auto& point : m_cloth->points)
+    {
+        auto& original = vertices[point.vertex].Normal;
+        auto normal = normals[point.vertex];
+        if (normal.SquareLength() < 1e-12f) continue;
+        if (normal * original < 0) normal = -normal;
+        original = normal.Normalize();
+    }
+}
+
 void AnimationModel::uploadPose()
 {
     PoseTimer timer(m_metrics);
     aiMatrix4x4 rootMatrix;
     UpdateBoneMatrix(m_AiScene->mRootNode, rootMatrix);
     timer.finish(&PoseMetrics::bones);
+    size_t anchor = 0;
     for (unsigned int meshIndex = 0; meshIndex < m_AiScene->mNumMeshes; meshIndex++)
     {
         aiMesh* mesh = m_AiScene->mMeshes[meshIndex];
@@ -1343,19 +1453,27 @@ void AnimationModel::uploadPose()
         }
         timer.finish(&PoseMetrics::morph);
 
-        for (auto& deformVertex : m_DeformVertex[meshIndex])
+        while (anchor < m_motionAnchors.size() && m_motionAnchors[anchor].mesh < meshIndex) ++anchor;
+        for (unsigned v = 0; v < mesh->mNumVertices; ++v)
         {
+            auto& deformVertex = m_DeformVertex[meshIndex][v];
             if (deformVertex.BoneNum > 0)
             {
-                aiMatrix4x4 skinMatrix = deformVertex.Bones[0]->Matrix * deformVertex.BoneWeight[0];
-                for (int b = 1; b < deformVertex.BoneNum; ++b)
-                    skinMatrix = skinMatrix + deformVertex.Bones[b]->Matrix * deformVertex.BoneWeight[b];
+                auto skinMatrix = skinTransform(deformVertex);
+                if (anchor < m_motionAnchors.size() && m_motionAnchors[anchor].mesh == meshIndex &&
+                    m_motionAnchors[anchor].vertex == v)
+                {
+                    const auto& edit = m_motionAnchors[anchor++];
+                    skinMatrix = edit.base * (1.f-edit.influence) + skinMatrix * edit.influence;
+                }
 
                 deformVertex.Position *= skinMatrix;
                 skinMatrix.a4 = skinMatrix.b4 = skinMatrix.c4 = 0.0f;
                 deformVertex.Normal *= skinMatrix;
             }
         }
+        if (m_cloth && m_cloth->mesh == static_cast<int>(meshIndex))
+            updateCloth(meshIndex);
         timer.finish(&PoseMetrics::skin);
 
         for (unsigned int v = 0; v < mesh->mNumVertices; ++v)
@@ -1366,11 +1484,18 @@ void AnimationModel::uploadPose()
             vertex[v].TexCoord = mesh->HasTextureCoords(0)
                 ? XMFLOAT2(mesh->mTextureCoords[0][v].x, mesh->mTextureCoords[0][v].y)
                 : XMFLOAT2(0.0f, 0.0f);
-            vertex[v].Diffuse = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
+            if (meshIndex < m_vertexTint.size() && v < m_vertexTint[meshIndex].size())
+            {
+                const auto& tint = m_vertexTint[meshIndex][v];
+                vertex[v].Diffuse = XMFLOAT4(tint.x,tint.y,tint.z,1);
+            }
+            else vertex[v].Diffuse = XMFLOAT4(1,1,1,1);
         }
         Renderer::GetDeviceContext()->Unmap(m_VertexBuffer[meshIndex], 0);
         timer.finish(&PoseMetrics::upload);
     }
+    m_cloth = nullptr;
+    m_motionAnchors.clear();
 }
 
 void AnimationModel::UpdateBoneMatrix(aiNode* node, aiMatrix4x4 matrix)

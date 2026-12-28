@@ -1,5 +1,7 @@
 ﻿#include "framework/main.h"
 #include "editor/preview/RigEditor.h"
+#include "editor/preview/PartEditor.h"
+#include "editor/preview/RigTree.h"
 #include "editor/preview/PreviewCamera.h"
 #include "editor/preview/PreviewGrid.h"
 #include "editor/preview/PoseOverlay.h"
@@ -9,6 +11,7 @@
 #include "graphics/toon/ToonShader.h"
 #include "heroine/HeroineAnimationAssets.h"
 #include "animation/rig/RigProfile.h"
+#include "animation/rig/MotionPath.h"
 #include "imgui/imgui.h"
 #include <commdlg.h>
 #include <filesystem>
@@ -71,8 +74,32 @@ struct RigEditor::State
 {
     std::unique_ptr<const aiScene, decltype(&aiReleaseImport)> clip{nullptr, aiReleaseImport};
     Rig::Skeleton source, target;
+    RigTree commonTree, sourceTree, targetTree;
     Rig::Settings settings;
     Rig::Pose pose;
+    Rig::MotionPath pathSamples;
+    bool compareCorrection = false, simulateArmOffset = false;
+
+    // Change only the reference axes in a temporary copy. The sampled motion stays intact.
+    static void offsetArmRest(Rig::Skeleton& rig)
+    {
+        for (int part : {Rig::leftArm,Rig::leftElbow,Rig::rightArm,Rig::rightElbow})
+        {
+            if (!rig.valid(part)) continue;
+            auto& rest = rig.nodes[rig.mapping[part]].rest;
+            aiMatrix4x4 turn;
+            aiMatrix4x4::RotationZ(XMConvertToRadians(part < Rig::rightArm ? 30.f : -30.f),turn);
+            const auto rotated = turn * rest;
+            rest.a1 = rotated.a1; rest.a2 = rotated.a2; rest.a3 = rotated.a3;
+            rest.b1 = rotated.b1; rest.b2 = rotated.b2; rest.b3 = rotated.b3;
+        }
+    }
+    bool showDirections = true;
+    std::vector<JointPose> comparedJoints;
+    Rig::Pose uncorrected;
+    Rig::LimbError before, after;
+    bool comparing() const { return compareCorrection && !editingParts && !rest && clip; }
+    bool showPath = false, editingParts = false;
     PoseOverlay input, output;
     PoseGhost ghost;
     PreviewCamera camera;
@@ -96,6 +123,8 @@ struct RigEditor::State
         }
         clip = std::move(next);
         source.read(*clip, clip->mAnimations[0]);
+        sourceTree.reset();
+        simulateArmOffset = false;
         target.detect();
         settings = {};
         profile = Rig::profilePath(source, target);
@@ -103,6 +132,7 @@ struct RigEditor::State
         time = 0;
         rest = dirty = saveFailed = false;
         playing = true;
+        pathSamples.part = -1;
         input.reset();
         output.reset();
         status.clear();
@@ -180,7 +210,7 @@ struct RigEditor::State
         ImGui::SameLine();
         ImGui::BeginDisabled(!clip);
         if (ImGui::Button(dirty ? u8"設定を保存 *" : u8"設定を保存") ||
-            ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_S)) save();
+            (!editingParts && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_S))) save();
         ImGui::SetItemTooltip(u8"Ctrl+S  骨格の対応と補正設定を保存\n%s",profile.c_str());
         ImGui::SameLine();
         if (ImGui::Button(dirty ? u8"変更を破棄" : u8"再読込"))
@@ -215,45 +245,10 @@ struct RigEditor::State
         ImGui::PushStyleColor(ImGuiCol_PlotHistogram, n == Rig::count ? accent : warning);
         ImGui::ProgressBar(float(n)/Rig::count,{-1,4},"");
         ImGui::PopStyleColor();
-        if (rawTree)
-        {
-            for (int i = 0; i < static_cast<int>(rig.nodes.size()); ++i)
-            {
-                const auto& node = rig.nodes[i];
-                int depth = 0;
-                for (int j = node.parent; j >= 0; j = rig.nodes[j].parent) ++depth;
-                const float indent = std::min(depth, 12) * 6.f + 4;
-                ImGui::Indent(indent);
-                ImGui::PushID(i);
-                const int part = rig.part(i);
-                if (part < 0) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-                if (ImGui::Selectable(node.name.c_str(),part == selected) && part >= 0) selected = part;
-                if (part == selected && scrollToSelection) ImGui::SetScrollHereY();
-                if (part < 0) ImGui::PopStyleColor();
-                ImGui::SetItemTooltip("%s",node.name.c_str());
-                ImGui::PopID();
-                ImGui::Unindent(indent);
-            }
-            scrollToSelection = false;
-            return;
-        }
-        ImGui::Separator();
-        for (int i = 0; i < Rig::count; ++i)
-        {
-            const bool ok = source.valid(i) && target.valid(i);
-            if (missingOnly && ok) continue;
-            ImGui::PushID(i);
-            int depth = 0;
-            for (int j = Rig::slots[i].parent; j >= 0; j = Rig::slots[j].parent) ++depth;
-            ImGui::Indent(8.f*(depth+1));
-            if (!ok) ImGui::PushStyleColor(ImGuiCol_Text,warning);
-            if (ImGui::Selectable(Rig::slots[i].label,selected == i)) selected = i;
-            if (selected == i && scrollToSelection) ImGui::SetScrollHereY();
-            ImGui::SetItemTooltip("%s\n%s",Rig::slots[i].id,ok ? u8"対応済み" : u8"両側の割り当てと親子関係を確認");
-            if (!ok) ImGui::PopStyleColor();
-            ImGui::Unindent(8.f*(depth+1));
-            ImGui::PopID();
-        }
+        auto& hierarchy = rawTree ? (editSource ? sourceTree : targetTree) : commonTree;
+        ImGui::PushID(rawTree ? (editSource ? "source" : "target") : "humanoid");
+        hierarchy.draw(rig,editSource ? target : source,rawTree,!rawTree && missingOnly,selected,scrollToSelection);
+        ImGui::PopID();
         scrollToSelection = false;
     }
 
@@ -297,8 +292,20 @@ struct RigEditor::State
         if (ImGui::Button(u8"両側を自動認識")) { source.detect(); target.detect(); dirty = true; }
         ImGui::SetItemTooltip(u8"VRoid・Mixamoの名前から全身の対応を再設定");
         ImGui::SeparatorText(u8"姿勢と移動");
+        ImGui::BeginDisabled(rest);
+        ImGui::Checkbox(u8"補正前後を比較",&compareCorrection);
+        ImGui::SetItemTooltip(u8"同じモデル・時刻で腕と脚の方向を比較。部位の追加演技は除外します");
+        ImGui::EndDisabled();
+        if (comparing())
+        {
+            ImGui::Checkbox(u8"腕と脚の方向を重ねる",&showDirections);
+            ImGui::Checkbox(u8"検証用に腕の基準角を30°ずらす",&simulateArmOffset);
+            ImGui::SetItemTooltip(u8"転送元の腕の基準軸だけを一時変更します。保存対象外です");
+        }
+        ImGui::BeginDisabled(comparing());
         dirty |= ImGui::Checkbox(u8"腕と脚の角度を補正",&settings.alignLimbs);
         ImGui::SetItemTooltip(u8"AポーズとTポーズの開きの差を補正します");
+        ImGui::EndDisabled();
         dirty |= ImGui::Checkbox(u8"その場で再生",&settings.inPlace);
         ImGui::SetItemTooltip(u8"腰の上下動を残して水平移動を止めます");
         ImGui::BeginDisabled(settings.inPlace);
@@ -312,8 +319,18 @@ struct RigEditor::State
         ImGui::SeparatorText(u8"比較表示");
         if (ImGui::Button(u8"カメラを戻す")) { camera.reset(); camera.lookHeight = .8f; }
         ImGui::SetItemTooltip(u8"右ドラッグで回転、中ドラッグで移動、ホイールで拡大");
+        ImGui::BeginDisabled(comparing());
         ImGui::Checkbox(u8"左右に並べる",&compare);
         ImGui::Checkbox(u8"適用先のボーン",&output.bones);
+        ImGui::Checkbox(u8"軌跡",&showPath);
+        ImGui::SetItemTooltip(u8"選択した関節の動きを等間隔で表示。線上をクリックしてその時刻を確認");
+        if (showPath)
+        {
+            ImGui::SameLine();
+            ImGui::TextColored(warning,"%s",Rig::slots[selected].label);
+            if (rest) ImGui::TextDisabled(u8"基準姿勢を解除して表示");
+            else if (!source.valid(selected) || !target.valid(selected)) ImGui::TextDisabled(u8"両側の対応が必要です");
+        }
         ImGui::Checkbox(u8"ゴースト",&output.ghost);
         ImGui::SetItemTooltip(u8"適用先の基準姿勢をオレンジで重ねます");
         if (output.ghost)
@@ -322,6 +339,7 @@ struct RigEditor::State
             ImGui::SliderFloat(u8"濃さ",&output.opacity,.05f,.9f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
             if (!output.meshAvailable) ImGui::TextWrapped(u8"骨格で比較中");
         }
+        ImGui::EndDisabled();
         if (!status.empty() && (!dirty || saveFailed)) ImGui::TextWrapped("%s",status.c_str());
     }
 
@@ -353,11 +371,58 @@ struct RigEditor::State
         if (playing && !rest && duration > 0) time = std::fmod(time + ImGui::GetIO().DeltaTime,duration);
     }
 
+    bool drawPath(const Rig::MotionPath::Points& samples, XMFLOAT4 rect, FXMMATRIX transform,
+        float scale, bool interactive)
+    {
+        if (!showPath || rest || pose.empty() || pathSamples.part != selected) return false;
+        auto* draw = ImGui::GetBackgroundDrawList();
+        draw->PushClipRect({rect.x,rect.y},{rect.x+rect.z,rect.y+rect.w});
+        const auto mouse = ImGui::GetMousePos();
+        const bool hover = interactive && !ImGui::GetIO().KeyAlt &&
+            mouse.x >= rect.x && mouse.x < rect.x+rect.z && mouse.y >= rect.y && mouse.y < rect.y+rect.w;
+        int nearest = -1;
+        float distance = 64;
+        ImVec2 previous{}, hit{};
+        bool connected = false;
+        for (int i = 0; i <= Rig::MotionPath::intervals; ++i)
+        {
+            const auto v = samples[i] * scale;
+            const auto clipPoint = XMVector4Transform(XMVectorSet(v.x,v.y,v.z,1),transform);
+            const float w = XMVectorGetW(clipPoint);
+            const float z = XMVectorGetZ(clipPoint);
+            if (!(w > .0001f && z >= 0 && z <= w)) { connected = false; continue; }
+            const ImVec2 point{rect.x + (.5f + .5f*XMVectorGetX(clipPoint)/w)*rect.z,
+                rect.y + (.5f - .5f*XMVectorGetY(clipPoint)/w)*rect.w};
+            const float seconds = static_cast<float>(source.duration*i/Rig::MotionPath::intervals);
+            const auto color = seconds <= time ? IM_COL32(255,185,67,255) : IM_COL32(132,189,255,195);
+            if (connected) draw->AddLine(previous,point,color,2.5f);
+            if (i % 5 == 0) draw->AddCircleFilled(point,3.5f,color);
+            const float dx = mouse.x-point.x, dy = mouse.y-point.y;
+            const float d = dx*dx+dy*dy;
+            if (hover && d < distance)
+            {
+                nearest = i;
+                hit = point;
+                distance = d;
+            }
+            connected = true;
+            previous = point;
+        }
+        if (nearest >= 0) draw->AddCircle(hit,7,IM_COL32_WHITE,0,2);
+        draw->PopClipRect();
+        if (nearest < 0) return false;
+        const float seconds = static_cast<float>(source.duration*nearest/Rig::MotionPath::intervals);
+        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        ImGui::SetTooltip(u8"%s   %.2f 秒   クリックで移動",Rig::slots[selected].label,seconds);
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) { playing = false; time = seconds; }
+        return true;
+    }
+
     void skeleton(PoseOverlay& overlay, const Rig::Skeleton& rig, XMFLOAT4 rect,
         FXMMATRIX transform, float scale, bool interactive)
     {
         overlay.selected = rig.mapping[selected];
-        snapshot(rig,scale,false,overlay.after);
+        if (&overlay == &input || overlay.after.size() != rig.nodes.size()) snapshot(rig,scale,false,overlay.after);
         if (overlay.ghost) snapshot(rig,scale,true,overlay.before);
         std::vector<bool> marked(rig.nodes.size());
         for (int i = 0; i < Rig::count; ++i)
@@ -375,9 +440,38 @@ struct RigEditor::State
         }
     }
 
-    void render(AnimationModel& model, ToonShader& shader, PreviewGrid& grid, FXMMATRIX world, XMFLOAT4 rect)
+    void drawDirections(XMFLOAT4 area, FXMMATRIX transform, ImU32 color) const
     {
-        const bool split = compare && clip;
+        if (comparedJoints.size() != target.nodes.size()) return;
+        auto* draw = ImGui::GetBackgroundDrawList();
+        draw->PushClipRect({area.x,area.y},{area.x+area.z,area.y+area.w});
+        for (int root : {Rig::leftArm,Rig::rightArm,Rig::leftThigh,Rig::rightThigh})
+        {
+            ImVec2 previous{};
+            for (int i = root; i <= root+2; ++i)
+            {
+                if (!target.valid(i) || !source.valid(i)) break;
+                const auto& joint = comparedJoints[target.mapping[i]];
+                const auto clipPos = XMVector4Transform(XMVectorSet(joint.x,joint.y,joint.z,1),transform);
+                const float w = XMVectorGetW(clipPos);
+                if (w <= 0 || XMVectorGetZ(clipPos) < 0) break;
+                const ImVec2 point{area.x+(.5f+.5f*XMVectorGetX(clipPos)/w)*area.z,
+                    area.y+(.5f-.5f*XMVectorGetY(clipPos)/w)*area.w};
+                if (i != root)
+                {
+                    draw->AddLine(previous,point,IM_COL32(12,18,28,210),5);
+                    draw->AddLine(previous,point,color,2.5f);
+                }
+                draw->AddCircleFilled(point,4,color);
+                previous = point;
+            }
+        }
+        draw->PopClipRect();
+    }
+
+    void render(AnimationModel& model, ToonShader& shader, PreviewGrid& grid, PartEditor& parts, FXMMATRIX world, XMFLOAT4 rect)
+    {
+        const bool split = comparing() || (compare && clip);
         const float width = split ? rect.z*.5f : rect.z;
         XMFLOAT4 right{rect.x+rect.z-width,rect.y,width,rect.w};
         XMFLOAT4 left{rect.x,rect.y,width,rect.w};
@@ -394,13 +488,42 @@ struct RigEditor::State
         const auto transform = world * view * PreviewCamera::projection();
         auto* draw = ImGui::GetBackgroundDrawList();
         const float scale = HeroineAnimationAssets::skeletonScale;
+        if (comparing() && !pose.empty())
+        {
+            parts.update(model,world * view,false);
+            model.setMorph("",0);
+            model.setOverlayMorph("",0);
+            const auto drawResult = [&](XMFLOAT4 area, const Rig::Pose& sample, Rig::LimbError error, ImU32 color) {
+                viewport(*context,original,area);
+                grid.draw(.2f);
+                shader.bindSurface();
+                model.applyLocalPose(sample);
+                if (showDirections) model.captureJoints(comparedJoints);
+                model.Draw();
+                shader.drawOutline(model);
+                if (showDirections) drawDirections(area,transform,color);
+                char label[128];
+                if (error.segments)
+                    std::snprintf(label,sizeof(label),u8"平均方向誤差   %.2f°   (%d)",error.degrees,error.segments);
+                else std::snprintf(label,sizeof(label),u8"計測できる腕・脚がありません");
+                draw->AddText({area.x+10,area.y+30},color,label);
+                if (simulateArmOffset)
+                    draw->AddText({area.x+10,area.y+52},IM_COL32(255,205,110,255),u8"模擬テスト  /  腕の基準角差 30°");
+                draw->AddRectFilled({area.x,area.y},{area.x+area.z,area.y+3},color);
+            };
+            drawResult(left,uncorrected,before,IM_COL32(255,165,85,255));
+            drawResult(right,pose,after,IM_COL32(62,232,199,255));
+            context->RSSetViewports(1,&original);
+            return;
+        }
         if (split)
         {
             viewport(*context,original,left);
             grid.draw(.2f);
             float units = source.legLength() > 0 && target.legLength() > 0 ?
                 scale*target.legLength()/source.legLength() : scale;
-            skeleton(input,source,left,transform,units,interactive);
+            const bool hoveringPath = drawPath(pathSamples.source,left,transform,units,interactive);
+            skeleton(input,source,left,transform,units,interactive && !hoveringPath);
             draw->AddLine({right.x,right.y},{right.x,right.y+rect.w},IM_COL32(105,125,149,190));
         }
         viewport(*context,original,right);
@@ -412,10 +535,30 @@ struct RigEditor::State
             model.applyBindPose();
             output.meshAvailable = ghost.draw(model,output.opacity);
         }
-        model.applyLocalPose(pose);
+        parts.update(model,world * view,editingParts);
+        model.applyLocalPose(pose,[&](AnimationModel& posed) {
+            if (!pose.empty())
+            {
+                parts.applyBody(posed);
+                parts.applySway(posed, _stricmp(file.c_str(),"Sitting.fbx") == 0 ? 1.f : 0.f, true);
+            }
+            if (!editingParts && (output.bones || output.ghost))
+            {
+                posed.captureJoints(output.after);
+                if (output.after.size() == target.nodes.size())
+                    for (int i = 0; i < static_cast<int>(output.after.size()); ++i)
+                        output.after[i].weighted = target.part(i) >= 0;
+            }
+        });
+        if (parts.showingMask()) shader.bindSurface(true);
         model.Draw();
         shader.drawOutline(model);
-        if (output.bones || output.ghost) skeleton(output,target,right,transform,scale,interactive);
+        if (editingParts) parts.interact(model,transform,right,interactive);
+        else
+        {
+            const bool hoveringPath = drawPath(pathSamples.target,right,transform,scale,interactive);
+            if (output.bones || output.ghost) skeleton(output,target,right,transform,scale,interactive && !hoveringPath);
+        }
         context->RSSetViewports(1,&original);
     }
 };
@@ -425,7 +568,7 @@ RigEditor::~RigEditor() = default;
 void RigEditor::reset() { state.reset(); }
 
 bool RigEditor::draw(AnimationModel& model, const std::string& path, ToonShader& shader,
-    PreviewGrid& grid, DirectX::FXMMATRIX world)
+    PreviewGrid& grid, PartEditor& parts, DirectX::FXMMATRIX world)
 {
     if (!state)
     {
@@ -448,7 +591,44 @@ bool RigEditor::draw(AnimationModel& model, const std::string& path, ToonShader&
     s.tree();
     ImGui::End();
     panel("##RigDetails",size.x-right,bar,right,height);
-    s.details();
+    if (ImGui::RadioButton(u8"転送",!s.editingParts)) s.editingParts = false;
+    ImGui::SameLine();
+    if (ImGui::RadioButton(u8"部位",s.editingParts)) s.editingParts = true;
+    if (parts.hasSkirt())
+    {
+        ImGui::SameLine();
+        ImGui::BeginDisabled(s.dirty);
+        if (ImGui::Button(u8"着座テスト"))
+        {
+            s.open(s.motionPath(path,"Sitting"));
+            if (_stricmp(s.file.c_str(),"Sitting.fbx") == 0)
+            {
+                s.editingParts = true;
+                s.compare = false;
+                s.compareCorrection = false;
+                s.output.ghost = false;
+                s.camera.reset();
+                s.camera.distance = 2.1f;
+                s.camera.lookHeight = .70f;
+                s.camera.yaw = .45f;
+                parts.trySitting();
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip(u8"Sitting を開き、布と脚・座面の判定を表示します");
+    }
+    ImGui::Separator();
+    if (s.editingParts)
+    {
+        parts.draw();
+        if (!ImGui::GetIO().WantTextInput)
+        {
+            if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_S)) parts.save();
+            if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Z)) parts.undo(false);
+            if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Y)) parts.undo(true);
+        }
+    }
+    else s.details();
     ImGui::End();
     panel("##RigPlayback",0,size.y-bar,size.x,bar);
     s.transport();
@@ -456,23 +636,43 @@ bool RigEditor::draw(AnimationModel& model, const std::string& path, ToonShader&
     ImGui::PopStyleColor(3);
 
     s.source.sample(s.time,s.rest);
-    if (s.rest || !Rig::transfer(s.source,s.target,s.settings,s.pose))
+    Rig::Skeleton testSource;
+    const bool simulated = s.comparing() && s.simulateArmOffset;
+    if (simulated)
+    {
+        testSource = s.source;
+        s.offsetArmRest(testSource);
+    }
+    const auto& reference = simulated ? testSource : s.source;
+    auto options = s.settings;
+    if (s.comparing())
+    {
+        options.alignLimbs = false;
+        Rig::transfer(reference,s.target,options,s.uncorrected);
+        s.before = Rig::measureLimbs(reference,s.target);
+        options.alignLimbs = true;
+    }
+    if (s.rest || !Rig::transfer(reference,s.target,options,s.pose))
     {
         s.pose.clear();
         s.target.sample(0,true);
     }
+    if (s.comparing()) s.after = Rig::measureLimbs(reference,s.target);
+    if (s.settings.inPlace) Rig::centerHorizontal(s.source);
     const float span = size.x-left-right;
-    const bool split = s.compare && s.clip;
+    const bool split = s.comparing() || (s.compare && s.clip);
     auto* draw = ImGui::GetBackgroundDrawList();
     const auto caption = [&](float x, float width, const std::string& text) {
         draw->PushClipRect({x,bar},{x+width,bar+30});
         draw->AddText({x+10,bar+6},IM_COL32(177,213,235,255),text.c_str());
         draw->PopClipRect();
     };
-    if (split) caption(left,span*.5f,u8"転送元   " + s.file);
-    caption(left+(split ? span*.5f : 0),split ? span*.5f : span,u8"適用先   " + s.modelName);
+    if (split) caption(left,span*.5f,s.comparing() ? u8"補正前   OFF" : u8"転送元   " + s.file);
+    caption(left+(split ? span*.5f : 0),split ? span*.5f : span,s.comparing() ? u8"補正後   ON" : u8"適用先   " + s.modelName);
     if (s.pose.empty() && !s.rest && s.clip)
         draw->AddText({left+10,bar+30},IM_COL32(255,184,80,255),u8"腰の対応を確認してください");
-    s.render(model,shader,grid,world,{left,bar,span,height});
+    if (!s.comparing() && s.showPath && !s.rest && !s.pose.empty())
+        s.pathSamples.update(s.source,s.target,s.settings,s.selected);
+    s.render(model,shader,grid,parts,world,{left,bar,span,height});
     return keep;
 }

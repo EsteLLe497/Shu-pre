@@ -17,5 +17,6 @@ void main(in VS_IN vertex, out PS_IN pixel)
     pixel.WorldPosition = worldPosition;
     pixel.Normal = float4(worldNormal, 0.0f);
     pixel.Diffuse = vertex.Diffuse * Material.Diffuse;
+    if (shadingMode == PartMaskMode) pixel.Diffuse.rgb = vertex.Diffuse.rgb;
     pixel.TexCoord = vertex.TexCoord;
 }

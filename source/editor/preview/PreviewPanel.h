@@ -13,6 +13,7 @@
 #include "editor/preview/PreviewWorkspace.h"
 #include "heroine/HeroineSkirt.h"
 #include "editor/preview/PreviewPerformance.h"
+#include "editor/preview/PartEditor.h"
 struct ToonSettings;
 class PreviewCamera;
 
@@ -25,13 +26,15 @@ enum class InspectorTab
     Hair,
     Skirt,
     Effect,
-    Appearance
+    Appearance,
+    Parts
 };
 
 struct PreviewControls
 {
     PreviewWorkspace workspace;
     HeroineSkirt skirt;
+    PartEditor parts;
     PreviewPerformance performance;
     EditHistory<ActionSequence> actions;
     bool actionLoaded = false;
