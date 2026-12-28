@@ -43,10 +43,11 @@ namespace PreviewMenu
                      controls.activeTab == InspectorTab::Effect);
         const bool settings =
             !lip && (controls.activeTab == InspectorTab::Gaze || controls.activeTab == InspectorTab::Hair);
-        const bool canUndo = lip        ? voice.canUndo()
+        const bool parts = !lip && controls.activeTab == InspectorTab::Parts;
+        const bool canUndo = parts ? controls.parts.canUndo() : lip        ? voice.canUndo()
                              : settings ? voice.settingsHistory.canUndo()
                                         : action && controls.actions.canUndo();
-        const bool canRedo = lip        ? voice.canRedo()
+        const bool canRedo = parts ? controls.parts.canRedo() : lip        ? voice.canRedo()
                              : settings ? voice.settingsHistory.canRedo()
                                         : action && controls.actions.canRedo();
         const auto& io = ImGui::GetIO();
@@ -78,7 +79,7 @@ namespace PreviewMenu
         if (pressed(ImGuiMod_Ctrl | ImGuiKey_3))
             controls.workspace.toggle(PreviewWorkspace::Timeline, controls.showTimeline);
 
-        const char* target = lip                                              ? u8"口パク・演出下書き"
+        const char* target = parts ? u8"部位" : lip                                              ? u8"口パク・演出下書き"
                              : action                                         ? u8"アクション"
                              : controls.activeTab == InspectorTab::Skirt      ? u8"衣装"
                              : controls.activeTab == InspectorTab::Appearance ? u8"質感"
@@ -193,6 +194,8 @@ namespace PreviewMenu
                 TimelineActions::saveAction(timeline, controls, morphs);
                 controls.notice = controls.actionStatus;
             }
+            else if (parts)
+                controls.notice = controls.parts.save() ? u8"部位設定を保存しました" : u8"保存できませんでした";
             else if (controls.activeTab == InspectorTab::Skirt)
                 controls.notice = controls.skirt.save() ? u8"衣装を保存しました。" : u8"衣装を保存できません。";
             else if (controls.activeTab == InspectorTab::Appearance)
@@ -207,7 +210,8 @@ namespace PreviewMenu
         }
         if ((undo && canUndo) || (redo && canRedo))
         {
-            if (lip)
+            if (parts) controls.parts.undo(redo);
+            else if (lip)
                 voice.restoreEdit(redo);
             else if (settings)
                 voice.restoreSettings(redo);

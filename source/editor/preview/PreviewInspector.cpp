@@ -239,6 +239,12 @@ namespace PreviewInspector
                     ImGui::EndTabItem();
                 }
 
+                if (ImGui::BeginTabItem(u8"ïîà "))
+                {
+                    controls.activeTab = InspectorTab::Parts;
+                    controls.parts.draw();
+                    ImGui::EndTabItem();
+                }
                 if (ImGui::BeginTabItem(u8"ï\èÓ"))
                 {
                     controls.activeTab = InspectorTab::Expression;

@@ -74,13 +74,13 @@ void ToonShader::uninit()
 // =========================================================
 // プレイヤー本体のシェーダーを設定
 // =========================================================
-void ToonShader::bindSurface() const
+void ToonShader::bindSurface(bool partMask) const
 {
     auto* context = Renderer::GetDeviceContext();
     context->IASetInputLayout(m_vertexLayout.Get());
     context->VSSetShader(m_vertexShader.Get(), nullptr, 0);
     context->PSSetShader(m_pixelShader.Get(), nullptr, 0);
-    uploadSettings(0.0f);
+    uploadSettings(0.0f, partMask);
 }
 
 // =========================================================
@@ -103,12 +103,13 @@ void ToonShader::drawOutline(AnimationModel& model) const
 // =========================================================
 // 現在の調整値を VS・PS 共通の定数バッファに送る
 // =========================================================
-void ToonShader::uploadSettings(float outlineWidth) const
+void ToonShader::uploadSettings(float outlineWidth, bool partMask) const
 {
     const float horizontal = cosf(m_settings.lightPitch);
+    constexpr int partMaskMode = -1; // Matches PartMaskMode in toonCommon.hlsli.
     const ToonConstants constants{
         m_settings.lightThreshold, m_settings.edgeSoftness, m_settings.shadowBrightness, outlineWidth,
-        m_settings.exposure, m_settings.rimStrength, m_settings.rimPower, m_settings.shadingMode,
+        m_settings.exposure, m_settings.rimStrength, m_settings.rimPower, partMask ? partMaskMode : m_settings.shadingMode,
         m_settings.lightBands, m_settings.useBaseTextures, m_settings.faceFillStrength, m_settings.faceFillWarmth,
         { m_settings.outlineColor[0], m_settings.outlineColor[1], m_settings.outlineColor[2], 1.0f },
         { m_settings.shadowTint[0], m_settings.shadowTint[1], m_settings.shadowTint[2], 1.0f },

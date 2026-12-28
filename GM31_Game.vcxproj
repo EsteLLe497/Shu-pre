@@ -155,6 +155,7 @@
     <ClCompile Include="source\animation\rig\HumanoidRig.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\animation\rig\RigProfile.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="source\editor\preview\RigEditor.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\editor\preview\PartEditor.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\editor\preview\PoseOverlay.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\editor\preview\PoseGhost.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\framework\RuntimeProfiler.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
@@ -262,8 +263,12 @@
     <ClInclude Include="source\editor\preview\PreviewRecovery.h" />
     <ClInclude Include="source\editor\preview\PreviewProfiler.h" />
     <ClInclude Include="source\animation\rig\HumanoidRig.h" />
+    <ClInclude Include="source\animation\rig\MotionPath.h" />
     <ClInclude Include="source\animation\rig\RigProfile.h" />
     <ClInclude Include="source\editor\preview\RigEditor.h" />
+    <ClInclude Include="source\editor\preview\PartEditor.h" />
+    <ClInclude Include="source\editor\preview\MaskBrush.h" />
+    <ClInclude Include="source\editor\preview\RigTree.h" />
     <ClInclude Include="source\editor\preview\PoseOverlay.h" />
     <ClInclude Include="source\editor\preview\PoseGhost.h" />
     <ClInclude Include="source\framework\RuntimeProfiler.h" />

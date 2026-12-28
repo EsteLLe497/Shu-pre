@@ -121,6 +121,14 @@ private:
     std::unordered_map<const aiTexture*, ID3D11ShaderResourceView*> m_surfaceTextures;
     std::unordered_map<const aiTexture*, ID3D11ShaderResourceView*> m_cutoutTextures;
     std::unordered_map<std::string, ID3D11ShaderResourceView*> m_externalTextures;
+    std::vector<std::vector<XMFLOAT3>> m_vertexTint;
+    struct MotionAnchor
+    {
+        unsigned mesh, vertex;
+        float influence;
+        aiMatrix4x4 base;
+    };
+    std::vector<MotionAnchor> m_motionAnchors;
     std::vector<DrawPart> m_opaqueParts;
     std::vector<DrawPart> m_transparentParts;
 
@@ -151,6 +159,7 @@ private:
 	void UpdateBoneMatrix(aiNode* Node, aiMatrix4x4 Matrix);
     PoseMetrics* m_metrics = nullptr;
     void uploadPose();
+    void uploadModifiedPose(const std::function<void(AnimationModel&)>& modifier);
     bool samplePose(const char* name, double seconds, RootTravel rootTravel, float dt, bool restart, bool loop);
     float updatePoseTransition(const char* name, RootTravel rootTravel, float dt, bool restart);
     void blendTransitionPose(float weight);
@@ -208,7 +217,11 @@ public:
     bool loadEmbeddedClip(const char* name);
     void applyBindPose();
     const aiScene* skeletonScene() const { return m_AiScene; }
-    void applyLocalPose(const std::vector<std::pair<std::string, aiMatrix4x4>>& pose);
+    const std::vector<DEFORM_VERTEX>& deformedVertices(unsigned mesh) const { return m_DeformVertex[mesh]; }
+    std::vector<std::vector<XMFLOAT3>>& vertexTint() { return m_vertexTint; }
+    void captureMotionBase(const std::vector<unsigned char>& weights);
+    void applyLocalPose(const std::vector<std::pair<std::string, aiMatrix4x4>>& pose,
+        const std::function<void(AnimationModel&)>& modifier = {});
     void setPoseMetrics(PoseMetrics* metrics) { m_metrics = metrics; }
     bool applyUpperBody(const Dialogue::LayerPose& layer);
     void refreshPose();

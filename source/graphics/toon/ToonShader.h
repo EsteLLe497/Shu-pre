@@ -46,12 +46,12 @@ private:
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_outlineRasterizer;
     ToonSettings m_settings;
 
-    void uploadSettings(float outlineWidth) const;
+    void uploadSettings(float outlineWidth, bool partMask = false) const;
 
 public:
     void init();
     void uninit();
-    void bindSurface() const;
+    void bindSurface(bool partMask = false) const;
     void drawOutline(AnimationModel& model) const;
     ToonSettings& settings() { return m_settings; }
 };

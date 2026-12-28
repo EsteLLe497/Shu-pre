@@ -6,6 +6,7 @@
 class AnimationModel;
 class ToonShader;
 class PreviewGrid;
+class PartEditor;
 
 class RigEditor
 {
@@ -14,7 +15,7 @@ public:
     ~RigEditor();
     void reset();
     bool draw(AnimationModel& model, const std::string& path, ToonShader& shader,
-        PreviewGrid& grid, DirectX::FXMMATRIX world);
+        PreviewGrid& grid, PartEditor& parts, DirectX::FXMMATRIX world);
 
 private:
     struct State;

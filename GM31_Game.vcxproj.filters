@@ -143,6 +143,7 @@
     <ClCompile Include="source\animation\rig\HumanoidRig.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\animation\rig\RigProfile.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\editor\preview\RigEditor.cpp"><Filter>source\editor\preview</Filter></ClCompile>
+    <ClCompile Include="source\editor\preview\PartEditor.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\editor\preview\PoseOverlay.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\editor\preview\PoseGhost.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\framework\RuntimeProfiler.cpp"><Filter>source\framework</Filter></ClCompile>
@@ -246,8 +247,12 @@
     <ClInclude Include="source\editor\preview\PreviewRecovery.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\PreviewProfiler.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\animation\rig\HumanoidRig.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\animation\rig\MotionPath.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\animation\rig\RigProfile.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\RigEditor.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\editor\preview\PartEditor.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\editor\preview\MaskBrush.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\editor\preview\RigTree.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\PoseOverlay.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\PoseGhost.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\framework\RuntimeProfiler.h"><Filter>source\framework</Filter></ClInclude>

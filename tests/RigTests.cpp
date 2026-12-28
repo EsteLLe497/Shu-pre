@@ -1,4 +1,5 @@
 ﻿#include "animation/rig/RigProfile.h"
+#include "animation/rig/MotionPath.h"
 #include <fstream>
 #include <filesystem>
 #include <assimp/cimport.h>
@@ -48,7 +49,14 @@ int main()
     for (int frame = 0; frame <= 60; ++frame)
     {
         src.sample(src.duration * frame / 60, false);
+        options.alignLimbs = false;
         assert(transfer(src,dst,options,pose));
+        const auto before = measureLimbs(src,dst);
+        options.alignLimbs = true;
+        assert(transfer(src,dst,options,pose));
+        const auto after = measureLimbs(src,dst);
+        assert(before.segments == 8 && after.segments == 8 && after.degrees < before.degrees);
+        if (!frame) printf("Changed elbow test: %.4f -> %.4f degrees\n",before.degrees,after.degrees);
         auto direction = [](const Skeleton& rig) {
             return (pos(rig.nodes[rig.mapping[leftElbow]].world) -
                     pos(rig.nodes[rig.mapping[leftArm]].world)).Normalize();
@@ -108,10 +116,26 @@ int main()
         {
             clip.sample(clip.duration * frame / 60,false);
             assert(transfer(clip,dst,options,pose));
+            const auto error = measureLimbs(clip,dst);
+            assert(error.segments > 0 && std::isfinite(error.degrees));
             for (const auto& item : pose) assert(std::isfinite(item.second.Determinant()));
         }
         printf("%s %d/%d\n",entry.path().filename().string().c_str(),clip.matched(),count);
     }
+    const auto beforePath = dst.nodes[dst.mapping[leftHand]].world;
+    MotionPath pathSamples;
+    pathSamples.update(src,dst,options,leftHand);
+    assert(pathSamples.part == leftHand && dst.nodes[dst.mapping[leftHand]].world == beforePath);
+    src.sample(src.duration * .5,false);
+    assert(transfer(src,dst,options,pose));
+    assert((pathSamples.target[30]-pos(dst.nodes[dst.mapping[leftHand]].world)).Length() < .001f);
+    options.inPlace = true;
+    pathSamples.update(src,dst,options,hips);
+    const auto origin = pos(src.nodes[src.mapping[hips]].rest);
+    for (const auto& point : pathSamples.source)
+        assert(std::abs(point.x-origin.x) < .001f && std::abs(point.z-origin.z) < .001f);
     dst.assign(hips,-1);
+    pathSamples.update(src,dst,options,leftHand);
+    assert(pathSamples.part == -1);
     assert(!transfer(src,dst,options,pose) && pose.empty());
 }

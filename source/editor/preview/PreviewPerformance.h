@@ -63,7 +63,7 @@ public:
     void drawSettings();
     void update(AnimationModel& model, float seconds, DirectX::FXMMATRIX modelView, PreviewWorkspace::Rect viewport);
     void locateFace(AnimationModel& model, DirectX::FXMMATRIX world);
-    void apply(AnimationModel& model);
+    void apply(AnimationModel& model, bool useTitleHair);
     PoseOverlay overlay;
     void drawOverlay(DirectX::FXMMATRIX transform, PreviewWorkspace::Rect viewport, bool interactive);
     bool openLipTab = false;
@@ -108,6 +108,8 @@ private:
     std::string modelPath, failedLayer;
     std::vector<std::string> motions;
     int selectedLayer = 0;
+    int previewLayer = -1; // -1: full mix, 0: base, 1..5: one dialogue layer
+    void drawLayerMonitor();
     bool maskMissing = false;
     std::vector<bool> highlighted;
     Dialogue::Timeline timeline;

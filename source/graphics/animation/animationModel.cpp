@@ -1020,6 +1020,8 @@ void AnimationModel::CreateBone(aiNode* node)
         m_landingRightFoot = nullptr;
         m_morphNames.clear();
         m_morphLayers.clear();
+        m_vertexTint.clear();
+        m_motionAnchors.clear();
         m_overlayMorph = MorphLayer{};
         m_correctiveOffsets.clear();
         m_correctiveWeight = 0;
@@ -1110,6 +1112,7 @@ void AnimationModel::sampleBones(const aiAnimation& animation, double tick, Root
         bone->second.AnimationMatrix = aiMatrix4x4(scale, rotation.Normalize(), position);
     }
     timer.finish(&PoseMetrics::bones);
+    size_t anchor = 0;
 }
 
 void AnimationModel::applyPose(const aiAnimation& animation, double tick, RootTravel rootTravel, float weight)
@@ -1162,12 +1165,7 @@ bool AnimationModel::applyUpperBody(const Dialogue::LayerPose& layer)
 void AnimationModel::refreshPose()
 {
     if (!m_AiScene) return;
-    m_poseRestore.clear();
-    if (m_poseModifier) m_poseModifier(*this);
-    uploadPose();
-    // Keep FK for the next transition; do not accumulate the procedural correction.
-    for (const auto& original : m_poseRestore) original.first->AnimationMatrix = original.second;
-    m_poseRestore.clear();
+    uploadModifiedPose(m_poseModifier);
 }
 
 void AnimationModel::captureJoints(std::vector<JointPose>& joints) const
@@ -1221,7 +1219,8 @@ bool AnimationModel::rotateBoneModelSpace(const char* name, const aiMatrix4x4& r
 }
 
 // Retargeted transforms are local to the destination skeleton.
-void AnimationModel::applyLocalPose(const std::vector<std::pair<std::string, aiMatrix4x4>>& pose)
+void AnimationModel::applyLocalPose(const std::vector<std::pair<std::string, aiMatrix4x4>>& pose,
+    const std::function<void(AnimationModel&)>& modifier)
 {
     if (!m_AiScene) return;
     m_correctiveWeight = 0;
@@ -1231,7 +1230,17 @@ void AnimationModel::applyLocalPose(const std::vector<std::pair<std::string, aiM
         const auto bone = m_Bone.find(entry.first);
         if (bone != m_Bone.end()) bone->second.AnimationMatrix = entry.second;
     }
+    uploadModifiedPose(modifier);
+}
+
+// Preserve FK for transitions and prevent per-frame accumulation of secondary motion.
+void AnimationModel::uploadModifiedPose(const std::function<void(AnimationModel&)>& modifier)
+{
+    m_poseRestore.clear();
+    if (modifier) modifier(*this);
     uploadPose();
+    for (const auto& original : m_poseRestore) original.first->AnimationMatrix = original.second;
+    m_poseRestore.clear();
 }
 
 void AnimationModel::applyBindPose()
@@ -1242,12 +1251,40 @@ void AnimationModel::applyBindPose()
     uploadPose();
 }
 
+namespace
+{
+    aiMatrix4x4 skinTransform(const DEFORM_VERTEX& vertex)
+    {
+        aiMatrix4x4 skin = vertex.Bones[0]->Matrix * vertex.BoneWeight[0];
+        for (int b = 1; b < vertex.BoneNum; ++b)
+            skin = skin + vertex.Bones[b]->Matrix * vertex.BoneWeight[b];
+        return skin;
+    }
+}
+
+// Capture only edited vertices, after the primary animation and before wind/sway.
+void AnimationModel::captureMotionBase(const std::vector<unsigned char>& weights)
+{
+    m_motionAnchors.clear();
+    if (!m_AiScene || weights.empty()) return;
+    UpdateBoneMatrix(m_AiScene->mRootNode,aiMatrix4x4{});
+    size_t index = 0;
+    for (unsigned m = 0; m < m_AiScene->mNumMeshes; ++m)
+        for (unsigned v = 0; v < m_DeformVertex[m].size(); ++v, ++index)
+        {
+            const auto& vertex = m_DeformVertex[m][v];
+            if (index >= weights.size() || weights[index] >= 100 || !vertex.BoneNum) continue;
+            m_motionAnchors.push_back({m,v,weights[index]*.01f,skinTransform(vertex)});
+        }
+}
+
 void AnimationModel::uploadPose()
 {
     PoseTimer timer(m_metrics);
     aiMatrix4x4 rootMatrix;
     UpdateBoneMatrix(m_AiScene->mRootNode, rootMatrix);
     timer.finish(&PoseMetrics::bones);
+    size_t anchor = 0;
     for (unsigned int meshIndex = 0; meshIndex < m_AiScene->mNumMeshes; meshIndex++)
     {
         aiMesh* mesh = m_AiScene->mMeshes[meshIndex];
@@ -1317,13 +1354,19 @@ void AnimationModel::uploadPose()
         }
         timer.finish(&PoseMetrics::morph);
 
-        for (auto& deformVertex : m_DeformVertex[meshIndex])
+        while (anchor < m_motionAnchors.size() && m_motionAnchors[anchor].mesh < meshIndex) ++anchor;
+        for (unsigned v = 0; v < mesh->mNumVertices; ++v)
         {
+            auto& deformVertex = m_DeformVertex[meshIndex][v];
             if (deformVertex.BoneNum > 0)
             {
-                aiMatrix4x4 skinMatrix = deformVertex.Bones[0]->Matrix * deformVertex.BoneWeight[0];
-                for (int b = 1; b < deformVertex.BoneNum; ++b)
-                    skinMatrix = skinMatrix + deformVertex.Bones[b]->Matrix * deformVertex.BoneWeight[b];
+                auto skinMatrix = skinTransform(deformVertex);
+                if (anchor < m_motionAnchors.size() && m_motionAnchors[anchor].mesh == meshIndex &&
+                    m_motionAnchors[anchor].vertex == v)
+                {
+                    const auto& edit = m_motionAnchors[anchor++];
+                    skinMatrix = edit.base * (1.f-edit.influence) + skinMatrix * edit.influence;
+                }
 
                 deformVertex.Position *= skinMatrix;
                 skinMatrix.a4 = skinMatrix.b4 = skinMatrix.c4 = 0.0f;
@@ -1340,11 +1383,17 @@ void AnimationModel::uploadPose()
             vertex[v].TexCoord = mesh->HasTextureCoords(0)
                 ? XMFLOAT2(mesh->mTextureCoords[0][v].x, mesh->mTextureCoords[0][v].y)
                 : XMFLOAT2(0.0f, 0.0f);
-            vertex[v].Diffuse = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
+            if (meshIndex < m_vertexTint.size() && v < m_vertexTint[meshIndex].size())
+            {
+                const auto& tint = m_vertexTint[meshIndex][v];
+                vertex[v].Diffuse = XMFLOAT4(tint.x,tint.y,tint.z,1);
+            }
+            else vertex[v].Diffuse = XMFLOAT4(1,1,1,1);
         }
         Renderer::GetDeviceContext()->Unmap(m_VertexBuffer[meshIndex], 0);
         timer.finish(&PoseMetrics::upload);
     }
+    m_motionAnchors.clear();
 }
 
 void AnimationModel::UpdateBoneMatrix(aiNode* node, aiMatrix4x4 matrix)
