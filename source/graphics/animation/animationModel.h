@@ -11,6 +11,7 @@
 #include "graphics/animation/MorphTarget.h"
 
 class MeshCollider;
+class SkirtCloth;
 struct PoseMetrics;
 struct JointPose;
 namespace Dialogue { struct LayerPose; }
@@ -131,6 +132,9 @@ private:
         aiMatrix4x4 base;
     };
     std::vector<MotionAnchor> m_motionAnchors;
+    SkirtCloth* m_cloth = nullptr;
+    float m_clothTime = 0;
+    void updateCloth(unsigned meshIndex);
     std::vector<DrawPart> m_opaqueParts;
     std::vector<DrawPart> m_transparentParts;
 
@@ -221,6 +225,10 @@ public:
     const aiScene* skeletonScene() const { return m_AiScene; }
     const std::vector<DEFORM_VERTEX>& deformedVertices(unsigned mesh) const { return m_DeformVertex[mesh]; }
     std::vector<std::vector<XMFLOAT3>>& vertexTint() { return m_vertexTint; }
+    // Used only during the next pose upload.
+    void drawWithVertexBuffer(unsigned meshIndex, ID3D11Buffer* replacement);
+    void fitSkirtLegs(SkirtCloth& cloth, aiVector3D& hips, aiVector3D& knees) const;
+    void useCloth(SkirtCloth& cloth, float seconds) { m_cloth = &cloth; m_clothTime = seconds; }
     void captureMotionBase(const std::vector<unsigned char>& weights);
     void applyLocalPose(const std::vector<std::pair<std::string, aiMatrix4x4>>& pose,
         const std::function<void(AnimationModel&)>& modifier = {});

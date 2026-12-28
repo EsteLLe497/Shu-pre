@@ -8,6 +8,7 @@
 #include "scenes/Game.h"
 #include "scenes/LoadingScreen.h"
 #include "title/Title.h"
+#include "title/TitleTrain.h"
 #include "audio/audio.h"
 
 #include "framework/GameObject.h"
@@ -362,6 +363,14 @@ void Manager::Draw()
 			{
 				return a->GetCameraZ() > b->GetCameraZ();
 			});
+
+        // Capture the seat behind both poses, regardless of camera sorting.
+        auto* train = title ? GetGameObj<TitleTrain>() : nullptr;
+        if (train && train->seat.comparing)
+        {
+            auto actor = std::find(m_GameObjects.begin(),m_GameObjects.end(),GetGameObj<Heroine>());
+            if (actor != m_GameObjects.end()) m_GameObjects.splice(m_GameObjects.end(),m_GameObjects,actor);
+        }
 	}
 
 	std::vector<GameObject*> alphaObjects;

@@ -133,6 +133,7 @@ void Title::applySettings()
         XMConvertToRadians(settings.fieldOfView));
     // 描画時のモデル回転を含めて、カメラの右を髪のモデル空間へ移す。
     const auto heroineWorld = XMMatrixRotationY(XM_PI + heroine->toonSettings().modelYaw) * heroine->GetMatrx();
+    if (sittingReady && train->ready()) train->seat.configure(settings.seat,train->GetMatrx(),heroineWorld);
     const auto viewToHeroine = XMMatrixInverse(nullptr, heroineWorld * camera->GetViewMatrix());
     XMFLOAT3 screenRight;
     XMStoreFloat3(&screenRight, XMVector3TransformNormal(XMVectorSet(1, 0, 0, 0), viewToHeroine));

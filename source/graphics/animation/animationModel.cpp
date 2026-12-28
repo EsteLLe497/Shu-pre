@@ -8,6 +8,7 @@
 	#include "framework/GameObject.h"
 #include <wrl/client.h>
 #include "graphics/animation/ActionSequence.h"
+#include "animation/SkirtCloth.h"
 #include "assimp/config.h"
 #include "assimp/BaseImporter.h"
 #include "assimp/Importer.hpp"
@@ -211,6 +212,16 @@ namespace
 void AnimationModel::Draw()
 {
     drawAt(XMMatrixRotationY(m_modelYawOffset) * m_GameObject->GetMatrx());
+}
+
+// Compare one mesh without changing the animation pose or its normal draw buffer.
+void AnimationModel::drawWithVertexBuffer(unsigned meshIndex, ID3D11Buffer* replacement)
+{
+    if (!replacement || meshIndex >= m_AiScene->mNumMeshes) return;
+    auto* original = m_VertexBuffer[meshIndex];
+    m_VertexBuffer[meshIndex] = replacement;
+    Draw();
+    m_VertexBuffer[meshIndex] = original;
 }
 
 void AnimationModel::drawAt(FXMMATRIX world)
@@ -1304,6 +1315,68 @@ void AnimationModel::captureMotionBase(const std::vector<unsigned char>& weights
         }
 }
 
+void AnimationModel::fitSkirtLegs(SkirtCloth& cloth, aiVector3D& hips, aiVector3D& knees) const
+{
+    cloth.legs.clear();
+    hips = knees = aiVector3D{};
+    for (const char* side : {"J_Bip_L_","J_Bip_R_"})
+    {
+        const std::string prefix = side;
+        aiMatrix4x4 upper, lower, foot;
+        if (!boneModelTransform((prefix+"UpperLeg").c_str(),upper) ||
+            !boneModelTransform((prefix+"LowerLeg").c_str(),lower) ||
+            !boneModelTransform((prefix+"Foot").c_str(),foot)) continue;
+
+        const aiVector3D hip(upper.a4,upper.b4,upper.c4);
+        const aiVector3D knee(lower.a4,lower.b4,lower.c4);
+        const aiVector3D ankle(foot.a4,foot.b4,foot.c4);
+        cloth.legs.push_back({hip,knee,cloth.settings.thighRadius});
+        cloth.legs.push_back({knee,ankle,cloth.settings.shinRadius});
+        hips += hip;
+        knees += knee;
+    }
+    hips *= .5f;
+    knees *= .5f;
+}
+
+void AnimationModel::updateCloth(unsigned meshIndex)
+{
+    auto& vertices = m_DeformVertex[meshIndex];
+    for (auto& point : m_cloth->points)
+    {
+        point.target = vertices[point.vertex].Position;
+        point.originalNormal = vertices[point.vertex].Normal;
+    }
+
+    m_cloth->update(m_clothTime);
+
+    for (const auto& point : m_cloth->points)
+        vertices[point.vertex].Position = point.position;
+
+    // Rebuild only the skirt normals. Preserve the original side of two-sided fabric.
+    const auto& mesh = *m_AiScene->mMeshes[meshIndex];
+    std::vector<aiVector3D> normals(vertices.size());
+    for (unsigned i = 0; i < mesh.mNumFaces; ++i)
+    {
+        const auto& face = mesh.mFaces[i];
+        if (face.mNumIndices != 3) continue;
+        const auto* v = face.mIndices;
+        const auto& a = vertices[v[0]].Position;
+        const auto& b = vertices[v[1]].Position;
+        const auto& c = vertices[v[2]].Position;
+        const auto normal = (b-a) ^ (c-a);
+        for (int j = 0; j < 3; ++j) normals[v[j]] += normal;
+    }
+    for (const auto& point : m_cloth->points)
+    {
+        auto& original = vertices[point.vertex].Normal;
+        auto normal = normals[point.vertex];
+        if (normal.SquareLength() < 1e-12f) continue;
+        if (normal * original < 0) normal = -normal;
+        original = normal.Normalize();
+    }
+}
+
 void AnimationModel::uploadPose()
 {
     PoseTimer timer(m_metrics);
@@ -1399,6 +1472,8 @@ void AnimationModel::uploadPose()
                 deformVertex.Normal *= skinMatrix;
             }
         }
+        if (m_cloth && m_cloth->mesh == static_cast<int>(meshIndex))
+            updateCloth(meshIndex);
         timer.finish(&PoseMetrics::skin);
 
         for (unsigned int v = 0; v < mesh->mNumVertices; ++v)
@@ -1419,6 +1494,7 @@ void AnimationModel::uploadPose()
         Renderer::GetDeviceContext()->Unmap(m_VertexBuffer[meshIndex], 0);
         timer.finish(&PoseMetrics::upload);
     }
+    m_cloth = nullptr;
     m_motionAnchors.clear();
 }
 

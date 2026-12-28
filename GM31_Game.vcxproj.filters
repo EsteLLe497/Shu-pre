@@ -145,6 +145,8 @@
     <ClCompile Include="source\animation\rig\RigProfile.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\editor\preview\RigEditor.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\editor\preview\PartEditor.cpp"><Filter>source\editor\preview</Filter></ClCompile>
+    <ClCompile Include="source\editor\preview\SkirtPanel.cpp"><Filter>source\editor\preview</Filter></ClCompile>
+    <ClCompile Include="source\animation\SkirtCloth.cpp"><Filter>source\animation</Filter></ClCompile>
     <ClCompile Include="source\editor\preview\PoseOverlay.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\editor\preview\PoseGhost.cpp"><Filter>source\editor\preview</Filter></ClCompile>
     <ClCompile Include="source\framework\RuntimeProfiler.cpp"><Filter>source\framework</Filter></ClCompile>
@@ -172,6 +174,8 @@
     <ClCompile Include="source\title\TitleEditor.cpp"><Filter>source\title</Filter></ClCompile>
     <ClCompile Include="source\title\TitleSettings.cpp"><Filter>source\title</Filter></ClCompile>
     <ClCompile Include="source\title\TitleTrain.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleSeat.cpp"><Filter>source\title</Filter></ClCompile>
+    <ClCompile Include="source\title\TitleSeatComparison.cpp"><Filter>source\title</Filter></ClCompile>
     <ClCompile Include="source\title\TitleLandscape.cpp"><Filter>source\title</Filter></ClCompile>
     <ClCompile Include="source\title\TitleLandscapeGround.cpp"><Filter>source\title</Filter></ClCompile>
     <ClCompile Include="source\title\TitleLandscapeLayout.cpp"><Filter>source\title</Filter></ClCompile>
@@ -184,6 +188,7 @@
     <ClInclude Include="source\title\TitleLandscapeLayout.h"><Filter>source\title</Filter></ClInclude>
     <ClInclude Include="source\title\TitleSettings.h"><Filter>source\title</Filter></ClInclude>
     <ClInclude Include="source\title\TitleTrain.h"><Filter>source\title</Filter></ClInclude>
+    <ClInclude Include="source\title\TitleSeat.h"><Filter>source\title</Filter></ClInclude>
     <ClCompile Include="source\editor\ToonPanel.cpp"><Filter>source\editor</Filter></ClCompile>
     <ClCompile Include="source\graphics\toon\ToonPreset.cpp"><Filter>source\graphics\toon</Filter></ClCompile>
     <ClCompile Include="source\graphics\toon\ToonShader.cpp"><Filter>source\graphics\toon</Filter></ClCompile>
@@ -254,6 +259,7 @@
     <ClInclude Include="source\animation\rig\RigProfile.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\RigEditor.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\PartEditor.h"><Filter>source\editor\preview</Filter></ClInclude>
+    <ClInclude Include="source\animation\SkirtCloth.h"><Filter>source\animation</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\MaskBrush.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\RigTree.h"><Filter>source\editor\preview</Filter></ClInclude>
     <ClInclude Include="source\editor\preview\PoseOverlay.h"><Filter>source\editor\preview</Filter></ClInclude>

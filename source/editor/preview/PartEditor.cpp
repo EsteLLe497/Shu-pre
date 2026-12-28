@@ -1,6 +1,7 @@
 ﻿#include "framework/main.h"
 #include "editor/preview/PartEditor.h"
 #include "editor/preview/MaskBrush.h"
+#include "heroine/HeroineSkirt.h"
 #include "graphics/animation/animationModel.h"
 #include "imgui/imgui.h"
 #include <algorithm>
@@ -40,8 +41,11 @@ namespace
     }
 }
 
-void PartEditor::bind(AnimationModel& model, const std::string& modelPath)
+void PartEditor::bind(AnimationModel& model, const std::string& modelPath, HeroineSkirt& skirt)
 {
+    sittingCorrection = &skirt;
+    cloth.bind(*model.skeletonScene());
+    showColliders = false;
     defaults = {};
     materials.clear();
     dragging = strokeRecorded = false;
@@ -86,6 +90,9 @@ void PartEditor::bind(AnimationModel& model, const std::string& modelPath)
         defaults.groups.push_back(classify(name));
     }
     defaults.influence.assign(offsets.back(),100);
+    skirtVertex.assign(offsets.back(),false);
+    for (const auto& point : cloth.points)
+        skirtVertex[offsets[cloth.mesh]+point.vertex] = true;
     defaults.paint.assign(offsets.back(),-1);
     data = defaults;
     history.reset();
@@ -100,7 +107,7 @@ void PartEditor::bind(AnimationModel& model, const std::string& modelPath)
 
 bool PartEditor::Settings::valid() const
 {
-    if (!wind.valid() || !(weight >= 0 && weight <= 1 && std::abs(lean) <= 15 &&
+    if (!cloth.valid() || !wind.valid() || !(weight >= 0 && weight <= 1 && std::abs(lean) <= 15 &&
         std::abs(twist) <= 25 && breath >= 0 && breath <= 4 && sway >= 0 && sway <= 8 &&
         speed >= .1f && speed <= 3 && delay >= 0 && delay <= .5f)) return false;
     for (const auto& color : tint)
@@ -122,11 +129,14 @@ bool PartEditor::save()
     std::ofstream out(temp);
     out.imbue(std::locale::classic());
     const auto& w = data.wind;
-    out << std::setprecision(9) << "parts 3\n" << std::quoted(data.expression) << ' ' << data.weight << '\n'
+    out << std::setprecision(9) << "parts 4\n" << std::quoted(data.expression) << ' ' << data.weight << '\n'
         << data.lean << ' ' << data.twist << ' ' << data.breath << '\n'
         << w.enabled << ' ' << w.strength << ' ' << w.direction << ' ' << w.frequency << ' '
         << w.gust << ' ' << w.tipMotion << ' ' << w.tipDelay << '\n'
         << data.sway << ' ' << data.speed << ' ' << data.delay << '\n';
+    const auto& c = data.cloth;
+    out << c.enabled << ' ' << c.gravity << ' ' << c.wind << ' ' << c.damping << ' ' << c.softness << ' '
+        << c.thighRadius << ' ' << c.shinRadius << ' ' << c.seatHeight << ' ' << c.seatDepth << '\n';
     for (const auto& c : data.tint) out << c[0] << ' ' << c[1] << ' ' << c[2] << '\n';
     for (size_t i = 0; i < materials.size(); ++i)
         out << data.groups[i] << ' ' << std::quoted(materials[i]) << '\n';
@@ -155,10 +165,16 @@ bool PartEditor::load()
     auto& w = next.wind;
     std::string tag;
     int version;
-    if (!(in >> tag >> version) || tag != "parts" || (version < 1 || version > 3)) return false;
+    if (!(in >> tag >> version) || tag != "parts" || (version < 1 || version > 4)) return false;
     in >> std::quoted(next.expression) >> next.weight >> next.lean >> next.twist >> next.breath
        >> w.enabled >> w.strength >> w.direction >> w.frequency >> w.gust >> w.tipMotion >> w.tipDelay
        >> next.sway >> next.speed >> next.delay;
+    if (version >= 4)
+    {
+        auto& c = next.cloth;
+        in >> c.enabled >> c.gravity >> c.wind >> c.damping >> c.softness
+           >> c.thighRadius >> c.shinRadius >> c.seatHeight >> c.seatDepth;
+    }
     if (!next.expression.empty() &&
         std::find(expressions.begin(),expressions.end(),next.expression) == expressions.end()) return false;
     for (auto& c : next.tint) in >> c[0] >> c[1] >> c[2];
@@ -173,9 +189,9 @@ bool PartEditor::load()
         {
             size_t index;
             int id, percent = 100;
-            if (!(in >> index >> id) || index >= size || id < (version == 3 ? -1 : 0) || id > Count ||
+            if (!(in >> index >> id) || index >= size || id < (version >= 3 ? -1 : 0) || id > Count ||
                 next.paint[index] != -1 || next.influence[index] != 100) return false;
-            if (version == 3 && (!(in >> percent) || percent < 0 || percent > 100)) return false;
+            if (version >= 3 && (!(in >> percent) || percent < 0 || percent > 100)) return false;
             next.influence[index] = static_cast<unsigned char>(percent);
             next.paint[index] = static_cast<signed char>(id);
         }
@@ -183,6 +199,7 @@ bool PartEditor::load()
     }
     else if (!in || (in >> tag) || !in.eof()) return false;
     if (!next.valid()) return false;
+    cloth.reset();
     data = std::move(next);
     history.reset();
     message = u8"部位設定を読み込みました";
@@ -192,6 +209,7 @@ bool PartEditor::load()
 void PartEditor::update(AnimationModel& model, DirectX::FXMMATRIX modelView, bool editing)
 {
     const float dt = paused || !ImGui::GetCurrentContext() ? 0 : std::clamp(ImGui::GetIO().DeltaTime,0.f,.1f);
+    clothTime = dt;
     elapsed += dt;
     phase += dt * data.speed;
     const auto right = XMVector3TransformNormal(XMVectorSet(1,0,0,0),XMMatrixInverse(nullptr,modelView));
@@ -224,8 +242,12 @@ void PartEditor::update(AnimationModel& model, DirectX::FXMMATRIX modelView, boo
         for (unsigned v = 0; v < tint[m].size(); ++v)
         {
             const int id = group(m,v);
-            tint[m][v] = checking && weightMode ?
-                (id == region ? heatColor(data.influence[offsets[m]+v]) : XMFLOAT3{.16f,.19f,.24f}) : palette[id];
+            const unsigned index = offsets[m]+v;
+            const bool skirtOnly = data.cloth.enabled && region == Clothes;
+            const bool selected = id == region && (!skirtOnly || skirtVertex[index]);
+            tint[m][v] = palette[id];
+            if (checking && weightMode)
+                tint[m][v] = selected ? heatColor(data.influence[index]) : XMFLOAT3{.16f,.19f,.24f};
         }
     }
 }
@@ -242,12 +264,20 @@ void PartEditor::applyBody(AnimationModel& model) const
     }
 }
 
-void PartEditor::applySway(AnimationModel& model, float seated) const
+void PartEditor::applySway(AnimationModel& model, float seated, bool rigPreview)
 {
+    const bool simulate = data.cloth.enabled && hasSkirt();
+    if (rigPreview && sittingCorrection) sittingCorrection->apply(model,seated);
     if (!bypassWeights && (overrideHair() || data.sway > 0) &&
         std::any_of(data.influence.begin(),data.influence.end(),[](unsigned char w){ return w < 100; }))
         model.captureMotionBase(data.influence);
     if (overrideHair()) hair.apply(model);
+
+    if (simulate)
+    {
+        prepareCloth(model,seated);
+        return;
+    }
 
     // Fade secondary motion out as the authored sitting correction takes over.
     const float amount = data.sway * (1-std::clamp(seated,0.f,1.f));
@@ -324,6 +354,8 @@ bool PartEditor::drawParameters()
         break;
     }
     case Clothes:
+        changed |= drawClothSettings();
+        if (data.cloth.enabled) break;
         if (hem.empty()) ImGui::TextDisabled(u8"対応する裾ボーンなし");
         ImGui::BeginDisabled(hem.empty());
         slider(u8"裾の揺れ",data.sway,0,8,u8"%.1f°");
@@ -340,7 +372,7 @@ bool PartEditor::drawParameters()
 void PartEditor::undo(bool redo)
 {
     dragging = strokeRecorded = false;
-    if (history.step(data,redo)) message.clear();
+    if (history.step(data,redo)) { cloth.reset(); message.clear(); }
 }
 
 void PartEditor::draw()
@@ -390,7 +422,7 @@ void PartEditor::draw()
         ImGui::SetTooltip(weightMode ? u8"青は固定、赤は揺れ100%。ブラシ使用中は常に有効です" : u8"部位別に色分けし、選択部位を明るく表示します。ブラシ使用中は常に有効です");
     ImGui::SameLine();
     ImGui::Checkbox(u8"揺れ停止",&paused);
-    ImGui::SetItemTooltip(u8"部位設定の風・呼吸・裾の時間を止めます");
+    ImGui::SetItemTooltip(u8"部位設定の風・呼吸・裾・布の時間を止めます");
     ImGui::SeparatorText(labels[region]);
 
     const auto before = data;
@@ -403,7 +435,7 @@ void PartEditor::draw()
     {
         data.tint[region].fill(1);
         if (region == Hair) data.wind = defaults.wind;
-        if (region == Clothes) { data.sway = 0; data.speed = 1; data.delay = .2f; }
+        if (region == Clothes) { data.cloth = {}; cloth.reset(); data.sway = 0; data.speed = 1; data.delay = .2f; }
         if (region == Body) data.lean = data.twist = data.breath = 0;
         if (region == Face) { data.expression.clear(); data.weight = 0; }
         changed = true;
@@ -451,16 +483,23 @@ int PartEditor::group(unsigned mesh,unsigned vertex) const
 
 void PartEditor::drawWeights()
 {
-    if ((region == Hair && !overrideHair()) || (region == Clothes && !data.sway))
+    if ((region == Hair && !overrideHair()) || (region == Clothes && !data.sway && !data.cloth.enabled))
         ImGui::TextColored({1,.74f,.3f,1}, "%s",region == Hair ? u8"下の「モデル専用の風」をオン" : u8"下の「裾の揺れ」を上げてください");
     if (ImGui::RadioButton(u8"ペイント",tool == Paint)) { tool = Paint; bypassWeights = false; }
     ImGui::SameLine();
     if (ImGui::RadioButton(u8"動作確認",tool == Pick)) { tool = Pick; highlight = false; }
     if (tool == Pick)
     {
-        const auto count = std::count_if(data.influence.begin(),data.influence.end(),
-            [](unsigned char value){ return value < 100; });
-        ImGui::Text(u8"揺れを制限した頂点  %d",static_cast<int>(count));
+        int count = 0;
+        for (unsigned m = 0; m < data.groups.size(); ++m)
+        {
+            for (unsigned i = offsets[m]; i < offsets[m+1]; ++i)
+            {
+                if (data.cloth.enabled && region == Clothes && !skirtVertex[i]) continue;
+                if (group(m,i-offsets[m]) == region && data.influence[i] < 100) ++count;
+            }
+        }
+        ImGui::Text(u8"揺れを制限した頂点  %d",count);
         ImGui::Checkbox(u8"比較用に全頂点を100%にする",&bypassWeights);
         ImGui::SetItemTooltip(u8"保存したウェイトは変わりません。分布表示は編集値です");
         return;
@@ -526,6 +565,7 @@ void PartEditor::interact(const AnimationModel& model, DirectX::FXMMATRIX transf
     DirectX::XMFLOAT4 viewport, bool interactive)
 {
     const auto& io = ImGui::GetIO();
+    if (showColliders && data.cloth.enabled && region == Clothes) drawColliders(transform,viewport);
     const auto cursor = io.MousePos;
     const ImVec2 lo{viewport.x,viewport.y}, hi{lo.x+viewport.z,lo.y+viewport.w};
     const bool inside = interactive && !io.KeyAlt && cursor.x >= lo.x && cursor.x < hi.x &&
@@ -586,6 +626,7 @@ void PartEditor::interact(const AnimationModel& model, DirectX::FXMMATRIX transf
         if (weightMode)
         {
             if (active == Pick || id != region) continue;
+            if (data.cloth.enabled && region == Clothes && !skirtVertex[offsets[hit.mesh]+hit.vertex]) continue;
             auto& influence = data.influence[offsets[hit.mesh]+hit.vertex];
             const int next = active == Erase ? 100 : brushWeight;
             if (influence == next) continue;

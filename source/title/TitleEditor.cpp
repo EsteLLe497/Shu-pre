@@ -9,6 +9,7 @@
 #include "title/TitleLandscape.h"
 #include "title/TitleUiAnimation.h"
 #include "heroine/Heroine.h"
+#include "gameplay/Camera.h"
 #include "scenes/Game.h"
 #include "framework/manager.h"
 #include "editor/ToonPanel.h"
@@ -89,6 +90,7 @@ void Title::drawEditor()
     const bool entering = introSeconds < introDuration;
     const int voiceItem = audio.playingMenuItem();
     const auto action = ui.draw(editorOpen, !entering && pendingAction == TitleUi::Action::none, voiceItem);
+    if (!editorOpen && train->seat.comparing) train->seat.closeComparison();
     if (camera && heroine && ui.spokenItem() >= 0)
         audio.select(ui.spokenItem(), *camera, *heroine, settings.audio, TitleAudio::VoiceSource::menu);
     else if (pendingAction == TitleUi::Action::none && action == TitleUi::Action::none && voiceItem != ui.chosenItem())
@@ -132,9 +134,10 @@ void Title::drawEditor()
         audio.closePreview();
         return;
     }
+    if (train->seat.comparisonMenu(settings.seat,camera->GetViewMatrix()*camera->projectionMatrix())) return;
     ImGui::GetForegroundDrawList()->AddText({ 16, io.DisplaySize.y - 28 },
         IM_COL32(245, 245, 245, 255), u8"F1  タイトル設定を閉じる");
-    ImGui::SetNextWindowPos({ std::max(16.0f, io.DisplaySize.x - 440), 16 }, ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowPos({ 16, 16 }, ImGuiCond_FirstUseEver);
     static ResizablePanel panel({ 410, 690 });
     ImGui::SetNextWindowSizeConstraints({ 300, 180 }, { FLT_MAX, FLT_MAX });
     if (panel.begin(u8"タイトル設定###Title Inspector", &editorOpen))
@@ -297,6 +300,11 @@ void Title::drawEditor()
             {
                 editAudio(settings.audio, audio, camera, heroine);
                 ImGui::TextWrapped(u8"母音・視線・髪・衣装の編集は StartPreview.cmd から行えます。");
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem(u8"座面とスカート"))
+            {
+                train->seat.drawEditor(settings.seat,camera->GetViewMatrix()*camera->projectionMatrix());
                 ImGui::EndTabItem();
             }
             ImGui::EndTabBar();

@@ -540,7 +540,7 @@ struct RigEditor::State
             if (!pose.empty())
             {
                 parts.applyBody(posed);
-                parts.applySway(posed, _stricmp(file.c_str(),"Sitting.fbx") == 0 ? 1.f : 0.f);
+                parts.applySway(posed, _stricmp(file.c_str(),"Sitting.fbx") == 0 ? 1.f : 0.f, true);
             }
             if (!editingParts && (output.bones || output.ghost))
             {
@@ -594,6 +594,29 @@ bool RigEditor::draw(AnimationModel& model, const std::string& path, ToonShader&
     if (ImGui::RadioButton(u8"転送",!s.editingParts)) s.editingParts = false;
     ImGui::SameLine();
     if (ImGui::RadioButton(u8"部位",s.editingParts)) s.editingParts = true;
+    if (parts.hasSkirt())
+    {
+        ImGui::SameLine();
+        ImGui::BeginDisabled(s.dirty);
+        if (ImGui::Button(u8"着座テスト"))
+        {
+            s.open(s.motionPath(path,"Sitting"));
+            if (_stricmp(s.file.c_str(),"Sitting.fbx") == 0)
+            {
+                s.editingParts = true;
+                s.compare = false;
+                s.compareCorrection = false;
+                s.output.ghost = false;
+                s.camera.reset();
+                s.camera.distance = 2.1f;
+                s.camera.lookHeight = .70f;
+                s.camera.yaw = .45f;
+                parts.trySitting();
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip(u8"Sitting を開き、布と脚・座面の判定を表示します");
+    }
     ImGui::Separator();
     if (s.editingParts)
     {

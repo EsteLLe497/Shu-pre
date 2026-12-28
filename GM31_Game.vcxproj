@@ -159,6 +159,8 @@
     <ClCompile Include="source\animation\rig\RigProfile.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsSDKVersion)cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="source\editor\preview\RigEditor.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\editor\preview\PartEditor.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\editor\preview\SkirtPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\animation\SkirtCloth.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\editor\preview\PoseOverlay.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\editor\preview\PoseGhost.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\framework\RuntimeProfiler.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
@@ -188,6 +190,8 @@
     <ClCompile Include="source\title\TitleEditor.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\title\TitleSettings.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\title\TitleTrain.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleSeat.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="source\title\TitleSeatComparison.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\title\TitleLandscape.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\title\TitleLandscapeGround.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
     <ClCompile Include="source\title\TitleLandscapeLayout.cpp"><LanguageStandard>stdcpp17</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
@@ -200,6 +204,7 @@
     <ClInclude Include="source\title\TitleLandscapeLayout.h" />
     <ClInclude Include="source\title\TitleSettings.h" />
     <ClInclude Include="source\title\TitleTrain.h" />
+    <ClInclude Include="source\title\TitleSeat.h" />
     <ClCompile Include="source\editor\ToonPanel.cpp"><LanguageStandard>stdcpp17</LanguageStandard></ClCompile>
     <ClCompile Include="source\graphics\toon\ToonPreset.cpp" />
     <ClCompile Include="source\graphics\toon\ToonShader.cpp" />
@@ -272,6 +277,7 @@
     <ClInclude Include="source\animation\rig\RigProfile.h" />
     <ClInclude Include="source\editor\preview\RigEditor.h" />
     <ClInclude Include="source\editor\preview\PartEditor.h" />
+    <ClInclude Include="source\animation\SkirtCloth.h" />
     <ClInclude Include="source\editor\preview\MaskBrush.h" />
     <ClInclude Include="source\editor\preview\RigTree.h" />
     <ClInclude Include="source\editor\preview\PoseOverlay.h" />

@@ -31,6 +31,15 @@ struct TitleAudioSettings
     float bgmVolume = 0.24f;
 };
 
+struct TitleSeatSettings
+{
+    bool enabled = true;
+    // 車両に対するずれを cm で調整する。
+    float height = .5f, front = 0, side = 0;
+    float thigh = 8.3f, shin = 5.5f;
+    float gravity = 4, damping = .15f, softness = .2f;
+};
+
 struct TitleSettings
 {
     // 静的モデルは最長辺が1に正規化されるため、車両の全長を指定する。
@@ -59,6 +68,7 @@ struct TitleSettings
     TitleLightingSettings lighting;
     TitleAudioSettings audio;
     TitleRouteSettings route;
+    TitleSeatSettings seat;
 
     bool valid() const;
     bool load();

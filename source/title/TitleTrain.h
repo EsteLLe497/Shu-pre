@@ -4,6 +4,7 @@
 // =========================================================
 #pragma once
 #include "framework/GameObject.h"
+#include "title/TitleSeat.h"
 #include <memory>
 #include <d3d11.h>
 #include <wrl/client.h>
@@ -14,6 +15,7 @@ namespace Scenery { struct Model; }
 class TitleTrain : public GameObject
 {
 public:
+    TitleSeat seat;
     void Init() override;
     void Uninit() override;
     void Draw() override;

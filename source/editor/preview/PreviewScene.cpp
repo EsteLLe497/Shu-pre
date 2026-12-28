@@ -200,7 +200,7 @@ bool PreviewScene::loadModel(const char* path)
     m_controls.actions.reset();
     m_controls.performance.bind(*m_model, path);
     m_controls.skirt.bind(*m_model,path);
-    m_controls.parts.bind(*m_model,path);
+    m_controls.parts.bind(*m_model,path,m_controls.skirt);
     m_model->setPoseModifier([this](AnimationModel& model) {
         if (m_samplingBase)
         {
